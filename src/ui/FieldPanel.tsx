@@ -41,7 +41,7 @@ type Props = {
   state: State; selected: Position | null; disabled: boolean; now: number;
   select: (position: Position | null, selectedMonsterId?: string) => void;
   selectedMonsterId?: string;
-  command: (path: string, body?: Record<string, unknown>, currentResultHandler?: FieldCommandHandler) => unknown;
+  command: (path: string, body?: Record<string, unknown>, currentResultHandler?: FieldCommandHandler, onConflict?: (message:string)=>void) => unknown;
 };
 export type Walking = { completed: number; total: number; stopping: boolean; route?: Position[]; approachRoute?: Position[]; approachMonsterId?: string };
 const NEARBY_LIMIT = 4;

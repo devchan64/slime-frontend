@@ -11,10 +11,11 @@ import {MONSTER_AVAILABLE_STATE} from '../client/fieldTarget';
 
 export function FieldScouting({currentGameState,currentTargetMonster,currentServerTime,currentActionsDisabled,currentGameClient,submitScoutCommand}:{
   currentGameState:State;currentTargetMonster:State['monsters'][number];currentServerTime:number;currentActionsDisabled:boolean;currentGameClient:Client;
-  submitScoutCommand:(currentCommandPath:string,currentCommandBody:Record<string,unknown>,currentResultHandler:FieldCommandHandler)=>unknown;
+  submitScoutCommand:(currentCommandPath:string,currentCommandBody:Record<string,unknown>,currentResultHandler:FieldCommandHandler,onConflict?:(message:string)=>void)=>unknown;
 }) {
   const {t}=useTranslation();
   const [currentObservationResult,setCurrentObservationResult]=useState<(ScoutingObservation & {species?:string})|null>(null);
+  const [scoutError,setScoutError]=useState("");
   const currentMountedReference=useRef(true);
   const currentPendingReference=useRef(false);
   useEffect(()=>()=>{currentMountedReference.current=false;},[]);
@@ -41,6 +42,7 @@ export function FieldScouting({currentGameState,currentTargetMonster,currentServ
     title={t('field.scoutHelp',{range:currentAllowedDistance,cost:currentScoutingPolicy.fpCost})}
     onClick={()=>{
       if(currentPendingReference.current || currentScoutingDisabled || currentGameClient.state?.me.fieldRest?.active)return;
+      setScoutError("");
       currentPendingReference.current=true;
       const currentRequestContext=fieldActionContext(currentGameState);
       const currentCommandPromise=submitScoutCommand(GAME_API_PATH.scout,{monsterId:currentTargetMonster.id},currentCommandResult=>{
@@ -48,9 +50,12 @@ export function FieldScouting({currentGameState,currentTargetMonster,currentServ
         const currentParsedResult=parseScoutingObservation(currentCommandResult.scouting);
         if(currentParsedResult.mapId!==currentGameState.map.id || currentParsedResult.monsterId!==currentTargetMonster.id)throw new Error('정찰 요청과 결과 대상이 다릅니다.');
         setCurrentObservationResult({...currentParsedResult,species:currentTargetMonster.monsterTypeId});
+      },message=>{
+        if(currentMountedReference.current && canContinueFieldAction(currentRequestContext,currentGameClient.state)) setScoutError(message);
       });
       void Promise.resolve(currentCommandPromise).finally(()=>{currentPendingReference.current=false;});
     }}>{t('field.scoutButton',{cost:currentScoutingPolicy.fpCost})}</button>
+    {available && scoutError && <p role="alert">{scoutError}</p>}
     {resting && !blockedWithoutRest && <small>{t("field.stopRestToScout")}</small>}
     {reason && <small>{t(reason.key, reason.values)}</small>}
     {currentVisibleResult && <p role="status" aria-live="polite">{t('field.scoutAtObservation')} · {!currentVisibleResult.succeeded?t('field.scoutFailed'):

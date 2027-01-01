@@ -660,7 +660,7 @@ export class Client {
       assertCurrent();
       // 정찰 응답 유실은 읽기로만 확인한다. 같은 버전의 필드 갱신은 정산 근거가 아니다.
       const isScoutConflict=e instanceof ApiError && e.status===409 &&
-        (e.code===STALE_STATE || e.code===VERSION_CONFLICT);
+        (e.code===STALE_STATE || e.code===VERSION_CONFLICT || e.code===GAME_ERROR_CODE.scoutOutOfRange);
       if (path===GAME_API_PATH.scout && (isScoutConflict || !(e instanceof ApiError))) {
         const unknownScoutResult=()=>new LocalizedError('field.scoutUncertain');
         const currentScoutState=this.state;

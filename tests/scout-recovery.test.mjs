@@ -113,12 +113,12 @@ test('GUI 전송 오류는 조회만 하고 사용자가 명시적으로 재정�
   assert.equal(client.state.me.fp,398);
 });
 
-test('GUI 같은 플레이어 버전의 다른 필드 이벤트는 409 복구를 대신하지 않는다',async()=>{
+for (const code of ['STALE_STATE','SCOUTING_OUT_OF_RANGE']) test('GUI 같은 플레이어 버전에서 정찰 거절 후 상태만 갱신 '+code,async()=>{
   const {client,calls,reply,scout}=setup(false);
   reply(body=>{
     if(!body)return snapshot(2,2);
     client.accept(snapshot(1,2));
-    throw new ApiError('STALE_STATE','409',409);
+    throw new ApiError(code,'409',409);
   });
   await assert.rejects(scout());
   assert.equal(calls.length,2);

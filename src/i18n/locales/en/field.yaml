@@ -202,6 +202,7 @@ exploreHelp: "Exploration costs {cost} FP. Discoveries are collected automatical
 exploreRequirements: "Range {range} · Success {chance}%"
 exploreMineral: Search for minerals
 exploreTreasure: Search for treasure
+exploreLearningGuide: How to learn exploration skills
 exploreSuccess: Discovery collected. Search this spot again after 24 hours.
 exploreFailure: Nothing found. Search this spot again after 30 seconds.
 exploreReward: "Received: {reward}"

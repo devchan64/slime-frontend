@@ -89,8 +89,8 @@ export function canPreviewGiver(entrance: Position, map: State['map'] | undefine
     createPositionIdentity(entrance) !== createPositionIdentity(guild);
 }
 
-export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcName,actionsAreDisabled,currentPlayerVersion,currentQuestCategory='main',onShowGuild,onShowGiver,embeddedPanelEnabled=false}:{
-  gameSessionClient:Client;currentNpcIdentifier:string;currentNpcName:string;actionsAreDisabled:boolean;currentPlayerVersion:number;currentQuestCategory?:'main'|'timed';embeddedPanelEnabled?:boolean;
+export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcName,actionsAreDisabled,currentPlayerVersion,currentQuestCategory='main',onShowGuild,onShowGiver,embeddedPanelEnabled=false,parentPage}:{
+  gameSessionClient:Client;currentNpcIdentifier:string;currentNpcName:string;actionsAreDisabled:boolean;currentPlayerVersion:number;currentQuestCategory?:'main'|'timed';embeddedPanelEnabled?:boolean;parentPage?:NpcDialoguePage|TimedEventPage|null;
   onShowGiver?: (entrance: Position) => void;
   onShowGuild?: (entrance: import('../client/types').Position) => void;
 }){
@@ -183,7 +183,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
     else if(failedQuestNotice&&dialogueSessionMatches())await loadNpcDialogue(failedQuestNotice,true);
   }
   useEffect(()=>{activeDialogueReference.current=true;return()=>{activeDialogueReference.current=false;};},[]);
-  useEffect(()=>{if(dialoguePanelOpened&&!pendingDialogueReference.current)void loadNpcDialogue(currentDialogueNotice);},[dialoguePanelOpened,currentPlayerVersion,currentDialogueLocale]);
+  useEffect(()=>{if(dialoguePanelOpened&&!pendingDialogueReference.current)void loadNpcDialogue(currentDialogueNotice);},[dialoguePanelOpened,currentPlayerVersion,currentDialogueLocale,parentPage]);
   // 현 버전의 타 도시 메인 납품만 요약한다. 시민권 보유 여부는 추정하지 않는다.
   const state = gameSessionClient.state;
   const currentMainDialogue = state?.map?.id && dialogueSessionMatches()
@@ -210,10 +210,10 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
     {!embeddedPanelEnabled && <button class="secondary compact" disabled={actionsAreDisabled||dialogueRequestPending} aria-expanded={dialoguePanelOpened}
       onClick={()=>{clearDeliveryConfirmation();setDialoguePanelOpened(!dialoguePanelOpened);}}>{translateDialogueText(currentQuestCategory===QUEST_JOURNAL_CATEGORY.timed?'timedquests.talk':'npc.talk',{name:currentNpcName})}</button>}
     {dialoguePanelOpened&&<div>
-      <div class="npc-dialogue-heading">
+      {parentPage===undefined && <div class="npc-dialogue-heading">
         <div><h3>{localizedCityResident(currentNpcIdentifier,currentDialoguePage?.npc?.name ?? currentNpcName,currentDialogueLocale)}</h3>
           {currentDialoguePage&&<p>{translateDialogueText('npc.capacity',{count:currentDialoguePage.acceptedCount,max:currentDialoguePage.maximumAcceptedCount})}</p>}</div>
-        <button class="secondary compact" disabled={actionsAreDisabled||dialogueRequestPending} onClick={()=>void loadNpcDialogue('',true)}>{translateDialogueText('journal.refresh')}</button></div>
+        <button class="secondary compact" disabled={actionsAreDisabled||dialogueRequestPending} onClick={()=>void loadNpcDialogue('',true)}>{translateDialogueText('journal.refresh')}</button></div>}
       {currentDialogueNotice&&<p role="alert">{noticeText(currentDialogueNotice,currentDialogueLocale,translateDialogueText)}</p>}
       {dialogueRequestPending&&<p role="status">{translateDialogueText('npc.pending')}</p>}
       {!dialogueRequestPending&&!currentDialoguePage&&<p>{translateDialogueText('npc.reload')}</p>}
@@ -375,7 +375,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
             button.focus();
           }}>{translateDialogueText('npc.deliveryCancel')}</button>
       </section>}
-      {!selectedQuestEntry&&currentQuestCategory===QUEST_JOURNAL_CATEGORY.main&&canUseTimedEvents(gameSessionClient.state?.me)&&<NpcDialogue gameSessionClient={gameSessionClient} currentNpcIdentifier={currentNpcIdentifier} currentNpcName={currentNpcName} actionsAreDisabled={actionsAreDisabled||dialogueRequestPending} currentPlayerVersion={currentPlayerVersion} currentQuestCategory="timed" onShowGiver={onShowGiver} onShowGuild={onShowGuild}/>}
+      {!selectedQuestEntry&&currentQuestCategory===QUEST_JOURNAL_CATEGORY.main&&canUseTimedEvents(gameSessionClient.state?.me)&&<NpcDialogue parentPage={currentDialoguePage} gameSessionClient={gameSessionClient} currentNpcIdentifier={currentNpcIdentifier} currentNpcName={currentNpcName} actionsAreDisabled={actionsAreDisabled||dialogueRequestPending} currentPlayerVersion={currentPlayerVersion} currentQuestCategory="timed" onShowGiver={onShowGiver} onShowGuild={onShowGuild}/>}
     </div>}
   </section>;
 }

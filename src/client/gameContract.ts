@@ -59,6 +59,7 @@ export const GAME_API_PATH = {
 } as const;
 
 export const GAME_ERROR_CODE = {
+  scoutOutOfRange: "SCOUTING_OUT_OF_RANGE",
   proxyRefused: 'DEV_API_REFUSED',
   proxyInterrupted: PROXY_CONNECTION_INTERRUPTED,
   workerUnavailable: 'WORKER_UNAVAILABLE',

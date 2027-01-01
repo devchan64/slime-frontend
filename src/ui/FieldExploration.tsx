@@ -41,7 +41,7 @@ export function FieldExploration({onOpenCardStorage,cardPathAlreadyVisible,curre
  onOpenCardStorage?:()=>void;
  cardPathAlreadyVisible?:boolean;
  currentGameState:State;currentTargetPosition:Position;currentGameClient:Client;currentActionsDisabled:boolean;
- submitExplorationCommand:(currentPath:string,currentBody:Record<string,unknown>,currentResultHandler:(currentResult:any)=>void)=>unknown;
+ submitExplorationCommand:(currentPath:string,currentBody:Record<string,unknown>,currentResultHandler:(currentResult:any)=>void,onConflict?:(message:string)=>void)=>unknown;
 }){
  const {t:translateExplorationText,locale:currentLocaleCode}=useTranslation();
  const [currentResultMessage,setCurrentResultMessage]=useState('');
@@ -92,20 +92,23 @@ export function FieldExploration({onOpenCardStorage,cardPathAlreadyVisible,curre
     if(!currentMountedReference.current||!canContinueFieldAction(currentCommandContext,currentGameClient.state))return;
     const currentExplorationResult=validateExplorationResult(currentCommandResult.exploration,currentGameState.map.id,currentResourceKind,currentTargetPosition);
     setCurrentResultMessage((currentExplorationResult.succeeded?translateExplorationText('field.exploreReward',{reward:describeExplorationReward(currentExplorationResult,currentCommandResult.state?.me.bag?.items,currentLocaleCode)})+' ':'')+translateExplorationText(currentExplorationResult.succeeded?'field.exploreSuccess':'field.exploreFailure'));
+   },message=>{
+    if(currentMountedReference.current && canContinueFieldAction(currentCommandContext,currentGameClient.state)) setCurrentResultMessage(message);
    });
    void Promise.resolve(currentCommandPromise).finally(()=>{currentPendingReference.current=false;});
   }}>{skillName}</button>{hint && <p>{hint}</p>}</div>;
  })}
+ {currentResultMessage&&<p role="status">{currentResultMessage}</p>}
  {!cardPathAlreadyVisible && !currentSafePosition && !currentActionsDisabled && !currentGameState.reservation && !currentGameState.battle &&
    currentGameState.me.mode === FIELD_MODE && currentGameState.me.skills &&
    needsExplorationCardHint(currentPolicyRecord.options, currentGameState.me.skills) &&
-   <div><p>{translateExplorationText(currentGameState.me.openWorldOnly ? 'field.worldSkillCardPath' : 'field.skillCardPath')}</p>
+   <details><summary>{translateExplorationText('field.exploreLearningGuide')}</summary>
+     <p>{translateExplorationText(currentGameState.me.openWorldOnly ? 'field.worldSkillCardPath' : 'field.skillCardPath')}</p>
      {skillCardStorageButton(translateExplorationText('journal.traceCards'),onOpenCardStorage)}
-   </div>}
+   </details>}
  {!currentSafePosition && !currentActionsDisabled && needsLiteracy &&
    <p>{translateExplorationText('field.exploreLiteracy', {required: currentPolicyRecord.literacyRequired, current: literacy})}</p>}
  {currentSafePosition&&<p>{translateExplorationText('field.exploreSafe')}</p>}
  {canExploreAfterRest && <p>{translateExplorationText("field.stopRestToExplore")}</p>}
- {currentResultMessage&&<p role="status">{currentResultMessage}</p>}
  </div>;
 }

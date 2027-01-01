@@ -22,7 +22,7 @@ export function WorldDelivery({board,disabled,blockReason,command}:Props) {
     <p>{t('guild.deliveryRule')}</p>
     <p>{t('guild.deliveryProgress',{count:board.completedDays,goal:board.weeklyGoal})}</p>
     {!board.delivered && disabled && blockReason && <p role="status">{t(blockReason)}</p>}
-    {board.delivered ? <strong>{t('guild.deliveryDone')}</strong>
+    {board.delivered ? <strong style={{display:"inline-block",marginInlineEnd:"0.75rem",marginBlockEnd:"0.5rem"}}>{t('guild.deliveryDone')}</strong>
       : !board.opened ? <button disabled={disabled} onClick={()=>command(GAME_API_PATH.deliveryOpen,{})}>
         {t('guild.deliveryOpen')}</button>
       : !board.choices.length ? <p>{t('guild.deliveryClosed')}</p>

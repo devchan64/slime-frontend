@@ -869,7 +869,7 @@ export function App() {
       setBusy(false);
     }
   }
-  const command = (path: string, body: Record<string, unknown> = {}, currentResultHandler?: FieldCommandHandler) =>
+  const command = (path: string, body: Record<string, unknown> = {}, currentResultHandler?: FieldCommandHandler, onConflict?: (message:string)=>void) =>
     run(async () => {
       const isWorldTransfer = transferCommandPaths.has(path);
       const exitId = path === GAME_API_PATH.transitions && typeof body.connectionId === 'string' ? body.connectionId : undefined;
@@ -904,6 +904,7 @@ export function App() {
       }
       catch (error) {
         // 실시간 연결 상태가 하단 알림을 덮어도 거절된 출구에서 사유를 다시 읽을 수 있게 한다.
+        if (onConflict && error instanceof ApiError && error.status === 409) onConflict(noticeText(error,locale,t));
         if (exitId && error instanceof ApiError && error.status === 409) setExitFailure({connectionId:exitId, error});
         throw error;
       }
