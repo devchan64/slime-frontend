@@ -221,7 +221,9 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
     compilerOptions: {target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React},
   }).outputText;
   const sessionStateChanges = new Map();
+  const logoutPendingChanges = [];
   const currentSessionContext = {
+    setPlayerLogoutPending(value) { logoutPendingChanges.push(value); },
     cityPairActive: {current:true},
     traceReviewBookmarks: {current: new Map()},
     encounterSelectionRevision: {current: 0},
@@ -247,6 +249,10 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
   vm.runInNewContext(sessionHandlerCode, currentSessionContext);
   currentSessionContext.recoverPlayerSession();
   await currentSessionContext.finishPlayerLogout();
+  assert.deepEqual(logoutPendingChanges.splice(0), [true, false]);
+  currentSessionContext.client.logout = async () => { throw new Error('offline'); };
+  await assert.rejects(currentSessionContext.finishPlayerLogout(), /offline/);
+  assert.deepEqual(logoutPendingChanges.splice(0), [true, false]);
   assert.equal(sessionStateChanges.size, 0);
   assert.equal(currentSessionContext.encounterSelectionRevision.current, 0);
   assert.equal(currentSessionContext.recentHitNames.current, 'prior');
@@ -258,6 +264,7 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
     currentSessionContext.traceReviewBookmarks.current.set("route", 1);
     currentSessionContext.requiresSessionLogin = true;
     await currentSessionContext[currentExitHandler]();
+    assert.deepEqual(logoutPendingChanges.splice(0), currentExitHandler === 'finishPlayerLogout' ? [true, false] : []);
     assert.equal(currentSessionContext.traceReviewBookmarks.current.size, 0);
     assert.equal(currentSessionContext.encounterSelectionRevision.current, previousSelectionRevision + 1);
     assert.ok(sessionStateChanges.has('setCurrentEncounterNotice'));

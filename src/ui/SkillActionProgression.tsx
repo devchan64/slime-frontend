@@ -11,16 +11,23 @@ export function SkillDefenseNotice({currentSkillAction}: {
     : null;
 }
 
-export function SkillActionProgression({currentSkillActions,currentSkillLevel}:{
+export function SkillActionProgression({currentSkillActions,currentSkillLevel,learnedActionIds}:{
+  learnedActionIds?:string[];
   currentSkillActions?:SkillActionDefinition[];currentSkillLevel:number;
 }){
   const {t:translateActionProgression, locale}=useTranslation();
   if(!currentSkillActions?.length)return null;
+  function actionStatus(action: SkillActionDefinition) {
+    if (!learnedActionIds || action.actionId === ATTACK_SKILL_ID.physicalGuard) {
+      return currentSkillLevel >= action.requiredLevel ? 'player.actionUnlocked' : 'player.actionUnlockLevel';
+    }
+    if (learnedActionIds.includes(action.actionId)) return 'player.learnedAction';
+    return currentSkillLevel >= action.requiredLevel ? 'player.needsLesson' : 'player.needsKnowledge';
+  }
   return <div class="skill-action-progression">{currentSkillActions.map(currentActionDefinition=>
     <div key={currentActionDefinition.actionId}>
       <p><strong>{currentActionDefinition.name}</strong>
-        {' · '}{translateActionProgression(currentSkillLevel>=currentActionDefinition.requiredLevel
-          ?'player.actionUnlocked':'player.actionUnlockLevel',{level:currentActionDefinition.requiredLevel})}</p>
+        {' · '}{translateActionProgression(actionStatus(currentActionDefinition), {level:currentActionDefinition.requiredLevel})}</p>
       {currentActionDefinition.actionId === CHARGE_ACTION && <p>{translateActionProgression('battle.chargeEffect')}</p>}
       <p>{selfActionMessage(currentActionDefinition.effect)
         ? currentActionDefinition.apCost + ' AP · ' + translateActionProgression(selfActionMessage(currentActionDefinition.effect)!)

@@ -290,6 +290,8 @@ export type State = {
     battleSkillLoadout?: string[];
     battleActionLoadout?: string[];
     availableBattleActionIds?: string[];
+    learnedActionIds?: string[];
+    battleLearningChoices?: {battleId: string; actionIds: string[]}[];
     battleSkillSlotLimit?: number;
     skillDefinitions?: Record<string, SkillDefinition>;
     attributes: Record<"body" | "intellect" | "spirit", number>;

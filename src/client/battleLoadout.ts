@@ -27,3 +27,16 @@ export function hasLongswordAction(selected: string[], byId: ReadonlyMap<string,
     return action && LONGSWORD_SKILL_IDS.includes(action.skillId);
   });
 }
+
+// 미습득 동작은 슬롯 후보에 없다. 따라서 복기 표시는 서버가 준 전체 동작 정의에서 찾는다.
+export function battleReviewGroups(me: Pick<State['me'], 'skillDefinitions' | 'battleLearningChoices' | 'learnedActionIds'>) {
+  const definitions = Object.values(me.skillDefinitions ?? {}).flatMap(skill => skill.actions ?? []);
+  const byId = new Map(definitions.map(action => [action.actionId, action]));
+  return (me.battleLearningChoices ?? []).flatMap(({battleId, actionIds}) => {
+    const actions = actionIds.flatMap(id => {
+      const action = byId.get(id);
+      return action && !me.learnedActionIds?.includes(id) ? [action] : [];
+    });
+    return actions.length ? [{battleId, actions}] : [];
+  });
+}

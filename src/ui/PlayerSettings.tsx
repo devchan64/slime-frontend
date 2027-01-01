@@ -1,4 +1,5 @@
 import {skillIconStyles} from './playerGrowthIcons';
+import {BattleReviewChoices} from './BattleReviewChoices';
 import {BattleActionLoadout} from './BattleActionLoadout';
 import {ATTRIBUTE_GROWTH_CATEGORY, SKILL_GROWTH_CATEGORY} from './growthCost';
 import {canUseCostumes} from '../client/costumeAccess';
@@ -125,7 +126,8 @@ export function PlayerSettings({ previewWorkshop, me, disabled, command, expande
       <div hidden={!showHuntHistory}><HuntLedgerPanel bookmark={huntBookmark} gameSessionClient={gameSessionClient} isLedgerPanelActive={showHuntHistory} /></div>
       </div> : category === PLAYER_EQUIPMENT_TAB && gameSessionClient ? <EquipmentPanel previewWorkshop={previewWorkshop} key={`${me.id}:${gameSessionClient.tokens?.user_id}:${gameSessionClient.state?.generation}:${gameSessionClient.state?.epoch}`} gameSessionClient={gameSessionClient}
         actionsAreDisabled={disabled || !!me.battleId || !['LOBBY','FIELD','AWAY'].includes(me.mode)} playerStateVersion={me.version} /> : <>
-      {category === SKILL_GROWTH_CATEGORY && <p class="growth-help">{t("player.skillList")}</p>}
+      {category === SKILL_GROWTH_CATEGORY && <p class="growth-help">{t(me.learnedActionIds ? "player.knowledgeHelp" : "player.skillList")}</p>}
+      {category === SKILL_GROWTH_CATEGORY && <BattleReviewChoices me={me} command={command} disabled={disabled || locked} />}
       {category === SKILL_GROWTH_CATEGORY && me.battleSkillSlotLimit !== undefined &&
         <BattleActionLoadout key={JSON.stringify([me.id, me.battleActionLoadout, me.battleSkillLoadout])}
           openEquipment={gameSessionClient ? () => setCategory(PLAYER_EQUIPMENT_TAB) : undefined}
@@ -162,7 +164,7 @@ export function PlayerSettings({ previewWorkshop, me, disabled, command, expande
             aria-label={unavailableReason ? `${raiseLabel} · ${unavailableReason}` : [raiseLabel, balancePreview].filter(Boolean).join(" · ")}>
             <strong>{t("player.raise")}</strong><span>{costLabel}</span>
           </button>
-          {category === SKILL_GROWTH_CATEGORY && <SkillActionProgression currentSkillActions={me.skillDefinitions?.[id]?.actions} currentSkillLevel={level} />}
+          {category === SKILL_GROWTH_CATEGORY && <SkillActionProgression learnedActionIds={me.learnedActionIds} currentSkillActions={me.skillDefinitions?.[id]?.actions} currentSkillLevel={level} />}
         </div>;
       })}</div>
       <details class="growth-rules"><summary>{t("player.rulesTitle")}</summary><p>{t("player.currencies")}</p><p>{!me.openWorldOnly && t("player.storyStart")} {t("player.rules")}</p></details>
