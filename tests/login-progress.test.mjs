@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 
 const bundle = await build({
-  entryPoints: ['src/ui/useLoginProgress.ts'], bundle: true, write: false, format: 'esm',
+  stdin: {contents: "export * from './src/ui/useLoginProgress'; export {LocalizedError} from './src/client/notice';", resolveDir: process.cwd()}, bundle: true, write: false, format: 'esm',
   plugins: [{name: 'login-hooks', setup(builder) {
     builder.onResolve({filter: /^preact\/hooks$/}, () => ({path: 'hooks', namespace: 'fixture'}));
     builder.onLoad({filter: /.*/, namespace: 'fixture'}, () => ({contents: `
@@ -12,7 +12,7 @@ const bundle = await build({
     `}));
   }}],
 });
-const {useLoginProgress} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+const {useLoginProgress, LocalizedError} = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
 
 function setup(pathname, development = false) {
   globalThis.location = {pathname};
@@ -58,5 +58,23 @@ test('계정 이동은 요청 반환 후에도 유지하고 뒤로 가기와 실
   window.dispatchEvent(Object.assign(new Event('pageshow'), {persisted: true}));
   assert.equal(render().pending, false);
   await assert.rejects(render().redirect(async () => { throw new Error('offline'); }), /offline/);
+  assert.equal(render().pending, false);
+});
+
+test('게임 시작 시간 초과만 재시도를 안내하고 요청을 자동 반복하지 않는다', async () => {
+  const render = setup('/', true);
+  let attempts = 0;
+  const timeout = async () => {
+    attempts++;
+    throw new LocalizedError('network.requestTimeout');
+  };
+  await assert.rejects(render().prepareGameStart(timeout), {key: 'auth.gameStartTimeout'});
+  assert.equal(attempts, 1);
+  assert.equal(render().pending, false);
+  await assert.rejects(render().prepareSession(timeout), {key: 'network.requestTimeout'});
+  await assert.rejects(render().prepareGameStart(async () => {
+    throw new LocalizedError('auth.requestExpired');
+  }), {key: 'auth.requestExpired'});
+  await render().prepareGameStart(async () => {});
   assert.equal(render().pending, false);
 });

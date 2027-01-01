@@ -51,4 +51,5 @@ localUnavailable: Local login is unavailable. Check that cognito and api are REA
 checkingLocalLogin: The page will open automatically when local sign-in is ready. This may take up to 40 seconds.
 openingAccount: Opening your account page
 preparingGame: Getting your game ready
+gameStartTimeout: The server did not respond in time to confirm game entry. Wait a moment, then select “Start game” again.
 seasonTransitionPending: Your selected character is moving to the new season. Try starting the game again shortly.

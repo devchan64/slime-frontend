@@ -1214,7 +1214,7 @@ export function App() {
       setStatus("");
       return;
     }
-    void run(() => loginProgress.prepareSession(async () => {
+    void run(() => loginProgress.prepareGameStart(async () => {
       setStatus("");
       const result = await client.startAuthenticatedGame();
       if (result === LOGIN_REQUIRES_CREATION) setNeedsDevelopmentPlayer(true);
