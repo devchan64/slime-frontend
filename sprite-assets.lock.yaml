@@ -2610,10 +2610,10 @@ files:
   sha256: 613febe9c6631def149df5ab9a9b9512d4477bde3f4031ac97c2bdf0602a1fa2
 - path: assets/monsters/registered/sabel-enemy/hurt-main/sheet.png
   source_path: assets/sprites/monsters/registered/sabel-enemy/hurt-main/sheet.png
-  sha256: d32b614d7fa9b29ffffbe43faafa738678d18b7bde22d11fafd97edb9c960297
+  sha256: 3c3ef42e14e98fe545f94174011c611282d79b3f72b23ca86acce4aae6286941
 - path: assets/monsters/registered/sabel-enemy/hurt-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/sabel-enemy/hurt-main/sheet.animation.json
-  sha256: a1708fe755eff0ae272f24e9c83a4bcb5bcfdd5be22f3050c869e989b0bd83b5
+  sha256: a3fdd22fb22e5b26aa6c30fc7806bc3cb3a8052c15f3997219529eb8d603f672
 - path: assets/monsters/registered/dren-enemy/ready-main/sheet.png
   source_path: assets/sprites/monsters/registered/dren-enemy/ready-main/sheet.png
   sha256: bdaa5a2760121ef6aae349b79950d9b3aab4f61bbfa34eb09574b88de3176fbd
