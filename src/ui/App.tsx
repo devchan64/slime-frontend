@@ -21,7 +21,7 @@ import {rendererFailureNotice} from '../game/rendererFailure';
 import {EXPEDITION_FORMATION_ACTION, garamTravelLabel, garamObjective, outsideStoryRegion, garamStep, type StoryReadingBookmark} from '../client/garamStep';
 import {PLAYER_PAGE_HASH, resolveBattlePreparation, resolvePlayerScreen, resolvePlayerStateTransition, storyTransferGeneration} from './playerStateTransition';
 import {BATTLE_STEP, depotBattleName} from './depotLocation';
-import {canOpenCharacterStory, SAENYEOK_SEASON} from '../client/worldSeriesContract';
+import {canOpenCharacterStory, SAENYEOK_SEASON, TRACE_SEASON} from '../client/worldSeriesContract';
 import {storyObjectiveLines} from '../client/characterStoryStep';
 import {protagonistName} from '../client/protagonist';
 import {SpectatorBattleChat, SpectatorBattleView} from './SpectatorBattle';
@@ -218,7 +218,13 @@ export function App() {
   const sessionDialogue = useRef<SceneDialogueHistory | null>(null);
   const storyReadingBookmark: StoryReadingBookmark = useRef(null);
   const [reviewReadingBookmarks,setReviewReadingBookmarks] = useState<Map<string,StoryReadingBookmark>>();
+  // 재접속으로 검수에 바로 들어와도 본편 책갈피를 쓰지 않는다.
+  const traceReviewBookmarks = useRef(new Map<string,StoryReadingBookmark>());
+  const activeReviewBookmarks = state?.me.achievementSeasonId === TRACE_SEASON
+    ? (garamStep(state.me.storyPrologue)?.traceReview ? traceReviewBookmarks.current : undefined)
+    : reviewReadingBookmarks;
   function changeStoryReviewBookmarks(reviewIsActive:boolean, reviewWasActive:boolean) {
+    if (state?.me.achievementSeasonId === TRACE_SEASON && !reviewIsActive) traceReviewBookmarks.current.clear();
     if (state?.me.achievementSeasonId !== SAENYEOK_SEASON) return;
     // 검수 중 재접속했다면 첫 검수 명령 전까지 읽은 위치도 본편에 남기지 않는다.
     if (reviewWasActive && !reviewReadingBookmarks) storyReadingBookmark.current = null;
@@ -1194,6 +1200,7 @@ export function App() {
     sessionPlayback.current = undefined;
     sessionDialogue.current = null;
     storyReadingBookmark.current = null;
+    traceReviewBookmarks.current.clear();
     setReviewReadingBookmarks(undefined);
     automaticPatternDraft.current = null;
     journalBagView.current = undefined;
@@ -1861,7 +1868,7 @@ export function App() {
                   escortStorage.current = activeGaramStep?.requestId;
                   openAccountStorageCategory();
                 }} openBattleGrowth={() => setDrawer(WORLD_DRAWER_ID.storyGrowth)}
-                changeBattleRest={path => client.command(path)} sessionDialogue={sessionDialogue} sessionPlayback={sessionPlayback} storyReadingBookmark={storyReadingBookmark} reviewReadingBookmarks={reviewReadingBookmarks} resumeFieldMovement={() => {
+                changeBattleRest={path => client.command(path)} sessionDialogue={sessionDialogue} sessionPlayback={sessionPlayback} storyReadingBookmark={storyReadingBookmark} reviewReadingBookmarks={activeReviewBookmarks} resumeFieldMovement={() => {
                 if (activeGaramStep && directExit) {
                   previewFieldExit(directExit);
                   return;

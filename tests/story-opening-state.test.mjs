@@ -2584,3 +2584,33 @@ test('편 ID가 없는 트레이스 대본도 장면 전환 후 자동 2배속�
   assert.equal(render('01.09','trace'),next);
   assert.equal(render('01.09','saenyeok').automatic,false);
 });
+function withTraceReader(check) {
+  const main={current:null}, review=new Map();
+  playbackHooks.state=init=>[typeof init==='function'?init():init,()=>{}];
+  function open(step){
+    const panel=StoryProloguePanel({
+      currentPlayerData:{id:'hero',mode:'FIELD',achievementSeasonId:'trace',position:{column:15,row:15},storyPrologue:step},
+      currentFieldMap:{id:'meadow'},storyReadingBookmark:main,
+      reviewReadingBookmarks:step.traceReview?review:undefined,
+      advanceStoryScene:async()=>assert.fail(),openQuestJournal:()=>{},actionsAreDisabled:false});
+    const node=findStoryNode(panel,x=>x.props?.readingKey);
+    return node.type(node.props).props;
+  }
+  try {check(open);} finally {delete playbackHooks.state;}
+}
+
+test('트레이스 검수 분기와 본편의 책갈피를 분리한다',()=>{
+  const step={sceneId:'scene',requestId:'shared',status:'WAIT_INPUT',traceChapter:'sample',
+    traceLines:[{text:'첫 줄'},{text:'조건'},{text:'마지막'}],action:'CONTINUE'};
+  const first={...step,traceReview:true,traceJourney:{choices:['A']}};
+  const second={...first,traceJourney:{choices:['B']}};
+  withTraceReader(open=>{
+    open(step).onReadingPageChange(1);
+    assert.equal(open(first).initialReadingPage,0);
+    open(first).onReadingPageChange(2);
+    assert.equal(open(second).initialReadingPage,0);
+    open(second).onReadingPageChange(1);
+    assert.equal(open(first).initialReadingPage,2);
+    assert.equal(open(step).initialReadingPage,1);
+  });
+});

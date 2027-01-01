@@ -338,7 +338,8 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
     ? JSON.stringify([currentPlayerData.id, step.sceneId, step.eventMaze.instance]) : undefined;
   // 서버 기록이 없는 장면은 같은 세션에서 넘긴 대사만 이동·전투 후에도 보관한다. 재시도는 같은 페이지를 덮어쓴다.
   // 같은 요청 번호로 합류하는 검수 분기만 나눈다. 본편 선택 확정은 읽던 위치를 유지한다.
-  const reviewReadingPath = reviewReadingBookmarks && step?.characterStory === SAENYEOK_SEASON
+  const reviewReadingPath = reviewReadingBookmarks && (step?.characterStory === SAENYEOK_SEASON
+    || (currentPlayerData.achievementSeasonId === TRACE_SEASON && step?.traceReview))
     ? [JSON.stringify(step.traceJourney?.choices ?? [])] : [];
   const historyScope = JSON.stringify([currentPlayerData.id,step?.sceneId,locale,showingOpening,...reviewReadingPath]);
   const continuousSpeech = !!(garamDialogue || step?.readingTurns?.length || step?.traceLines?.length);

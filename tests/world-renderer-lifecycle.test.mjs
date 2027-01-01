@@ -223,6 +223,7 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
   const sessionStateChanges = new Map();
   const currentSessionContext = {
     cityPairActive: {current:true},
+    traceReviewBookmarks: {current: new Map()},
     encounterSelectionRevision: {current: 0},
     recentHitNames: {current: 'prior'},
     renderer:{current:null},
@@ -254,8 +255,10 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
     sessionStateChanges.clear();
     const previousSelectionRevision = currentSessionContext.encounterSelectionRevision.current;
     currentSessionContext.recentHitNames.current = 'prior';
+    currentSessionContext.traceReviewBookmarks.current.set("route", 1);
     currentSessionContext.requiresSessionLogin = true;
     await currentSessionContext[currentExitHandler]();
+    assert.equal(currentSessionContext.traceReviewBookmarks.current.size, 0);
     assert.equal(currentSessionContext.encounterSelectionRevision.current, previousSelectionRevision + 1);
     assert.ok(sessionStateChanges.has('setCurrentEncounterNotice'));
     assert.equal(sessionStateChanges.get('setCurrentEncounterNotice'), undefined);
