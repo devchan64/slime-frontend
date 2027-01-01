@@ -52,3 +52,5 @@ lessonKnown: "You know Literacy at level {level}. Spend SP in skill growth to ra
 lessonDescription: Learn Literacy at level 0 without citizenship or a card. This costs no coins or FP.
 learnFree: Learn for free
 lessonFailed: Could not confirm the lesson. Check again at the bookshop entrance.
+
+savingGuide: "The cheapest unlearned card you don’t own costs {price} P. You need {shortfall} P more. Use Sell materials at the guild to calculate how much to sell."

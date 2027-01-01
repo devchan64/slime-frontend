@@ -140,8 +140,8 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
  useEffect(()=>{currentActiveReference.current=true;void loadCurrentCardInventory();return()=>{currentActiveReference.current=false;};},[]);
  useEffect(()=>{if(currentSelectedCard)cancelButton.current?.focus();},[currentSelectedCard]);
  const currentPlayerState=gameSessionClient.state;
- const guildEntrance = currentFacilityIdentifier && currentCardNotice instanceof ApiError &&
-   currentCardNotice.code === BOOKSHOP_ACCESS_REQUIRED && !currentUncertainRequest
+ const accessDenied = currentCardNotice instanceof ApiError && currentCardNotice.code === BOOKSHOP_ACCESS_REQUIRED;
+ const guildEntrance = currentFacilityIdentifier && !currentUncertainRequest
    ? localGuildEntrance(currentPlayerState?.map?.buildings) : undefined;
  const owner = currentPlayerState?.me;
  const learnedSkills = !currentFacilityIdentifier && currentCardInventory && owner
@@ -176,9 +176,23 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
  const showWorldTraining = isOpenWorld && !currentActionsDisabled && !player?.borrowedPartyLoanIds?.length
   && currentCardInventory?.playerVersion === player?.version && season && currentPlayerState
   && season.startsAt <= currentPlayerState.serverTime && currentPlayerState.serverTime < season.endsAt;
+ // 이미 배웠거나 보관 중인 카드는 새로 살 필요가 없으므로 최저가에서 제외한다.
+ const lowestPrice = unlearned.reduce((price,card) => card.owned ? price : Math.min(price,card.priceP), Infinity);
+ const showSavingGuide = currentFacilityIdentifier && player && !player.openWorldOnly && !accessDenied &&
+   !currentRequestPending && !currentUncertainRequest && Number.isFinite(lowestPrice) && lowestPrice > availableCoins;
+ const guildShortcut = guildEntrance && onShowGuild && <button type="button" class="secondary compact" disabled={currentActionsDisabled}
+   onClick={() => {
+    if (!currentPendingReference.current && allowsCardMutationRequest()) onShowGuild(guildEntrance);
+   }}>
+   {translateCardText('city.showFacilityEntrance',{name:translateCardText('city.guild')})}
+  </button>;
  return <section class="bag-panel" aria-label={embeddedPanelEnabled ? undefined : translateCardText(currentFacilityIdentifier?'cards.shop':'cards.storage')}>
   {currentFacilityIdentifier && <h3>{translateCardText('cards.shop')}</h3>}
   {currentFacilityIdentifier && currentCardInventory?.catalog && <p>{translateCardText('cards.policy')}</p>}
+  {showSavingGuide && <div>
+   <p>{translateCardText('cards.savingGuide',{price:lowestPrice, shortfall:lowestPrice-availableCoins})}</p>
+   {guildShortcut}
+  </div>}
   {showIncomeGuide && <p>{translateCardText('cards.incomeGuide')}</p>}
   {showLiteracyGuide && <p class="shop-warning">
    {literacyLevel == null && <>{translateCardText('cards.literacyStart')} </>}
@@ -282,11 +296,6 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
   {currentUncertainRequest&&<><p>{translateCardText('cards.uncertain')}</p><button disabled={currentRequestPending||!allowsCardMutationRequest()} onClick={()=>void executeCurrentCardRequest()}>{translateCardText('cards.retry')}</button></>}
   {currentRequestPending&&<p role="status">{translateCardText('cards.pending')}</p>}
   {currentCardNotice&&<p role="status">{noticeText(currentCardNotice,currentCardLocale,translateCardText)}</p>}
-  {guildEntrance && onShowGuild && <button type="button" class="secondary compact" disabled={currentActionsDisabled}
-   onClick={() => {
-    if (!currentPendingReference.current && allowsCardMutationRequest()) onShowGuild(guildEntrance);
-   }}>
-   {translateCardText('city.showFacilityEntrance',{name:translateCardText('city.guild')})}
-  </button>}
+  {accessDenied && guildShortcut}
  </section>;
 }

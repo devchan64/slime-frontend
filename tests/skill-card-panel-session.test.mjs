@@ -436,3 +436,24 @@ test('이미 배운 카드만 숨기고 미습득 보관 카드와 구매 후보
   const allLearned = await mountCardShopPanel(t, undefined, {override:{learned:true}});
   assert.doesNotMatch(JSON.stringify(allLearned.render()), /cards\.hideLearned/);
 });
+
+test('이야기 서점 최저가는 미보유 미습득 카드만 비교하고 길드 선택은 이동을 요청하지 않는다', async t => {
+ const translate = (key,values) => key === 'cards.savingGuide' ? [key,values.price,values.shortfall].join('/') : key;
+ const {client,render,requests} = await mountCardShopPanel(t,undefined,{translate,extraCards:[
+  {cardId:'scout',grantsSkill:'scouting',priceP:30,learned:true},
+  {cardId:'fire',grantsSkill:'fire',priceP:80},
+ ]});
+ const entrance={column:12,row:12};
+ client.state.map.buildings=[{facilityKind:'guild',facilityId:'local',entrance}];
+ client.state.me.coins=5;
+ const selected=[];
+ const view=()=>render(point=>selected.push(point));
+ assert.match(JSON.stringify(view()),/cards.savingGuide\/80\/75/);
+ assert.deepEqual(selected,[]);
+ findPanelButton(view(),'city.showFacilityEntrance').props.onClick();
+ assert.deepEqual(selected,[entrance]);
+ client.state.me.coins=80;
+ assert.doesNotMatch(JSON.stringify(view()),/cards.savingGuide/);
+ assert.equal(findPanelButton(view(),'city.showFacilityEntrance'),null);
+ assert.deepEqual(requests,[]);
+});
