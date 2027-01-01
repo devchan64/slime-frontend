@@ -11,6 +11,7 @@ staff: 'NPC: {names}'
 
 residence: Residence
 serviceNavigation: Building services
+formationCitizenship: "Party formation requires local citizenship. Check the price under Citizenship. You can sell materials without citizenship."
 formation: Party formation
 recruitment: Recruitment
 citizenship: Citizenship

@@ -1,9 +1,10 @@
 import type {CityBuilding, State} from '../client/types';
 import {RESIDENTIAL_FACILITY_KIND} from '../game/terrain/terrainContract';
 import {FIELD_MODE} from '../client/travelContract';
-const PARTY_FACILITY_SERVICE = {
+export const GUILD_SERVICE = {
   formation: 'formation',
   recruitment: 'recruitment',
+  citizenship: 'citizenship',
 } as const;
 
 export const GUILD_FACILITY_KIND = 'guild';
@@ -35,8 +36,8 @@ function singleFacilityEntrance(map: State['map'] | undefined, kind: typeof WORK
 
 export const CITY_FACILITY_SERVICES = {
   [GUILD_FACILITY_KIND]: [
-    [PARTY_FACILITY_SERVICE.formation, 'city.formation'], [PARTY_FACILITY_SERVICE.recruitment, 'city.recruitment'],
-    ['citizenship', 'city.citizenship'], ['trade', 'city.materialSale'],
+    [GUILD_SERVICE.formation, 'city.formation'], [GUILD_SERVICE.recruitment, 'city.recruitment'],
+    [GUILD_SERVICE.citizenship, 'city.citizenship'], ['trade', 'city.materialSale'],
   ],
   [BOOKSHOP_KIND]: [['cards', 'cards.shop']],
   [WORKSHOP_KIND]: [['workshop', 'city.workshopServices']],
@@ -49,11 +50,19 @@ export function canUseFacilityServices(currentGameState: State) {
 }
 
 export function canOpenFacilityService(currentServiceIdentifier: string, facilityInteractionAvailable: boolean) {
-  return facilityInteractionAvailable || currentServiceIdentifier === PARTY_FACILITY_SERVICE.formation || currentServiceIdentifier === PARTY_FACILITY_SERVICE.recruitment;
+  return facilityInteractionAvailable || currentServiceIdentifier === GUILD_SERVICE.formation || currentServiceIdentifier === GUILD_SERVICE.recruitment;
 }
 
 export function hasFacilityServices(building: CityBuilding) {
   if (building.npcs?.length) return true;
   return building.facilityKind !== RESIDENTIAL_FACILITY_KIND
     && CITY_FACILITY_SERVICES[building.facilityKind].length > 0;
+}
+
+// 첫 화면이 시민권으로 잠긴 파티 편성일 때만 가격 조회로 안내한다.
+export function initialFacilityService(entries: readonly {serviceIdentifier:string; serviceAvailable:boolean}[], citizen:boolean) {
+  const first = entries[0]?.serviceIdentifier;
+  if (citizen || first !== GUILD_SERVICE.formation) return first;
+  return entries.find(entry => entry.serviceIdentifier === GUILD_SERVICE.citizenship &&
+    entry.serviceAvailable)?.serviceIdentifier ?? first;
 }

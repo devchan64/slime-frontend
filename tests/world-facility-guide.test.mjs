@@ -34,3 +34,16 @@ test('이동 전 안내는 NPC와 시설별 기능을 모두 확인한다', asyn
   }
   for (const facilityKind of ['bookshop','workshop','guild']) assert.equal(hasFacilityServices({facilityKind}), true);
 });
+
+test('길드 첫 화면은 이용할 수 없는 편성만 시민권으로 대체하고 대화와 길드 활동을 유지한다', async () => {
+  const bundle = await build({entryPoints:['src/ui/cityFacilityServices.ts'], bundle:true, write:false, platform:'node', format:'esm'});
+  const {initialFacilityService,CITY_FACILITY_SERVICES}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+  const entries=CITY_FACILITY_SERVICES.guild.map(([serviceIdentifier])=>({serviceIdentifier,serviceAvailable:true}));
+  assert.equal(initialFacilityService(entries,false),'citizenship');
+  assert.equal(initialFacilityService(entries,true),'formation');
+  for(const serviceIdentifier of ['npc:staff','guildActivity']){
+    assert.equal(initialFacilityService([{serviceIdentifier,serviceAvailable:true},...entries],false),serviceIdentifier);
+  }
+  assert.equal(initialFacilityService(entries.map(entry=>({...entry,serviceAvailable:false})),false),'formation');
+  assert.equal(initialFacilityService([],false),undefined);
+});

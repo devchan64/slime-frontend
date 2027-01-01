@@ -1,7 +1,7 @@
 import {WorldDelivery} from './WorldDelivery';
 import {GAME_API_PATH} from '../client/gameContract';
 import {hasLocalCitizenship} from '../client/citizenship-summary-validation.mjs';
-import {canOpenFacilityService, CITY_FACILITY_SERVICES, GUILD_FACILITY_KIND} from './cityFacilityServices';
+import {initialFacilityService, GUILD_SERVICE, canOpenFacilityService, CITY_FACILITY_SERVICES, GUILD_FACILITY_KIND} from './cityFacilityServices';
 import type {ComponentChildren} from 'preact';
 import {useState} from 'preact/hooks';
 import type {Client} from '../client/api';
@@ -20,7 +20,6 @@ import './buildingFacilityNavigation.css';
 import {RESIDENTIAL_FACILITY_KIND} from '../game/terrain/terrainContract';
 
 const GUILD_ACTIVITY = 'guildActivity';
-const FORMATION_SERVICE = "formation";
 type BuildingServiceEntry={serviceIdentifier:string;serviceLabel:string;serviceContent:ComponentChildren;serviceAvailable:boolean};
 export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessionClient,actionsAreDisabled,facilityInteractionAvailable,currentPlayerVersion,onShowGuild,onOpenCardStorage}:{
   currentBuildingDefinition:CityBuilding;gameSessionClient:Client;actionsAreDisabled:boolean;facilityInteractionAvailable:boolean;currentPlayerVersion:number;
@@ -28,7 +27,6 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
   onShowGuild?: (entrance: Position) => void;
 }){
   const {t:translateBuildingText,locale}=useTranslation();
-  const [selectedServiceIdentifier,setSelectedServiceIdentifier]=useState('');
   const [visitedServiceIdentifiers,setVisitedServiceIdentifiers]=useState<string[]>([]);
   const currentFacilityIdentifier=currentBuildingDefinition.facilityId;
   const sharedFacilityProperties={gameSessionClient,onShowGuild,onOpenCardStorage,currentFacilityIdentifier:currentFacilityIdentifier!,actionsAreDisabled,embeddedPanelEnabled:true};
@@ -39,10 +37,10 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
   }));
   const [reportPending,setReportPending] = useState(false);
   const [reportFailed,setReportFailed] = useState(false);
-  const guild = gameSessionClient.state?.me.worldGuild;
+  const state = gameSessionClient.state;
+  const citizen = !!state && hasLocalCitizenship(state.me.citizenshipSummary, state.map.id, state.serverTime);
+  const guild = state?.me.worldGuild;
   if (currentBuildingDefinition.facilityKind === GUILD_FACILITY_KIND && guild) {
-    const state = gameSessionClient.state;
-    const citizen = state && hasLocalCitizenship(state.me.citizenshipSummary, state.map.id, state.serverTime);
     async function guildCommand(path:string, body:Record<string,unknown>) {
       if (!currentFacilityIdentifier || reportPending) return;
       setReportPending(true);
@@ -64,7 +62,7 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
           configure={(preferences,showTitle)=>guildCommand(GAME_API_PATH.guildSettings,{preferences,showTitle})}
           disabled={locked}/>
         {guild.delivery && <WorldDelivery board={guild.delivery} disabled={locked} command={guildCommand}/>}
-        {!citizen && <p>{translateBuildingText('npc.citizenshiprequired')}</p>}
+        {!citizen && <p>{translateBuildingText('city.formationCitizenship')}</p>}
         {reportFailed && <p role="alert">{translateBuildingText('guild.reportFailed')}</p>}
       </>,
     });
@@ -78,24 +76,26 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
     });
   }
   const facilityServicePanels = {
-    [FORMATION_SERVICE]: PartyFormationPanel, recruitment: GuildRecruitmentPanel,
-    citizenship: CitizenshipPricePanel, trade: GuildTradePanel,
+    [GUILD_SERVICE.formation]: PartyFormationPanel, [GUILD_SERVICE.recruitment]: GuildRecruitmentPanel,
+    [GUILD_SERVICE.citizenship]: CitizenshipPricePanel, trade: GuildTradePanel,
     cards: SkillCardPanel, workshop: WorkshopPanel,
   };
   if (currentBuildingDefinition.facilityKind !== RESIDENTIAL_FACILITY_KIND) {
     for (const [serviceIdentifier, serviceLabelKey] of CITY_FACILITY_SERVICES[currentBuildingDefinition.facilityKind]) {
       const CurrentServicePanel = facilityServicePanels[serviceIdentifier];
-      const state = gameSessionClient.state;
-      const needsCitizenship = serviceIdentifier === FORMATION_SERVICE
-        && (!state || !hasLocalCitizenship(state.me.citizenshipSummary, state.map.id, state.serverTime));
+      const needsCitizenship = serviceIdentifier === GUILD_SERVICE.formation && !citizen;
       currentServiceEntries.push({
         serviceIdentifier, serviceLabel: translateBuildingText(serviceLabelKey),
         serviceAvailable: canOpenFacilityService(serviceIdentifier, facilityInteractionAvailable),
-        serviceContent: needsCitizenship ? <p role="status">{translateBuildingText('npc.citizenshiprequired')}</p> : <CurrentServicePanel {...sharedFacilityProperties}/>,
+        serviceContent: needsCitizenship ? <p role="status">{translateBuildingText('city.formationCitizenship')}</p> : <CurrentServicePanel {...sharedFacilityProperties}/>,
       });
     }
   }
-  const activeServiceIdentifier=selectedServiceIdentifier||currentServiceEntries[0]?.serviceIdentifier;
+  // 발급 후에도 확인 중인 탭과 처리 결과를 유지한다.
+  const [selectedServiceIdentifier,setSelectedServiceIdentifier]=useState(() =>
+    initialFacilityService(currentServiceEntries, citizen) ?? '');
+  const activeServiceIdentifier=currentServiceEntries.some(entry=>entry.serviceIdentifier===selectedServiceIdentifier)
+    ? selectedServiceIdentifier : currentServiceEntries[0]?.serviceIdentifier;
   if(!currentServiceEntries.length)return <p>{translateBuildingText('city.noServices')}</p>;
   return <div class={`building-facility-layout${currentServiceEntries.length===1?' has-single-service':''}`}>
     {currentServiceEntries.length>1&&<nav class="building-facility-navigation" aria-label={translateBuildingText('city.serviceNavigation')}>
