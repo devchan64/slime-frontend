@@ -42,7 +42,7 @@ export function TimedEventJournal({gameSessionClient,actionsAreDisabled,onShowDe
    {currentJournalPage && renderJournalRecords(currentJournalPage.entries,translateTimedText('journal.pastRecords'),currentQuestEntry=><li key={currentQuestEntry.offerId}>
     <strong>{currentQuestEntry.title}</strong><p>{translateTimedText(currentQuestEntry.status===QUEST_STATUS.expired?'timedquests.expired':currentQuestEntry.status===QUEST_STATUS.completed?'journal.completed':'journal.accepted')}</p>
     <p>{translateTimedText('npc.destination',{city:currentQuestEntry.destination.cityNameTranslations[currentDisplayLocale],name:currentQuestEntry.destination.name})}</p>
-    {currentQuestEntry.status===QUEST_STATUS.accepted && <JournalEntranceButton map={gameSessionClient.state?.map}
+    {currentQuestEntry.status===QUEST_STATUS.accepted && <JournalEntranceButton position={gameSessionClient.state?.me.position} map={gameSessionClient.state?.map}
       receiver={currentQuestEntry.destination} disabled={actionsAreDisabled||currentRequestBusy} preview={previewEntrance}/>}
     {currentQuestEntry.status===QUEST_STATUS.accepted&&onShowDestinationCity&&<button class="secondary compact" disabled={actionsAreDisabled||currentRequestBusy} onClick={()=>onShowDestinationCity(currentQuestEntry.destination.cityId)}>{translateTimedText('journal.showDestination')}</button>}
     <p>{translateTimedText('timedquests.deliverBefore',{time:new Date(currentQuestEntry.deliveryDeadline*1000).toLocaleString(currentDisplayLocale)})}</p>

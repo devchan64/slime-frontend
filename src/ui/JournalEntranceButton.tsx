@@ -6,8 +6,8 @@ type Recipient = {cityId:string; facilityId:string} & ({id:string} | {npcId:stri
 export type EntrancePreview = (entrance:Position) => void;
 
 // 도시·시설·NPC가 모두 일치하는 단일 입구만 선택한다. 이동과 납품은 별도 조작이다.
-export function JournalEntranceButton({map, receiver, disabled, preview}: {
-  map?: State['map']; receiver: Recipient; disabled: boolean; preview?: EntrancePreview;
+export function JournalEntranceButton({map, position, receiver, disabled, preview}: {
+  map?: State['map']; position?: Position; receiver: Recipient; disabled: boolean; preview?: EntrancePreview;
 }) {
   const {t, locale} = useTranslation();
   if (!preview || !map?.safeTown || receiver.cityId !== map.id || !receiver.facilityId) return null;
@@ -19,7 +19,8 @@ export function JournalEntranceButton({map, receiver, disabled, preview}: {
       entrance.column < 0 || entrance.row < 0 || entrance.column >= map.columns || entrance.row >= map.rows) return null;
   const label = locale === 'en' && Object.hasOwn(CITY_FACILITY_SERVICES, facilityKind)
     ? t(`city.${facilityKind as keyof typeof CITY_FACILITY_SERVICES}`) : name;
+  const atEntrance = position?.column === entrance.column && position.row === entrance.row;
   return <button type="button" class="secondary compact" disabled={disabled} onClick={() => preview(entrance)}>
-    {t('city.showFacilityEntrance', {name:label})}
+    {t(atEntrance ? 'city.viewCurrentFacility' : 'city.showFacilityEntrance', {name:label})}
   </button>;
 }

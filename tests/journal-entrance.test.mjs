@@ -8,7 +8,7 @@ const bundle = await build({
   plugins:[{name:'translations',setup(builder) {
     builder.onResolve({filter:/^\.\.\/i18n$/}, () => ({path:'i18n',namespace:'stub'}));
     builder.onLoad({filter:/.*/,namespace:'stub'}, () => ({
-      contents:'export const useTranslation=()=>({locale:"ko",t:(key,values)=>values.name});',
+      contents:'export const useTranslation=()=>({locale:"ko",t:(key,values)=>key+" "+values.name});',
     }));
   }}],
 });
@@ -24,10 +24,17 @@ test('일반·기간 의뢰의 입구 버튼은 직접 선택할 때만 좌표�
     const props = {map,receiver:npc,preview:point=>selected.push(point)};
     assert.equal(JournalEntranceButton({...props,disabled:true}).props.disabled,true);
     const button = JournalEntranceButton(props);
-    assert.equal(button.props.children,'서점');
+    assert.equal(button.props.children,'city.showFacilityEntrance 서점');
+    for (const position of [{column:16,row:12},{column:17,row:11}]) {
+      assert.equal(JournalEntranceButton({...props,position}).props.children,'city.showFacilityEntrance 서점');
+    }
+    const here=JournalEntranceButton({...props,position:{...entrance}});
+    assert.equal(here.props.children,'city.viewCurrentFacility 서점');
     assert.deepEqual(selected,[]);
     button.props.onClick();
     assert.deepEqual(selected,[entrance]);
+    here.props.onClick();
+    assert.deepEqual(selected,[entrance,entrance]);
   }
 });
 
