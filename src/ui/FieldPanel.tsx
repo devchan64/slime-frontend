@@ -455,6 +455,10 @@ export function FieldSelection({ nearbyMonsterSummary, facilityArrival, nearbyBu
       : storyRouteWaitNotice(approachCost, state, now, fieldMovementEstimate(state.map, [approach[0]]).base)
     : null;
   const gate = state.map.connections.find(g => sameCell(g, selected));
+  // 일반 칸 사이에서는 탐색 메뉴를 유지하되 출구나 별도 대상 선택은 구분한다.
+  const explorationTarget = chosenFieldTarget?.startsWith(FIELD_TARGET_PREFIX.monster)
+    ? chosenFieldTarget
+    : gate || monsters.length || selectedCityBuilding || chosenFieldTarget ? [selected.column, selected.row] : null;
   const exitGridDistance = gate && !state.map.safeTown && !blocked && !here
     ? fieldDistance(state.me.position, selected) : null;
   const worldExit = gate && state.me.openWorldOnly ? gate : undefined;
@@ -602,11 +606,10 @@ export function FieldSelection({ nearbyMonsterSummary, facilityArrival, nearbyBu
           client={gameSessionClient} state={state} gate={gate} disabled={travelBlocked}
           travel={destinationChannelId=>command(GAME_API_PATH.transitions,{connectionId:gate.id,destinationChannelId})}/>}
       {gate && here && state.me.partyId && <p class="field-unavailable" role="status">{t('field.partyTravelBlocked')}</p>}
-      {/* 추적 대상이 움직여도 펼침과 초점은 유지하고, 이전 칸의 요청과 결과만 분리한다. */}
+      {/* 펼침 상태와 별개로 요청과 결과는 선택한 한 칸에만 속한다. */}
       {gameSessionClient && state.me.exploration && !state.map.safeTown && !blocked && !safe &&
         <details class="field-exploration-options" key={JSON.stringify([
-          state.generation, state.epoch, state.me.id, state.location.id,
-          chosenFieldTarget?.startsWith(FIELD_TARGET_PREFIX.monster) ? chosenFieldTarget : [selected.column, selected.row],
+          state.generation, state.epoch, state.me.id, state.location.id, state.map.id, explorationTarget,
         ])}>
           <summary>{t('field.exploreOptions')}</summary>
           <FieldExploration key={JSON.stringify([selected.column, selected.row])}
