@@ -245,3 +245,20 @@ test('원물 보호 변경은 지정 배치의 버전과 미예약 정수 수량
   assert.deepEqual(protectionChange('hide',batch,4),{materialId:'hide',batchId:'lot',batchVersion:4,quantity:4,protected:false});
   assert.equal(protectionChange('hide',{...batch,protected:false},1).protected,true);
 });
+
+test('월드 공방 제작품은 배치 ID와 무관하게 전용 그림과 효과를 표시한다', async () => {
+  const {outputFiles} = await build({stdin:{contents:
+    "export * from './src/client/inventoryDescription'; export * from './src/client/worldWorkshopItems';",
+    resolveDir:process.cwd()},bundle:true,write:false,format:'esm'});
+  const {inventoryDescription,worldWorkshopItemIds} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+  const expectedWorkshopDescriptions = {
+    'dissection-knife':/quality/, 'slime-pudding':/3 HP/, 'reed-boots':/1 FP/,
+    'camp-tarp':/per minute/, 'monster-incense':/two tiles/, 'starlight-scope':/scouting range/,
+  };
+  for (const [definitionId, expectedEffectText] of Object.entries(expectedWorkshopDescriptions)) {
+    const currentProductionItem = {id:'production-batch:123', definitionId, description:'효과 설명'};
+    assert.equal(inventoryDescription(currentProductionItem,'ko'), '효과 설명');
+    assert.match(inventoryDescription(currentProductionItem,'en'), expectedEffectText);
+    assert.ok(worldWorkshopItemIds.has(definitionId));
+  }
+});

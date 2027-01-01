@@ -1,3 +1,4 @@
+import {worldWorkshopItemIds} from '../client/worldWorkshopItems';
 import {WORLD_TRAINING_STAFF} from '../client/worldSeriesContract';
 import {BAG_USE_ACTION} from '../client/bag-use-validation.mjs';
 import {BAG_ITEM_KIND} from '../client/production-bag-validation.mjs';
@@ -278,6 +279,8 @@ export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAre
           return <li key={currentEquipmentEntry.instanceId}>
           <div><BagItemIcon itemId={currentEquipmentEntry.definitionId} kind="equipment"/><strong>{formatEquipmentItemName(currentEquipmentEntry,currentLocaleCode)}</strong><span>{translateBagText(currentEquipmentEntry.reserved ? 'equipment.reserved' : currentEquipmentEntry.equippedSlot ? 'equipment.equipped' : 'equipment.emptySlot')}</span></div>
           <p>{translateBagText('equipment.durability')} {currentEquipmentEntry.currentDurability}/{currentEquipmentEntry.maxDurability} · {currentEquipmentEntry.weightG} g</p>
+          {worldWorkshopItemIds.has(currentEquipmentEntry.definitionId) &&
+            <p>{inventoryDescription(currentEquipmentEntry, currentLocaleCode)}</p>}
           <progress class="bag-condition" aria-label={translateBagText('equipment.durability')}
             value={currentEquipmentEntry.currentDurability} max={currentEquipmentEntry.maxDurability || 1}/>
           {currentEquipmentEntry.currentDurability === 0 && <small class="bag-broken">{translateBagText('equipment.broken')}</small>}

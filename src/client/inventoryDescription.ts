@@ -1,3 +1,4 @@
+import {WORLD_WORKSHOP_ITEMS} from './worldWorkshopItems';
 import {WORLD_TRAINING_STAFF} from './worldSeriesContract';
 import {BAG_ITEM_KIND} from './production-bag-validation.mjs';
 import type {EquipmentInstanceEntry} from './equipment';
@@ -9,6 +10,12 @@ type Supply = BagInventoryPage['bag']['items'][number];
 // 생산 배치도 같은 품목의 설명을 사용한다. 새 품목은 원문을 보존한다.
 const englishDescriptions = new Map(Object.entries({
   'trail-biscuit': 'A hard-baked biscuit for the road.',
+  [WORLD_WORKSHOP_ITEMS.dissectionKnifeItem]: 'With Dissection learned, ordinary kills get +1 effective Dissection level for material quality only. Drop rates are unchanged.',
+  [WORLD_WORKSHOP_ITEMS.slimePuddingItem]: 'A soft pudding made from refined gel. Restores 3 HP.',
+  [WORLD_WORKSHOP_ITEMS.reedBootsItem]: 'Reduces the extra movement cost in mud and reed beds by 1 FP when it occurs.',
+  [WORLD_WORKSHOP_ITEMS.portableCampTarp]: 'Resting outdoors restores 1 additional HP per minute.',
+  [WORLD_WORKSHOP_ITEMS.monsterIncenseItem]: 'Place outdoors. Within two tiles of the marker, aggressive monsters can detect you from one tile farther away.',
+  [WORLD_WORKSHOP_ITEMS.starlightScopeItem]: 'Extends your scouting range by one tile if you can scout.',
   'gel-ration': 'A grain ration with cooked slime jelly that tastes like pudding.',
   'trail-chalk': 'Chalk for marking a route on stone.',
   'scent-sachet': 'A fragrant pouch of herbs used to mark a trail.',
