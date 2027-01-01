@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles:compiledWorldOutputs}=await build({entryPoints:['src/client/worldMap.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {rememberRoutePreview,restoreRoutePreview,previewNextExit,previewExitRoute,routeEntryDocument,advanceDeliveryRoute,deliveryRequirementKey,needsMapKind,findWorldMapRoute,parseWorldMapCatalog}=await import(`data:text/javascript;base64,${Buffer.from(compiledWorldOutputs[0].text).toString('base64')}`);
+const {hasDeliveryCitizenship,rememberRoutePreview,restoreRoutePreview,previewNextExit,previewExitRoute,routeEntryDocument,advanceDeliveryRoute,deliveryRequirementKey,needsMapKind,findWorldMapRoute,parseWorldMapCatalog}=await import(`data:text/javascript;base64,${Buffer.from(compiledWorldOutputs[0].text).toString('base64')}`);
 function createWorldMapFixture(){return {version:1,maps:[{id:'field',name:'필드',nameTranslations:{ko:'필드',en:'Field'},safeTown:false,column:0,row:0,connections:[{target:'town',direction:'north'}]},{id:'town',name:'마을',nameTranslations:{ko:'마을',en:'Town'},safeTown:true,column:0,row:-1,connections:[{target:'field',direction:'south'}]}]};}
 test('전체 맵 배치와 마을 유형을 보존한다',()=>{const currentWorldFixture=createWorldMapFixture();assert.deepEqual(parseWorldMapCatalog(currentWorldFixture),currentWorldFixture.maps);});
 test('누락 대상, 중복 위치, 충돌 방향, 알 수 없는 필드를 거부한다',()=>{
@@ -168,4 +168,18 @@ test('같은 탭의 이야기 경로는 캐릭터·시즌·다음 출구가 일�
   delete globalThis.sessionStorage;
   rememberRoutePreview(state,preview);
   assert.equal(restoreRoutePreview(state),undefined);
+});
+
+test('납품 시민권은 해당 도시와 현재 시각에만 유효하고 여행자증명서로 대체할 수 없다',()=>{
+  const citizen={cityId:'town',status:'VALID',startsAt:10,expiresAt:20};
+  const permit={cityId:'town',status:'VALID',issuedAt:5,expiresAt:30};
+  for(const worldDestination of [undefined,{mapId:null,revision:0}]){
+    const state={serverTime:15,me:{worldDestination,citizenshipSummary:{records:[citizen]},travelerPermitSummary:{records:[permit]}}};
+    assert.equal(hasDeliveryCitizenship(state,'town'),true);
+    assert.equal(hasDeliveryCitizenship(state,'other'),false);
+    assert.equal(hasDeliveryCitizenship(state,'town',9),false);
+    assert.equal(hasDeliveryCitizenship(state,'town',10),true);
+    assert.equal(hasDeliveryCitizenship(state,'town',20),false);
+    assert.equal(routeEntryDocument(state,'town',20).label,'field.permitEntry');
+  }
 });

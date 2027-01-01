@@ -1887,7 +1887,7 @@ export function App() {
             {drawer === WORLD_DRAWER_ID.channels && <ChannelPanel key={channelListingContext(state) ?? undefined} gameSessionClient={client}
               currentGameState={state} actionsAreDisabled={disabled || !!walking} onChannelTransferChange={setTransferPending} />}
             {drawer === WORLD_DRAWER_ID.worldMap && journalDestinationOpen && <button class="secondary" onClick={()=>{setDrawer(WORLD_DRAWER_ID.journal);setJournalDestinationOpen(false);}}>{t('journal.returnToJournal')}</button>}
-            {drawer === WORLD_DRAWER_ID.worldMap && <WorldMapPanel key={`${state.me.id}:${state.generation}`} gameSessionClient={client} currentMapIdentifier={state.map.id} deliveryCityId={journalDestinationOpen ? selectedWorldDestination : deliveryCityId} initialSelectedMapIdentifier={selectedWorldDestination} focusInitialExit={focusStoryExit}
+            {drawer === WORLD_DRAWER_ID.worldMap && <WorldMapPanel now={(clock + serverOffset.current) / 1000} key={`${state.me.id}:${state.generation}`} gameSessionClient={client} currentMapIdentifier={state.map.id} deliveryCityId={journalDestinationOpen ? selectedWorldDestination : deliveryCityId} initialSelectedMapIdentifier={selectedWorldDestination} focusInitialExit={focusStoryExit}
               previewDestination={!activeStoryDestination && !journalDestinationOpen ? previewDestination : undefined}
               onClearPreview={()=>{
                 rememberRoutePreview(state, {route:[], delivery:false});

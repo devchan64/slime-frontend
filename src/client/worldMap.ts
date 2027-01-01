@@ -99,18 +99,28 @@ export function advanceDeliveryRoute(route: readonly string[], mapId?: string): 
 const VALID_DOCUMENT = 'VALID';
 const ENTRY_LABEL = {citizen:'field.citizenEntry', permit:'field.permitEntry'} as const;
 
-// 이야기 경로의 입장 증서만 확인한다. 납품 자격은 별도로 판정한다.
-export function routeEntryDocument(state: State | null | undefined, cityId: string) {
-  if (!state) return;
-  const {me, serverTime} = state;
-  const citizenship = me.citizenshipSummary?.records.find(record =>
+function validCityCitizenship(state: State | null | undefined, cityId: string, serverTime = state?.serverTime) {
+  if (serverTime == null) return;
+  return state?.me.citizenshipSummary?.records.find(record =>
     record.cityId === cityId && record.status === VALID_DOCUMENT &&
     record.startsAt <= serverTime && serverTime < record.expiresAt);
+}
+
+// 이야기 경로의 입장 증서만 확인한다. 납품 자격은 별도로 판정한다.
+export function routeEntryDocument(state: State | null | undefined, cityId: string, serverTime = state?.serverTime) {
+  if (!state || serverTime == null) return;
+  const {me} = state;
+  const citizenship = validCityCitizenship(state, cityId, serverTime);
   if (citizenship) return {label: ENTRY_LABEL.citizen, expiresAt: citizenship.expiresAt};
   const permit = me.travelerPermitSummary?.records.find(record =>
     record.cityId === cityId && record.status === VALID_DOCUMENT &&
     record.issuedAt <= serverTime && serverTime < record.expiresAt);
   if (permit) return {label: ENTRY_LABEL.permit, expiresAt: permit.expiresAt};
+}
+
+// 여행자증명서는 입장만 허용한다. 납품 재료와 NPC 조건은 이 표시에서 판단하지 않는다.
+export function hasDeliveryCitizenship(state: State | null | undefined, cityId: string, now?: number) {
+  return !!validCityCitizenship(state, cityId, now);
 }
 
 // 미리 본 경로가 현재 맵에서 이어질 때만 실제 출구를 선택 후보로 제공한다.
