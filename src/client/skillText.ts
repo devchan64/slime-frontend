@@ -148,3 +148,10 @@ export function formatSkillRangeText(minimumRange:number, maximumRange:number,
   return minimumRange === 1 ? translateSkillRange('player.actionRangeOne')
     : translateSkillRange('player.actionRangeFixed', {minimum:minimumRange});
 }
+
+// 표시만 소수 둘째 자리로 반올림한다. 아주 작은 양수는 0으로 표시하지 않는다.
+export function displayPowerMultiplier(basisPoints:number) {
+  const exact = basisPoints / 10000;
+  const rounded = Math.round(basisPoints / 100) / 100;
+  return rounded === exact || rounded === 0 ? String(exact) : '≈' + rounded;
+}

@@ -14,6 +14,7 @@ import type {ComponentChildren} from 'preact';
 import {DeveloperResetPanel} from './DeveloperResetPanel';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
+import {DEVELOPER_MAP_PATH} from '../client/gameContract';
 import {ApiError, isCommandOutcomeUncertain} from '../client/response';
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
@@ -39,8 +40,7 @@ const DEVELOPER_API_PATH = {
   catalog: '/v1/developer/catalog',
   health: '/v1/developer/health',
   inventory: '/v1/developer/inventory',
-  mapRestore: '/v1/developer/map-restore',
-  mapMove: '/v1/developer/map-move',
+  ...DEVELOPER_MAP_PATH,
   maps: '/v1/developer/maps',
   nickname: '/v1/developer/nickname',
   fillFieldPoints: '/v1/developer/fill-field-points',
@@ -111,6 +111,8 @@ export function DeveloperToolsPanel({onFieldPointsFilled,gameSessionClient,actio
  const [currentOperationKind,setCurrentOperationKind]=useState<'ADD'|'REMOVE'>('ADD');
  const [currentRequestBusy,setCurrentRequestBusy]=useState(false);
  const [currentRequestUncertain,setCurrentRequestUncertain]=useState(false);
+ const [mapNotice,setMapNotice]=useState<Notice>('');
+ const worldCharacter=gameSessionClient.state?.me.openWorldOnly === true;
  const [currentNoticeMessage,setCurrentNoticeMessage]=useState<Notice>('');
  const [currentConfirmationOpen,setCurrentConfirmationOpen]=useState(false);
  const currentConfirmationDialog=useRef<HTMLDialogElement>(null);
@@ -179,11 +181,11 @@ export function DeveloperToolsPanel({onFieldPointsFilled,gameSessionClient,actio
    ||(currentHistory.nextCursor!==null&&typeof currentHistory.nextCursor!=='string'))throw new Error(translateDeveloperText('app.developerInvalid'));
   setCurrentInventoryRecord(currentInventory);setCurrentHistoryEntries(currentHistory.entries);setCurrentHistoryCursor(currentHistory.nextCursor);
  }
- async function runDeveloperPanelAction(currentPanelAction:()=>Promise<void>){
+ async function runDeveloperPanelAction(currentPanelAction:()=>Promise<void>,reportError:(notice:Notice)=>void=setCurrentNoticeMessage){
   if(currentBusyReference.current||!matchesCurrentDeveloperSession())return;
   currentBusyReference.current=true;setCurrentRequestBusy(true);setCurrentNoticeMessage('');
   setRepairCount(null);
-  try{await currentPanelAction();}catch(currentActionError){if(matchesCurrentDeveloperSession())setCurrentNoticeMessage(currentActionError as Error);}
+  try{await currentPanelAction();}catch(currentActionError){if(matchesCurrentDeveloperSession())reportError(currentActionError as Error);}
   finally{currentBusyReference.current=false;if(matchesCurrentDeveloperSession())setCurrentRequestBusy(false);}
  }
  useEffect(()=>{
@@ -464,10 +466,13 @@ export function DeveloperToolsPanel({onFieldPointsFilled,gameSessionClient,actio
 
    <details class="developer-disclosure">
     <summary>{translateDeveloperText('app.developerMapMove')} {returnMap&&<small> · {translateDeveloperText('app.developerRestoreMap')}</small>}</summary>
-    <fieldset aria-label={translateDeveloperText('app.developerMapMove')} disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain||!!gameSessionClient.state?.battle||!!gameSessionClient.state?.reservation||!!gameSessionClient.state?.me.partyId}>
+    {worldCharacter ? <p role="status">{translateDeveloperText('app.developerStoryOnly')}</p>
+      : mapNotice && <p role="alert">{noticeText(mapNotice,currentDisplayLocale,translateDeveloperText)}</p>}
+    <fieldset aria-label={translateDeveloperText('app.developerMapMove')} disabled={worldCharacter||actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain||!!gameSessionClient.state?.battle||!!gameSessionClient.state?.reservation||!!gameSessionClient.state?.me.partyId}>
       <p>{translateDeveloperText('app.developerMapMoveDescription')}</p>
     <label>{translateDeveloperText('app.developerReviewStory')}
      <select value={regionStory} onChange={event=>{
+      setMapNotice('');
       setRegionStory(event.currentTarget.value as RegionStory);
       setCurrentSelectedMap('');
      }}>
@@ -477,18 +482,22 @@ export function DeveloperToolsPanel({onFieldPointsFilled,gameSessionClient,actio
     </label>
     {regionStory===REGION_STORY.trace && traceStarter.length>0 &&
      <p>{translateDeveloperText('app.developerTraceStarter')} {traceStarter.map(item=>item[currentDisplayLocale]).join(' · ')}</p>}
-    <label>{translateDeveloperText('app.developerMapDestination')}<select value={currentSelectedMap} onChange={currentInputEvent=>setCurrentSelectedMap(currentInputEvent.currentTarget.value)}>
-     <option value="">{translateDeveloperText('app.developerSelectItem')}</option>
+    <label>{translateDeveloperText('app.developerMapDestination')}<select value={currentSelectedMap} onChange={event=>{setMapNotice('');setCurrentSelectedMap(event.currentTarget.value);}}>
+     <option value="">{translateDeveloperText('app.developerSelectMap')}</option>
      {regionMaps.map(currentMapEntry=><option value={currentMapEntry.mapId}>{currentMapEntry.nameTranslations[currentDisplayLocale]} · {currentMapEntry.mapId}</option>)}
     </select></label>
     <button disabled={!regionMaps.some(entry=>entry.mapId===currentSelectedMap)} onClick={()=>void runDeveloperPanelAction(async()=>{
+     if(gameSessionClient.state?.me.openWorldOnly)return;
+     setMapNotice('');
      await gameSessionClient.command(DEVELOPER_API_PATH.mapMove,{mapId:currentSelectedMap,reviewStory:regionStory});
      window.location.hash='/world';
-    })}>{translateDeveloperText('app.developerMapMove')}</button>
+    },setMapNotice)}>{translateDeveloperText('app.developerMapMove')}</button>
     {returnMap && <button onClick={()=>void runDeveloperPanelAction(async()=>{
+     if(gameSessionClient.state?.me.openWorldOnly)return;
+     setMapNotice('');
      await gameSessionClient.command(DEVELOPER_API_PATH.mapRestore,{});
      window.location.hash='/world';
-    })}>{translateDeveloperText('app.developerRestoreMap')} · {currentMapEntries.find(entry=>entry.mapId===returnMap)?.nameTranslations[currentDisplayLocale] ?? returnMap}</button>}
+    },setMapNotice)}>{translateDeveloperText('app.developerRestoreMap')} · {currentMapEntries.find(entry=>entry.mapId===returnMap)?.nameTranslations[currentDisplayLocale] ?? returnMap}</button>}
    </fieldset>
    </details>
    {children}

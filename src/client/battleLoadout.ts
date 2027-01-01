@@ -72,3 +72,8 @@ export function orderedActionChoices<T extends {actionId:string}>(choices:T[], s
   return [...choices].sort((a,b) =>
     (slots.get(a.actionId) ?? selected.length) - (slots.get(b.actionId) ?? selected.length));
 }
+
+export function needsSwordNotice(me: Pick<State['me'],'longswordEquipped'>, selected:string[],
+  byId:ReadonlyMap<string,{skillId:string}>) {
+  return me.longswordEquipped !== true && hasLongswordAction(selected,byId);
+}

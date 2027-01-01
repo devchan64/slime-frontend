@@ -1,4 +1,4 @@
-import {battleLoadout, hasLongswordAction} from '../client/battleLoadout';
+import {battleLoadout, needsSwordNotice} from '../client/battleLoadout';
 import {PLAYER_RECORD_PATHS} from '../client/player-record-paths.mjs';
 import {useLayoutEffect, useRef, useState} from 'preact/hooks';
 import {useTranslation} from '../i18n';
@@ -118,7 +118,7 @@ export function AutomaticBattlePatternPanel({currentPlayerState, currentActionsD
             {currentAvailableActions.map(currentActionRecord => <option value={currentActionRecord.actionId}>{currentActionRecord.name}</option>)}
           </select></label>}
           {currentRuleRecord.action === BATTLE_ACTION_TYPE.skill && currentRuleRecord.actionId &&
-            hasLongswordAction([currentRuleRecord.actionId], equippedById) &&
+            needsSwordNotice(currentPlayerState, [currentRuleRecord.actionId], equippedById) &&
             <p class="pattern-end-warning" role="status">{t('player.slottedSwordRequirement')}</p>}
           <div class="field-menu-actions ui-button-row">
             <button class="secondary" disabled={currentRuleIndex===0} onClick={() => movePatternRule(currentRuleIndex,-1)}>{t('battle.patternMoveUp')}</button>

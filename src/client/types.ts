@@ -288,6 +288,7 @@ export type State = {
     skillGrowthBaselines?: Record<string, number>;
     skillGrowthShortfalls?: Record<string, {id: string; current: number | null; required: number; names: Record<"ko" | "en", string> | null}[]>;
     growthQuotes?: {attributes: PlayerGrowthQuote; skills: Record<string, PlayerGrowthQuote>};
+    longswordEquipped?: boolean;
     battleSkillLoadout?: string[];
     battleActionLoadout?: string[];
     availableBattleActionIds?: string[];

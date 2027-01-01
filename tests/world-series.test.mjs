@@ -225,6 +225,23 @@ test('장비 승계 정산 대기와 사용 기록 보류를 빈 후보로 표�
   assert.doesNotMatch(pending,/없습니다/);
   const saved = {frozenAt:1798988300,settlementPending:false,candidates:[],maxWeightG:3000,maxItems:3,
     selectedWeightG:0,excessWeightG:0,excessItems:0};
+  for(const [excessItems,excessWeightG,ko,en] of [
+    [0,20,'한도 초과 · 20g','Over limit · 20 g'],[1,0,'한도 초과 · 1개','Over limit · Item count +1'],
+    [2,20,'한도 초과 · 2개, 20g','Over limit · 2 items, 20 g'],[0,0,'','']
+  ]){
+    for(const [locale,expected] of [['ko',ko],['en',en]]){
+      const file='src/i18n/locales/'+locale+'/player.yaml';
+      const pack=parsePack(readFileSync(file,'utf8'),file);
+      const preview={...saved,excessItems,excessWeightG,selectedWeightG:3000+excessWeightG};
+      const labels=[];
+      text(EquipmentComparison({preview,selected:[],locale,t:(key,values={})=>{
+        const message=formatMessage(pack[key.slice('player.'.length)],values);
+        if(key.startsWith('player.carryOver')) labels.push(message);
+        return message;
+      }}));
+      assert.deepEqual(labels,expected?[expected]:[]);
+    }
+  }
   assert.match(render(saved),/확정한 마감 기록.*없습니다/);
   assert.match(render({...saved,targetSeasonId:"two",maxAp:24}),/최대 AP 24/);
   assert.match(render({...saved,targetSeasonId:"two",maxAp:null,fitsBag:false}),/가방 무게.*동시에 착용/);

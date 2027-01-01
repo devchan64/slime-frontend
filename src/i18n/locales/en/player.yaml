@@ -236,3 +236,6 @@ actionSlotted: "Learned · equipped"
 actionUnslotted: "Learned · not equipped"
 learningOnHold: "Training paused"
 needsPrerequisites: "Training requirements unmet"
+
+carryOverWeight: "Over limit · {grams} g"
+carryOverCount: "Over limit · Item count +{count}"

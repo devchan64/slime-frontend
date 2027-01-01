@@ -1574,6 +1574,8 @@ test('조우 전 장착 순서와 롱소드 조건을 표시하고 관전이나 
   const render = ()=>JSON.stringify(FieldSelection({state,selected:position,disabled:false,walking:null}));
   assert.match(render(),/방어, 베기/);
   assert.ok(render().includes(playerMessageCatalog.slottedSwordRequirement));
+  state.me.longswordEquipped = true;
+  assert.ok(!render().includes(playerMessageCatalog.slottedSwordRequirement));
   monster.spectatableBattleId = 'spectate';
   assert.ok(!render().includes(playerMessageCatalog.battleSlots));
   delete monster.spectatableBattleId;

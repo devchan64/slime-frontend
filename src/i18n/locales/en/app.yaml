@@ -384,3 +384,6 @@ openCurrentFacility: "Here · Open {name}"
 routeBothOptions: "Protected route · Same as the lowest expected FP route"
 incenseNeedsOutdoors: Leave town and use the incense from your bag outdoors.
 healingAlreadyFull: You cannot use this while your HP is full.
+
+developerSelectMap: Select a map
+developerStoryOnly: Map review is for story characters only. In the open world, choose a destination on the world map.

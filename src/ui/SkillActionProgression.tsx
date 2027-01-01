@@ -1,6 +1,6 @@
 import {actionProgress} from '../client/battleLoadout';
 import type {State} from '../client/types';
-import {selfActionMessage, CHARGE_ACTION, formatSkillRangeText, SKILL_EFFECT_TYPE, escortMessages, skillDefenseModifier, trainedActionPower, type EscortEffect, type SkillActionProgression as SkillActionDefinition} from '../client/skillText';
+import {displayPowerMultiplier, selfActionMessage, CHARGE_ACTION, formatSkillRangeText, SKILL_EFFECT_TYPE, escortMessages, skillDefenseModifier, trainedActionPower, type EscortEffect, type SkillActionProgression as SkillActionDefinition} from '../client/skillText';
 import {useTranslation} from '../i18n';
 import {ATTACK_SKILL_ID} from '../client/gameContract';
 export function SkillDefenseNotice({currentSkillAction}: {
@@ -54,7 +54,7 @@ export function SkillActionProgression({currentSkillActions,currentSkillLevel,me
         : currentActionDefinition.effect && currentActionDefinition.effect in escortMessages
         ? currentActionDefinition.apCost + ' AP · ' + translateActionProgression(escortMessages[currentActionDefinition.effect as EscortEffect])
         : translateActionProgression(currentActionDefinition.effect===SKILL_EFFECT_TYPE.healing?'player.actionHealingPower':currentActionDefinition.effect===SKILL_EFFECT_TYPE.magicDamage?'player.actionMagicPower':'player.actionCostPower',{ap:currentActionDefinition.apCost,
-        power:trainedActionPower(currentActionDefinition,currentSkillLevel)/10000})}</p>
+        power:displayPowerMultiplier(trainedActionPower(currentActionDefinition,currentSkillLevel))})}</p>
       <p>{translateActionProgression(currentActionDefinition.actionId === ATTACK_SKILL_ID.physicalGuard
         ? 'battle.bodyGuardRequirement'
         : currentActionDefinition.requiredEquipment !== null ? 'player.actionLongswordRequirement' : 'player.actionGeneralRequirement')}</p>

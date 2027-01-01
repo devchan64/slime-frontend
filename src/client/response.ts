@@ -1,6 +1,6 @@
 import {workshopFacilityPath} from './workshop-paths.mjs';
 import {WORKSHOP_CONTRACT_KIND} from './workshop-kinds.mjs';
-import {GAME_API_PATH, GAME_ERROR_CODE} from './gameContract';
+import {DEVELOPER_MAP_PATH, GAME_API_PATH, GAME_ERROR_CODE} from './gameContract';
 import {SUPPORTED_INTERFACE_LOCALE as API_MESSAGE_LANGUAGE} from '../i18n/supportedLocales';
 export {API_MESSAGE_LANGUAGE};
 export type ApiLocale = typeof API_MESSAGE_LANGUAGE[keyof typeof API_MESSAGE_LANGUAGE];
@@ -28,6 +28,13 @@ const explorationCooldownMessages = {
   ko: '재탐색 대기시간이 남아 있습니다.',
   en: 'This tile is still on cooldown. Try exploring it again later.',
 };
+const developerMapPaths = new Set<string>(Object.values(DEVELOPER_MAP_PATH));
+const mapRejections = new Map([
+  ['스토리 캐릭터를 선택하세요.', 'Select a story character.'],
+  ['현재 상태를 다시 확인하세요.', 'Check your current state and try again.'],
+  ['목적지와 검수 스토리가 다릅니다.', 'Select a map for the chosen story.'],
+  ['복귀할 지역 검수가 없습니다.', 'No map review is active.'],
+]);
 const INVALID_REPAIR = 'INVALID_REPAIR';
 const repairFailureMessages = {
   ko: '해제한 장비의 수리 가능 여부를 확인하세요. 예약되지 않고 내구도가 2 이상 닳은 장비만 수리할 수 있습니다.',
@@ -127,6 +134,14 @@ export async function readApiResponse(response: Response, locale: ApiLocale = AP
   catch { throw invalidResponse(); }
   if (!response.ok) {
     const error = data as Record<string, unknown>;
+    if (!message && response.status === 409 && typeof error.detail === 'string' && response.url &&
+        developerMapPaths.has(new URL(response.url).pathname)) {
+      const english = mapRejections.get(error.detail);
+      if (english) {
+        const messages = {ko:error.detail,en:english};
+        throw new ApiError(typeof error.code === 'string' ? error.code : REQUEST_FAILED,messages[locale],409,messages);
+      }
+    }
     if (!message && response.status === 409 && (error.code === GAME_ERROR_CODE.explorationCooldown ||
         (error.code === undefined && error.detail === explorationCooldownMessages.ko && response.url &&
           new URL(response.url).pathname === GAME_API_PATH.explore))) {

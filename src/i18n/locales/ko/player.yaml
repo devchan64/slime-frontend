@@ -236,3 +236,6 @@ actionSlotted: "습득함 · 전투 슬롯에 편성됨"
 actionUnslotted: "습득함 · 미편성"
 learningOnHold: "전수 일시 중단"
 needsPrerequisites: "전수 조건 미달"
+
+carryOverWeight: "한도 초과 · {grams}g"
+carryOverCount: "한도 초과 · {count}개"

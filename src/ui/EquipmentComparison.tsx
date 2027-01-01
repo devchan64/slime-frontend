@@ -70,7 +70,9 @@ export function EquipmentComparison({preview,selected,locked,compare,locale,t,co
     {preview.fitsBag===false && <strong>{t("player.carryBag")}</strong>}
     {preview.targetSeasonId && <p>{preview.maxAp==null ? t("player.carrySlots") : t("player.carryAp",{ap:preview.maxAp})}</p>}
     {(preview.excessWeightG>0 || preview.excessItems>0) && <strong>
-      {t('player.carryOver',{grams:preview.excessWeightG,count:preview.excessItems})}
+      {preview.excessItems === 0 ? t('player.carryOverWeight',{grams:preview.excessWeightG})
+        : preview.excessWeightG === 0 ? t('player.carryOverCount',{count:preview.excessItems})
+        : t('player.carryOver',{grams:preview.excessWeightG,count:preview.excessItems})}
     </strong>}
   </>;
 }

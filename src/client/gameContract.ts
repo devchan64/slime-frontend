@@ -59,6 +59,11 @@ export const GAME_API_PATH = {
   storyIllustrations: '/v1/game/story/illustrations/',
 } as const;
 
+export const DEVELOPER_MAP_PATH = {
+  mapRestore: '/v1/developer/map-restore',
+  mapMove: '/v1/developer/map-move',
+} as const;
+
 export const GAME_ERROR_CODE = {
   explorationCooldown: 'EXPLORATION_COOLDOWN',
   scoutOutOfRange: "SCOUTING_OUT_OF_RANGE",

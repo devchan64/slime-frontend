@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 const { outputFiles } = await build({entryPoints:['src/client/skillText.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const { formatSkillRangeText, localizedSkill, skillDefenseModifier, trainedActionPower } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const { displayPowerMultiplier, formatSkillRangeText, localizedSkill, skillDefenseModifier, trainedActionPower } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 const base = {id:'new_skill',name:'새 스킬',description:'설명',icon:'◇'};
 test('새 스킬도 서버 번역을 선택하며 이전 정의는 원문을 보존한다', () => {
  const definition = {...base,translations:{ko:{name:'새 스킬',description:'설명'},en:{name:'New skill',description:'Description'}}};
@@ -114,4 +114,11 @@ test('강화와 약화는 서로 다른 벡터 그림을 쓰고 기존 마법은
   for(const icon of icons) assert.match(decodeURIComponent(icon),/<svg .*viewBox="0 0 44 44">.*<path/s);
   assert.notEqual(...icons);
   assert.ok(skillIconStyles.get('fire_magic').backgroundPosition);
+});
+
+test('베기 성장 배율은 전투 수치를 유지하고 표시만 반올림한다',()=>{
+  const cut={requiredLevel:1,powerBasisPoints:9900,growthBasisPoints:99};
+  assert.equal(trainedActionPower(cut,2),9999);
+  assert.deepEqual([1,2,3].map(level=>displayPowerMultiplier(trainedActionPower(cut,level))),['0.99','≈1','≈1.01']);
+  assert.equal(displayPowerMultiplier(1),'0.0001');
 });

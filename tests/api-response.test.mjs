@@ -134,3 +134,15 @@ test('탐색 대기 409는 구형 응답까지 한영 안내를 제공하고 다
       error=>error.code==='EXPLORATION_COOLDOWN' && !error.message.includes('HTTP'));
   }
 });
+
+test('관리자 맵 이동 거절은 해당 경로에서만 한영으로 안내한다',async()=>{
+  for(const path of ['map-move','map-restore','inventory']){
+    for(const locale of ['ko','en']){
+      const response=json(JSON.stringify({detail:'스토리 캐릭터를 선택하세요.'}),409);
+      Object.defineProperty(response,'url',{value:'http://localhost/v1/developer/'+path});
+      await assert.rejects(readApiResponse(response,locale),error=>path==='inventory'
+        ? error.message.includes('HTTP 409')
+        : error.message===(locale==='ko'?'스토리 캐릭터를 선택하세요.':'Select a story character.'));
+    }
+  }
+});

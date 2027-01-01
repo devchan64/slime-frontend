@@ -1,4 +1,4 @@
-import {orderedActionChoices, battleLoadout, hasLongswordAction} from '../client/battleLoadout';
+import {orderedActionChoices, battleLoadout, needsSwordNotice} from '../client/battleLoadout';
 import {useState} from 'preact/hooks';
 import type {State} from '../client/types';
 import {localizedSkill} from '../client/skillText';
@@ -38,7 +38,7 @@ export function BattleActionLoadout({me, disabled, limit, command, openEquipment
       {Array.from({length: limit}, (_, i) => <span class={selected[i] ? 'filled' : ''}>{i + 1}</span>)}
     </div>
     <p class="action-defaults">{t('player.freeActions')}</p>
-    {hasLongswordAction(selected, byId) && <div class="ui-button-row">
+    {needsSwordNotice(me, selected, byId) && <div class="ui-button-row">
       <p role="status">{t('player.slottedSwordRequirement')}</p>
       {/* 장비 탭으로 전환하면 편집 중인 슬롯이 초기화된다. */}
       {openEquipment && !changed && <button class="secondary compact" onClick={openEquipment}>

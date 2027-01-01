@@ -17,11 +17,11 @@ const {outputFiles} = await build({
 });
 const {AutomaticBattlePatternPanel} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 
-function patternView(action, actionId, equipped, earlierRules = []) {
+function patternView(action, actionId, equipped, earlierRules = [], longswordEquipped = false) {
   const skill = {id: 'longsword_technique', actions: [{actionId: 'cut', name: '베기', requiredLevel: 1}]};
   const panel = AutomaticBattlePatternPanel({
     currentPlayerState: {
-      skills: {[skill.id]: 1}, skillDefinitions: {[skill.id]: skill}, battleActionLoadout: equipped,
+      skills: {[skill.id]: 1}, skillDefinitions: {[skill.id]: skill}, battleActionLoadout: equipped, longswordEquipped,
     },
     initialDraftRules: [...earlierRules, {condition: 'ALWAYS', action, actionId}, {condition: 'ALWAYS', action: 'END_TURN'}],
     currentActionsDisabled: false,
@@ -33,6 +33,7 @@ test('장착한 베기를 규칙에 선택한 경우에만 롱소드 장비 조�
   const requirement = /player\.slottedSwordRequirement/;
   const slash = patternView('SKILL', 'cut', ['cut']);
   assert.match(slash, requirement);
+  assert.doesNotMatch(patternView('SKILL', 'cut', ['cut'], [], true), requirement);
   assert.doesNotMatch(slash, /battle\.patternMissingSkill/);
   assert.doesNotMatch(patternView('ATTACK', null, ['cut']), requirement);
   const removed = patternView('SKILL', 'cut', []);
