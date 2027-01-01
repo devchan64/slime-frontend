@@ -2676,10 +2676,10 @@ files:
   sha256: 7df00299f869748f54131e01fbce488ac30e42615697e3f8cb2c9f78a1204a24
 - path: assets/monsters/registered/musketeer/attack-main/sheet.png
   source_path: assets/sprites/monsters/registered/musketeer/attack-main/sheet.png
-  sha256: a4f784f0dcb76a949d62496201b66394156e433ff09994a500aead6cb32d9e07
+  sha256: f40fdbd273c47850e48a9c57b8740eb0f3400b4deea3b6b87946a2da6ce4aad9
 - path: assets/monsters/registered/musketeer/attack-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/musketeer/attack-main/sheet.animation.json
-  sha256: 5af831199422bc51aad0b9dd727cd9b0a6d4dc9bb417ecd43fc8ed9cf96801bb
+  sha256: 19e62cb03854e209517af8f60567c31768e3a0ca313b83993917589c3efa2fb4
 - path: assets/monsters/registered/musketeer/hurt-main/sheet.png
   source_path: assets/sprites/monsters/registered/musketeer/hurt-main/sheet.png
   sha256: a1aa67e4a87eb5bac7ab39afdfbaa54f615b14878c2e0fe1854666f1bc1f181e
