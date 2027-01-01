@@ -29,7 +29,7 @@ sold: Sale completed.
 citizenshipActive: Your citizenship in this city is valid. No new application is needed.
 citizenshipPrice: Check citizenship price
 citizenshipQuote: 'Current citizenship price {price} P · Quote valid for {seconds}s'
-citizenshipQuoteChanged: Your state changed or the quote expired. Check the price again.
+citizenshipQuoteChanged: Your character data changed. Check the price again.
 citizenshipRequestedPrice: 'Requested citizenship price: {price} P'
 citizenshipExpired: This quote expired. Check the price again.
 citizenshipShortage: 'You need {missing} more P. If you have eligible materials, use “Sell materials” at the guild. Check the price again once you have enough P.'

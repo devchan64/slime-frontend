@@ -47,8 +47,19 @@ for(const locale of ['ko','en'])test('시민권 발급 응답 유실 후 견적�
     await new Promise(resolve=>setImmediate(resolve));
   }
   await clickPriceAction(messages.citizenshipPrice);
+  client.state.me.version++;
+  const changed=renderPricePanel();
+  assert.ok(JSON.stringify(changed).includes(messages.citizenshipQuoteChanged));
+  assert.equal(findActionButton(changed,messages.citizenshipPurchase),undefined);
+  now=60000;
+  tick();
+  const expired=renderPricePanel();
+  assert.ok(JSON.stringify(expired).includes(messages.citizenshipExpired));
+  assert.ok(!JSON.stringify(expired).includes(messages.citizenshipQuoteChanged));
+  assert.equal(findActionButton(expired,messages.citizenshipPurchase),undefined);
+  await clickPriceAction(messages.citizenshipPrice);
   await clickPriceAction(messages.citizenshipPurchase);
-  now=61000;
+  now=121000;
   tick();
   const panel=renderPricePanel();
   assert.equal(requests.length,1);

@@ -32,3 +32,16 @@
 .guild-sale-plan summary { display: list-item; padding-block: 12px; cursor: pointer; }
 .guild-sale-plan[open] { padding-bottom: 10px; }
 .guild-sale-plan label { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+
+.guild-trade-panel .citizenship-quote {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--panel);
+}
+.citizenship-quote > :is(strong,p) { flex: 1 1 200px; }
+.citizenship-quote > strong { color: var(--brand-primary); }
