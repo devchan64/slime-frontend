@@ -181,6 +181,14 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
     && currentDialoguePage.playerVersion===currentPlayerVersion && currentPlayerVersion===state.me.version;
   const showDeliverySummary = currentMainDialogue && state.me.openWorldOnly;
   const currentQuestEntries=currentDialoguePage?.entries??[];
+  function questStatusLabel(entry: (typeof currentQuestEntries)[number]) {
+    if (entry.status === QUEST_STATUS.locked && 'giverNpcId' in entry &&
+        entry.blockedReasons.length === 1 && entry.blockedReasons[0] === GIVER_REQUIRED) {
+      const giver = questGiverEntrance(gameSessionClient.state?.map?.buildings, entry.giverNpcId);
+      if (giver) return translateDialogueText('npc.acceptFrom', {name: giver.name});
+    }
+    return translateDialogueText(entry.status === QUEST_STATUS.expired ? 'timedquests.expired' : `npc.${entry.status.toLowerCase()}`);
+  }
   const currentQuestPageCount=Math.max(1,Math.ceil(currentQuestEntries.length/NPC_QUEST_PAGE_SIZE));
   const resolvedQuestPageIndex=Math.min(currentQuestPageIndex,currentQuestPageCount-1);
   const selectedQuestEntry=currentQuestEntries.find(currentQuestEntry=>('offerId' in currentQuestEntry?currentQuestEntry.offerId:currentQuestEntry.eventId)===selectedQuestIdentifier);
@@ -202,7 +210,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
       {!selectedQuestEntry&&<>
         <ul class="npc-quest-summary-list">{currentQuestEntries.slice(resolvedQuestPageIndex*NPC_QUEST_PAGE_SIZE,(resolvedQuestPageIndex+1)*NPC_QUEST_PAGE_SIZE).map((currentQuestEntry,index)=>{
           const currentQuestIdentifier='offerId' in currentQuestEntry?currentQuestEntry.offerId:currentQuestEntry.eventId;
-          const statusLabel = translateDialogueText(currentQuestEntry.status===QUEST_STATUS.expired?'timedquests.expired':`npc.${currentQuestEntry.status.toLowerCase()}`);
+          const statusLabel = questStatusLabel(currentQuestEntry);
           const remoteDestination = showDeliverySummary && 'receiverNpcId' in currentQuestEntry &&
             currentQuestEntry.giverNpcId===currentNpcIdentifier && currentQuestEntry.items.length>0 &&
             currentQuestEntry.destination && currentQuestEntry.destination.cityId!==state.map.id &&
@@ -251,7 +259,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
         {[selectedQuestEntry].map(currentQuestEntry=><div key={'offerId' in currentQuestEntry?currentQuestEntry.offerId:currentQuestEntry.eventId}>
         <div class="npc-quest-title">
           <h4>{currentQuestEntry.title}</h4>
-          <small class={currentQuestEntry.canExecute ? 'is-ready' : undefined}>{translateDialogueText(currentQuestEntry.status===QUEST_STATUS.expired?'timedquests.expired':`npc.${currentQuestEntry.status.toLowerCase()}`)}</small>
+          <small class={currentQuestEntry.canExecute ? 'is-ready' : undefined}>{questStatusLabel(currentQuestEntry)}</small>
         </div>
         <p class="npc-quest-speech">{currentQuestEntry.dialogue}</p>
         {'deliveryDeadline' in currentQuestEntry&&<><p>{translateDialogueText(currentQuestEntry.acceptedAt===null?'timedquests.acceptBefore':'timedquests.deliverBefore',{time:new Date((currentQuestEntry.acceptedAt===null?currentQuestEntry.acceptanceEndsAt:currentQuestEntry.deliveryDeadline)*1000).toLocaleString(currentDialogueLocale)})}</p>{currentQuestEntry.acceptedAt===null&&<p>{currentQuestEntry.type===RANDOM_QUEST_TYPE?translateDialogueText('timedquests.randomDeadline'):translateDialogueText('timedquests.seasonDeadline',{time:new Date(currentQuestEntry.deliveryDeadline*1000).toLocaleString(currentDialogueLocale)})}</p>}</>}

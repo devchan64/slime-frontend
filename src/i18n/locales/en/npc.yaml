@@ -10,6 +10,7 @@ accepted: In progress
 completed: Completed
 accept: Accept quest
 complete: Review delivery
+acceptFrom: "Accept from {name}"
 giverEntrance: "Accept from {name} at the entrance ({column}, {row})"
 showGiver: "Show {name} on the map"
 giverrequired: Visit the NPC who offers this quest.

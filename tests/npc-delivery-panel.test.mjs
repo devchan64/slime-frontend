@@ -114,6 +114,15 @@ for (const locale of ['ko','en']) test('타 도시 납품 목록은 현재 페�
     assert.ok(description.props.children[1].props.children.includes(locale==='en'?'Port':'항구'));
     return description.props.id;
   }
+  const locked=page.entries.find(item=>item.eventId==='locked');
+  assert.ok(findDeliveryButton(render(),'잠김 · npc.locked'));
+  locked.giverNpcId='librarian';
+  locked.blockedReasons=['GIVER_REQUIRED'];
+  assert.ok(findDeliveryButton(render(),'잠김 · npc.locked'));
+  state.map.buildings=[{facilityId:'books',npcs:[{id:'librarian',name:'서린'}],entrance:{column:17,row:12}}];
+  assert.ok(findDeliveryButton(render(),'잠김 · npc.acceptFrom{"name":"서린"}'));
+  locked.blockedReasons.push('PREREQUISITE_REQUIRED');
+  assert.ok(findDeliveryButton(render(),'잠김 · npc.locked'));
   const first=checkPage('첫 의뢰',0,2);
   findDeliveryButton(render(),'npc.nextPage').props.onClick();
   assert.notEqual(checkPage('진행',2,1),first);
