@@ -117,6 +117,7 @@ export type Battle = {
     basicAttackApCost?: number;
     attackBlocker?: import('./battleAttacks').AttackBlocker | null;
     attackRange?: Position[];
+    battleActionLoadout?: string[];
     skillActions?: {unavailableReason?: keyof typeof import('./battleAttacks').skillBlockerMessages; restTurns?: number; effect?: string; defenseBasisPoints?: number; attackRange?: Position[]; actionId: string; skillId: string; name: string; apCost: number; targets: {targetId: string; magicBarrier?: number; magicWeakness?: number; secondTargetIds?: string[]; affectedCells?: Position[]; affectedTargetIds?: string[]; escortEffect?: import('./skillText').EscortEffect; actualTargetId?: string; damage: number; minimumDamage?: number; healing?: number; effectiveHealingHundredths?: number; drainHealing?: number}[]}[];
     moves: { apReserve?: import('./movementReserve').MovementReserve; position: Position; path: Position[]; cost: number; maxReachableSteps?: number; apCost?: number; apAfter?: number; conditionalAttacks?: {targetId:string;actualTargetId?:string;damage:number;minimumDamage?:number;apCost?:number}[]; minimumApCost?: number; expectedApCost?: number; maximumApCost?: number; attackRange: Position[]; attacks: { targetId: string; actualTargetId?: string; damage: number; minimumDamage?: number; apCost?: number }[] }[];
     attacks: { targetId: string; secondTargetIds?: string[]; actualTargetId?: string; damage: number; minimumDamage?: number; apCost?: number }[];
@@ -285,12 +286,21 @@ export type State = {
     skills: Record<string, number>;
     attributeGrowthBaselines?: Record<string, number>;
     skillGrowthBaselines?: Record<string, number>;
-    skillGrowthShortfalls?: Record<string, {id: string; current: number; required: number; names: Record<"ko" | "en", string> | null}[]>;
+    skillGrowthShortfalls?: Record<string, {id: string; current: number | null; required: number; names: Record<"ko" | "en", string> | null}[]>;
     growthQuotes?: {attributes: PlayerGrowthQuote; skills: Record<string, PlayerGrowthQuote>};
     battleSkillLoadout?: string[];
     battleActionLoadout?: string[];
     availableBattleActionIds?: string[];
     learnedActionIds?: string[];
+    inheritedBattleActionIds?: string[];
+    knowledgeNames?: Record<string, Record<string, string>>;
+    knowledgeReadOnly?: boolean;
+    actionLearningShortfalls?: Record<string, Record<string,
+      {current: number | null; required: number} | {current: false; required: true}>>;
+    practiceChoices?: PracticeChoice[];
+    studyChoices?: {knowledgeId: string; targetLevel: number; cost: string; facilityId: string;
+      names: Record<string, string>; facilityNames: Record<string, string>;
+      missing: Record<string, {current: number | null; required: number}>}[];
     battleLearningChoices?: {battleId: string; actionIds: string[]}[];
     battleSkillSlotLimit?: number;
     skillDefinitions?: Record<string, SkillDefinition>;
@@ -378,3 +388,13 @@ export interface PartyRewardReportData {
     allocations: Array<{ itemSequence: number; diceFace: number; recipientId: string }>;
   }>;
 }
+
+export type PracticeChoice = {
+  actionId: string;
+  sourceKind: 'lesson' | 'card';
+  names: Record<string, string>;
+  facilityId: string | null;
+  facilityNames: Record<string, string> | null;
+  eventId: string | null;
+  steps: {moveId: string; names: Record<string, string>}[];
+};

@@ -1,3 +1,4 @@
+import {battleSlots} from '../client/battleLoadout';
 import {battleMutation} from '../client/monsterText';
 import {partySurrenderStatus} from '../client/encounter-contract.mjs';
 import {battleSwingNotice} from "../client/battleSwingNotice";
@@ -208,7 +209,7 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
   const showAttackOptions = availableAttackOptions.some(currentAttackOption => currentAttackOption.actionId !== null);
   const menuSkillIdentifiers = (me.battleSkillLoadout ?? []).filter(currentSkillId => !LONGSWORD_SKILL_IDS.includes(currentSkillId) &&
     (currentSkillId !== PHYSICAL_ACTIVITY_SKILL || currentOwnedUnit?.basicAttackAvailable !== false));
-  const actionSlots = me.battleActionLoadout;
+  const actionSlots = battleSlots(battle.tactics.battleActionLoadout, me.battleActionLoadout);
   const [selectedSkill, setSelectedSkill] = useState<string | null>(null);
   // 턴 종료 확인 중에도 이전 행동과 대상은 유지해 취소 시 그대로 복귀한다.
   const [pendingMode, setPendingMode] = useState<Mode | null>(null);
@@ -283,8 +284,12 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
   const parryHint = t('battle.parryHint') + (parry?.restTurns ? ' ' + t('battle.parryRest') : '');
   const attackHintKey = attackHint(battle, currentAttackTargets.length > 0, brokenLongsword, me.achievementSeasonId === SAENYEOK_SEASON);
   const apExhausted = own && battle.status === ACTIVE_BATTLE_STATUS && !!current && (actionPoints(current)?.value ?? 1) <= 0;
-  const swordActionsOnly = !!me.battleSkillLoadout?.length &&
-    me.battleSkillLoadout.every(id => LONGSWORD_SKILL_IDS.includes(id));
+  const hasMenuActions = actionSlots ? battle.tactics.skillActions?.some(action =>
+    actionSlots.includes(action.actionId) && !LONGSWORD_SKILL_IDS.includes(action.skillId)) : !!menuSkillIdentifiers.length;
+  const swordActionsOnly = actionSlots ? !!actionSlots.length && actionSlots.every(id =>
+    id === ATTACK_SKILL_ID.longswordGuard || battle.tactics.skillActions?.some(action =>
+      action.actionId === id && LONGSWORD_SKILL_IDS.includes(action.skillId)))
+    : !!me.battleSkillLoadout?.length && me.battleSkillLoadout.every(id => LONGSWORD_SKILL_IDS.includes(id));
   const canMove = (apBattle || !battle.moved) && battle.tactics.moves.length > 0;
   // 검술 편성은 장착 무기를 보장하지 않는다. 서버가 기본 검술의 요건 미충족을 알리면 일반 안내를 유지한다.
   const swordUnavailable = battle.tactics.skillActions?.some(action =>
@@ -381,7 +386,7 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
   }
   const automaticAllyTurn = battle.status === ACTIVE_BATTLE_STATUS && current?.side === BATTLE_UNIT_SIDE.ally && current.id !== actor && current.automaticPlay === true;
   const actionConfirmationVisible = !surrenderDialogOpen && pendingMode !== null && valid;
-  const slottedSkill = selectedSkill && menuSkillIdentifiers.includes(selectedSkill) ? selectedSkill : null;
+  const slottedSkill = !actionSlots && selectedSkill && menuSkillIdentifiers.includes(selectedSkill) ? selectedSkill : null;
   const skillAction = availableSkillAction(battle, actor, slottedSkill, slottedSkill ? me.skills[slottedSkill] : 0);
   const longswordActionNames = new Map([...LONGSWORD_SKILL_IDS, PHYSICAL_ACTIVITY_SKILL].flatMap(currentSkillId =>
     me.skillDefinitions?.[currentSkillId]?.actions?.map(currentAttackAction =>
@@ -475,7 +480,7 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
       </p>)}
     </div>}
     {player?.healthRecoveryPending && <p class="battle-action-hint" role="status">{t("battle.recoveryPending")}</p>}
-    <p id={!own || apExhausted ? "battle-attack-reason" : undefined} class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : skillsOpen ? t(menuSkillIdentifiers.length ? 'battle.selectSkillHelp' : 'battle.noSlottedSkills') : mode === BATTLE_ACTION_TYPE.move ? moveHint : mode === BATTLE_ACTION_TYPE.attack ? attackInstructions() : t('battle.endHint')}</p>
+    <p id={!own || apExhausted ? "battle-attack-reason" : undefined} class={`battle-action-hint${apExhausted ? " battle-ap-exhausted" : ""}`} role="status" aria-live="polite">{automaticAllyTurn ? t('battle.automaticAllyTurn', {name: current.name}) : currentAutomaticEnabled ? t('battle.automaticActiveHelp') : apExhausted ? t("battle.apExhausted") : !own ? t('battle.waitFor',{name:current?.name ?? t('battle.participant')}) : skillsOpen ? t(hasMenuActions ? 'battle.selectSkillHelp' : actionSlots?.length ? 'battle.noMenuActions' : 'battle.noSlottedSkills') : mode === BATTLE_ACTION_TYPE.move ? moveHint : mode === BATTLE_ACTION_TYPE.attack ? attackInstructions() : t('battle.endHint')}</p>
     {own && !skillsOpen && mode === BATTLE_ACTION_TYPE.move && !apExhausted && battle.tactics.movedSteps !== undefined &&
       <div class="battle-range-legend" role="group" aria-label={t('battle.moveBudgetLegend')}>
         <span>{battle.tactics.nextMoveExtra
@@ -500,7 +505,7 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
         title={value === BATTLE_ACTION_TYPE.attack && attackMessage ? attackMessage : undefined}
         aria-describedby={value === BATTLE_ACTION_TYPE.attack && attackMessage ? "battle-attack-reason" : undefined}
         onClick={() => chooseMode(value)}>{t(LABELS[value])}</button>)}
-    <div class="battle-skill-column"><button class="secondary" disabled={disabled || !own || (!menuSkillIdentifiers.length && !!me.battleSkillLoadout?.length)}
+    <div class="battle-skill-column"><button class="secondary" disabled={disabled || !own || (!actionSlots && !menuSkillIdentifiers.length && !!me.battleSkillLoadout?.length)}
       aria-describedby={showSwordHint || showSwordRequirements ? "battle-sword-hint" : suggestApproach ? "battle-attack-reason" : undefined}
       aria-expanded={skillsOpen} aria-controls="battle-skill-selection" onClick={() => { setSkillsOpen(!skillsOpen); setPendingMode(null); }}>{t("battle.skills")}</button></div>
     </div>
@@ -554,7 +559,7 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
         return <button class="secondary" aria-pressed={selectedSkill === id} key={id} disabled={disabled || !own}
           onClick={() => setSelectedSkill(id)}>{index + 1}. {skill.name} · Lv. {me.skills[id]}</button>;
       })}</div>}
-      {selectedSkill && menuSkillIdentifiers.includes(selectedSkill) && <p>{localizedSkill(me.skillDefinitions![selectedSkill], locale).description}</p>}
+      {!actionSlots && selectedSkill && menuSkillIdentifiers.includes(selectedSkill) && <p>{localizedSkill(me.skillDefinitions![selectedSkill], locale).description}</p>}
       {slottedSkill === PHYSICAL_ACTIVITY_SKILL ? <>
         <p role="status">{t("battle.basicAttackSkillHelp")}</p>
         <button disabled={disabled || !skillAction} onClick={() => { if (skillAction) chooseMode(skillAction); }}>{t("battle.attack")}</button>

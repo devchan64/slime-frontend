@@ -96,3 +96,12 @@ test('웅크리기와 이탈은 자신을 대상으로 하는 사거리 0 동작
     assert.throws(() => localizedSkill({...base,actions:[{...action,maximumRange:1}]},'ko'));
   }
 });
+
+test('몸통박치기의 최소 공격력 가산치는 양의 정수만 표시한다', () => {
+  const action = {actionId:'body_check', name:'몸통박치기', requiredLevel:1, apCost:4,
+    powerBasisPoints:12000, requiredEquipment:null, minimumAttackBonus:1};
+  assert.deepEqual(localizedSkill({...base, actions:[action]}, 'ko').actions, [action]);
+  for (const minimumAttackBonus of [0, -1, 1.5, null]) {
+    assert.throws(() => localizedSkill({...base, actions:[{...action, minimumAttackBonus}]}, 'ko'));
+  }
+});

@@ -1,17 +1,20 @@
+import {ATTACK_SKILL_ID} from "./gameContract";
 import {LONGSWORD_SKILL_IDS} from './battleAttacks';
 import type {State} from './types';
 
-type PlayerLoadout = Pick<State['me'], 'skills' | 'skillDefinitions' | 'battleSkillLoadout' | 'battleActionLoadout' | 'availableBattleActionIds'>;
+type PlayerLoadout = Pick<State['me'], 'skills' | 'skillDefinitions' | 'battleSkillLoadout' | 'battleActionLoadout' | 'availableBattleActionIds' | 'learnedActionIds' | 'inheritedBattleActionIds'>;
 
 // 이전 저장본은 습득한 스킬 순서로 펼치고, 명시적으로 해제한 빈 목록은 그대로 둔다.
 export function battleLoadout(player: PlayerLoadout) {
   const eligible = player.availableBattleActionIds && new Set(player.availableBattleActionIds);
+  const learned = player.learnedActionIds && new Set(player.learnedActionIds);
   const choices = Object.values(player.skillDefinitions ?? {}).flatMap(skill =>
     (skill.actions ?? []).filter(action =>
+      (!learned || learned.has(action.actionId)) && action.actionId !== ATTACK_SKILL_ID.physicalGuard &&
       (player.skills[skill.id] ?? 0) >= action.requiredLevel && (!eligible || eligible.has(action.actionId)))
       .map(action => ({...action, skillId: skill.id})));
   const byId = new Map(choices.map(action => [action.actionId, action]));
-  const selected = player.battleActionLoadout ?? (player.battleSkillLoadout ?? []).flatMap(skillId =>
+  const selected = player.battleActionLoadout ?? player.inheritedBattleActionIds ?? (player.battleSkillLoadout ?? []).flatMap(skillId =>
     choices.filter(action => action.skillId === skillId).map(action => action.actionId));
   const equipped = selected.flatMap(id => {
     const action = byId.get(id);
@@ -39,4 +42,26 @@ export function battleReviewGroups(me: Pick<State['me'], 'skillDefinitions' | 'b
     });
     return actions.length ? [{battleId, actions}] : [];
   });
+}
+
+// 전투 중에는 사본의 명시적 빈 편성도 보존한다. 구 서버 응답만 캐릭터 기록으로 보완한다.
+export function battleSlots(snapshot: string[] | undefined, playerSlots: string[] | undefined) {
+  return snapshot ?? playerSlots;
+}
+
+type LearningState = Pick<State['me'], 'learnedActionIds' | 'availableBattleActionIds' |
+  'actionLearningShortfalls' | 'knowledgeReadOnly'>;
+
+export function actionProgress(me: LearningState, selected: readonly string[], id: string, meetsLevel: boolean) {
+  if (!me.learnedActionIds || id === ATTACK_SKILL_ID.physicalGuard) {
+    return meetsLevel ? 'player.actionUnlocked' : 'player.actionUnlockLevel';
+  }
+  if (me.learnedActionIds.includes(id)) {
+    if (me.availableBattleActionIds && !me.availableBattleActionIds.includes(id)) return 'player.actionNotAvailable';
+    return selected.includes(id) ? 'player.actionSlotted' : 'player.actionUnslotted';
+  }
+  if (me.knowledgeReadOnly) return 'player.learningOnHold';
+  if (!meetsLevel) return 'player.needsKnowledge';
+  if (Object.keys(me.actionLearningShortfalls?.[id] ?? {}).length) return 'player.needsPrerequisites';
+  return 'player.needsLesson';
 }

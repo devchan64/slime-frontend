@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 
 const {outputFiles} = await build({entryPoints:['src/client/battleLoadout.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {battleLoadout,hasLongswordAction,battleReviewGroups} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {battleLoadout,hasLongswordAction,battleReviewGroups,battleSlots,actionProgress} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 const player = {
   skills: {sword:2},
   skillDefinitions:{sword:{id:'sword',actions:[
@@ -36,4 +36,30 @@ test('복기에는 슬롯에 없는 미습득 후보만 표시하고 서로 다�
     [['a',['cut']],['b',['cut']]]);
   assert.deepEqual(battleReviewGroups({...me,learnedActionIds:['guard','cut']}),[]);
   assert.deepEqual(battleReviewGroups(player),[]);
+});
+test('전투 사본의 순서와 명시적 빈 편성은 현재 캐릭터 슬롯보다 우선한다',()=>{
+  assert.deepEqual(battleSlots(['guard','cut'],['cut']),['guard','cut']);
+  assert.deepEqual(battleSlots([],['cut']),[]);
+  assert.deepEqual(battleSlots(undefined,['cut']),['cut']);
+  assert.equal(battleSlots(undefined,undefined),undefined);
+});
+test('권리·조건·편성을 구분하고 자동 방어는 슬롯에서 제외한다',()=>{
+  const me={...player,learnedActionIds:['cut'],actionLearningShortfalls:{guard:{spirit:{current:2,required:3}}}};
+  assert.equal(actionProgress(me,[],'guard',false),'player.needsKnowledge');
+  assert.equal(actionProgress(me,[],'guard',true),'player.needsPrerequisites');
+  assert.equal(actionProgress({...me,actionLearningShortfalls:{guard:{}}},[],'guard',true),'player.needsLesson');
+  assert.equal(actionProgress(me,[],'cut',true),'player.actionUnslotted');
+  assert.equal(actionProgress(me,['cut'],'cut',true),'player.actionSlotted');
+  assert.equal(actionProgress({...me,availableBattleActionIds:[]},[],'cut',true),'player.actionNotAvailable');
+  assert.equal(actionProgress(me,[],'physical_guard',true),'player.actionUnlocked');
+  assert.equal(actionProgress({...me,knowledgeReadOnly:true},[],'guard',true),'player.learningOnHold');
+  assert.deepEqual(battleLoadout(me).selected,['cut']);
+  assert.deepEqual(battleLoadout({...me,availableBattleActionIds:undefined,learnedActionIds:[]}).choices,[]);
+});
+
+test('이관 후 새 교습은 선택지만 늘리고 이전 편성은 유지한다',()=>{
+  const migrated={...player,learnedActionIds:['cut','guard'],inheritedBattleActionIds:['cut']};
+  assert.deepEqual(battleLoadout(migrated).choices.map(action=>action.actionId),['cut','guard']);
+  assert.deepEqual(battleLoadout(migrated).selected,['cut']);
+  assert.deepEqual(battleLoadout({...migrated,battleActionLoadout:[]}).selected,[]);
 });

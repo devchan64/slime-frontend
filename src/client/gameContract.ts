@@ -16,6 +16,8 @@ import {EQUIPMENT_INVENTORY_PATH} from './equipment-paths.mjs';
 export const BATTLE_WIN = 'WIN';
 export const GAME_API_PATH = {
   reviewBattle: '/v1/game/battle-reviews',
+  studyKnowledge: '/v1/game/knowledge/study',
+  practiceAction: '/v1/game/actions/practice',
   switchStoryCharacter: '/v2/players/me/story-characters',
   deleteWorldCharacter: '/v2/players/me/story-characters/open-world/delete',
   createPlayer: '/v2/players/me',

@@ -29,7 +29,7 @@ const supportedEffects = new Set<string>([...Object.values(SKILL_EFFECT_TYPE), .
 
 export type SkillActionProgression = {
   actionId: string; name: string; requiredLevel: number; apCost: number;
-  powerBasisPoints: number; defenseBasisPoints?: number; requiredEquipment: 'longsword' | 'two_handed_sword' | null;
+  powerBasisPoints: number; minimumAttackBonus?: number; defenseBasisPoints?: number; requiredEquipment: 'longsword' | 'two_handed_sword' | null;
   requiredToolId?: string; requiredToolNames?: Record<"ko" | "en", string>;
   growthBasisPoints?: number; powerCapBasisPoints?: number;
   effect?: SkillEffect;
@@ -95,6 +95,8 @@ export function localizedSkill(definition: SkillDefinition, locale: "ko" | "en")
           || !['longsword','two_handed_sword',null].includes(currentActionDefinition.requiredEquipment)
           || ![currentActionDefinition.requiredLevel,currentActionDefinition.apCost,currentActionDefinition.powerBasisPoints]
             .every(currentPositiveInteger => Number.isSafeInteger(currentPositiveInteger) && currentPositiveInteger > 0)
+          || (currentActionDefinition.minimumAttackBonus !== undefined &&
+            (!Number.isSafeInteger(currentActionDefinition.minimumAttackBonus) || currentActionDefinition.minimumAttackBonus < 1))
           || currentActionIdentifiers.has(currentActionDefinition.actionId))
         throw new Error(`스킬 액션 정의가 올바르지 않습니다: ${definition.id}`);
       const {requiredToolId, requiredToolNames} = currentActionDefinition;

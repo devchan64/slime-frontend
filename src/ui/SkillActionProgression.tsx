@@ -1,3 +1,5 @@
+import {actionProgress} from '../client/battleLoadout';
+import type {State} from '../client/types';
 import {selfActionMessage, CHARGE_ACTION, formatSkillRangeText, SKILL_EFFECT_TYPE, escortMessages, skillDefenseModifier, trainedActionPower, type EscortEffect, type SkillActionProgression as SkillActionDefinition} from '../client/skillText';
 import {useTranslation} from '../i18n';
 import {ATTACK_SKILL_ID} from '../client/gameContract';
@@ -11,23 +13,35 @@ export function SkillDefenseNotice({currentSkillAction}: {
     : null;
 }
 
-export function SkillActionProgression({currentSkillActions,currentSkillLevel,learnedActionIds}:{
-  learnedActionIds?:string[];
+export function SkillActionProgression({currentSkillActions,currentSkillLevel,me,selected,attributes}:{
+  me: State['me'];
+  selected: readonly string[];
+  attributes: readonly {id: string}[];
   currentSkillActions?:SkillActionDefinition[];currentSkillLevel:number;
 }){
   const {t:translateActionProgression, locale}=useTranslation();
   if(!currentSkillActions?.length)return null;
   function actionStatus(action: SkillActionDefinition) {
-    if (!learnedActionIds || action.actionId === ATTACK_SKILL_ID.physicalGuard) {
-      return currentSkillLevel >= action.requiredLevel ? 'player.actionUnlocked' : 'player.actionUnlockLevel';
-    }
-    if (learnedActionIds.includes(action.actionId)) return 'player.learnedAction';
-    return currentSkillLevel >= action.requiredLevel ? 'player.needsLesson' : 'player.needsKnowledge';
+    return actionProgress(me, selected, action.actionId, currentSkillLevel >= action.requiredLevel);
+  }
+  function shortfalls(id: string) {
+    return Object.entries(me.actionLearningShortfalls?.[id] ?? {}).map(([field, requirement]) => {
+      // 포식 구조는 아래 동작 설명에 별도로 표시한다.
+      if (requirement.required === true) return null;
+      const name = attributes.some(entry => entry.id === field)
+        ? translateActionProgression(`player.${field}Name`) : me.knowledgeNames?.[field]?.[locale] ?? field;
+      return <p key={field} class="growth-warning">{translateActionProgression('player.growthRequirement',
+        {name, current: requirement.current ?? '—', required: requirement.required})}</p>;
+    });
   }
   return <div class="skill-action-progression">{currentSkillActions.map(currentActionDefinition=>
     <div key={currentActionDefinition.actionId}>
       <p><strong>{currentActionDefinition.name}</strong>
         {' · '}{translateActionProgression(actionStatus(currentActionDefinition), {level:currentActionDefinition.requiredLevel})}</p>
+      {shortfalls(currentActionDefinition.actionId)}
+      {currentActionDefinition.minimumAttackBonus !== undefined && <p>
+        {translateActionProgression('battle.minimumAttackBonus', {amount:currentActionDefinition.minimumAttackBonus})}
+      </p>}
       {currentActionDefinition.actionId === CHARGE_ACTION && <p>{translateActionProgression('battle.chargeEffect')}</p>}
       <p>{selfActionMessage(currentActionDefinition.effect)
         ? currentActionDefinition.apCost + ' AP · ' + translateActionProgression(selfActionMessage(currentActionDefinition.effect)!)

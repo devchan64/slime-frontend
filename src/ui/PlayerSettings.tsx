@@ -1,3 +1,6 @@
+import {battleLoadout} from '../client/battleLoadout';
+import {ActionPractice} from './ActionPractice';
+import {KnowledgeStudy} from './KnowledgeStudy';
 import {skillIconStyles} from './playerGrowthIcons';
 import {BattleReviewChoices} from './BattleReviewChoices';
 import {BattleActionLoadout} from './BattleActionLoadout';
@@ -64,6 +67,8 @@ export function PlayerSettings({ previewWorkshop, me, disabled, command, expande
   const balance = category === SKILL_GROWTH_CATEGORY ? me.sp : me.cp;
   const attributeGrowth = readPlayerGrowthCost(me);
   const locked = !["LOBBY", "FIELD"].includes(me.mode) || !!me.battleId;
+  const selectedActions = category === SKILL_GROWTH_CATEGORY ? battleLoadout(me).selected : [];
+  const growthPaused = category === SKILL_GROWTH_CATEGORY && !!me.knowledgeReadOnly;
   const currentGuildMembership = validateGuildMembership(me.guildMembership,me.id);
   const content = <div class="player-sheet">
     <section class="player-identity" aria-label={t("player.identity")}>
@@ -103,7 +108,7 @@ export function PlayerSettings({ previewWorkshop, me, disabled, command, expande
     <section class="player-growth" aria-label={t("player.growth")}>
       <div class="growth-categories" role="group" aria-label={t("player.category")}>
         <button class="secondary" aria-pressed={category === ATTRIBUTE_GROWTH_CATEGORY} onClick={() => setCategory(ATTRIBUTE_GROWTH_CATEGORY)}>{t("player.attributes")}</button>
-        <button class="secondary" aria-pressed={category === SKILL_GROWTH_CATEGORY} onClick={() => setCategory(SKILL_GROWTH_CATEGORY)}>{t("player.skills")}</button>
+        <button class="secondary" aria-pressed={category === SKILL_GROWTH_CATEGORY} onClick={() => setCategory(SKILL_GROWTH_CATEGORY)}>{t(me.learnedActionIds ? "player.knowledgeAndActions" : "player.skills")}</button>
         {gameSessionClient && <button class="secondary" aria-pressed={category === PLAYER_EQUIPMENT_TAB} onClick={() => setCategory(PLAYER_EQUIPMENT_TAB)}>{t('equipment.title')}</button>}
         {gameSessionClient && <button class="secondary" aria-pressed={category === PLAYER_HUNTS_TAB} onClick={() => setCategory(PLAYER_HUNTS_TAB)}>{t('hunts.title')}</button>}
       </div>
@@ -127,13 +132,15 @@ export function PlayerSettings({ previewWorkshop, me, disabled, command, expande
       </div> : category === PLAYER_EQUIPMENT_TAB && gameSessionClient ? <EquipmentPanel previewWorkshop={previewWorkshop} key={`${me.id}:${gameSessionClient.tokens?.user_id}:${gameSessionClient.state?.generation}:${gameSessionClient.state?.epoch}`} gameSessionClient={gameSessionClient}
         actionsAreDisabled={disabled || !!me.battleId || !['LOBBY','FIELD','AWAY'].includes(me.mode)} playerStateVersion={me.version} /> : <>
       {category === SKILL_GROWTH_CATEGORY && <p class="growth-help">{t(me.learnedActionIds ? "player.knowledgeHelp" : "player.skillList")}</p>}
+      {category === SKILL_GROWTH_CATEGORY && <KnowledgeStudy attributes={ATTRIBUTES} me={me} command={command} disabled={disabled || locked} />}
+      {category === SKILL_GROWTH_CATEGORY && <ActionPractice me={me} command={command} disabled={disabled || locked} />}
       {category === SKILL_GROWTH_CATEGORY && <BattleReviewChoices me={me} command={command} disabled={disabled || locked} />}
       {category === SKILL_GROWTH_CATEGORY && me.battleSkillSlotLimit !== undefined &&
         <BattleActionLoadout key={JSON.stringify([me.id, me.battleActionLoadout, me.battleSkillLoadout])}
           openEquipment={gameSessionClient ? () => setCategory(PLAYER_EQUIPMENT_TAB) : undefined}
           me={me} disabled={disabled || locked} command={command} limit={me.battleSkillSlotLimit} />}
       {category === ATTRIBUTE_GROWTH_CATEGORY && <p class="growth-help">{t("player.nextCost", { category: t("player.attributes"), count: attributeGrowth.count, cost: attributeGrowth.label, currency })}</p>}
-      <p class="growth-help growth-warning">{locked ? t("player.locked") : t("player.saved")}</p>
+      <p class="growth-help growth-warning">{growthPaused ? t("player.knowledgePaused") : locked ? t("player.locked") : t("player.saved")}</p>
       <div class="attribute-list">{entries.map(({ id, name, icon, description }) => {
         const level = levels[id];
         const growth = category === SKILL_GROWTH_CATEGORY ? readPlayerGrowthCost(me, id) : attributeGrowth;
@@ -141,7 +148,7 @@ export function PlayerSettings({ previewWorkshop, me, disabled, command, expande
         const prerequisites = unmet.map(item => {
           const attribute = ATTRIBUTES.find(entry => entry.id === item.id);
           const label = attribute ? t(`player.${attribute.id}Name`) : item.names?.[locale] ?? item.id;
-          return t("player.growthRequirement", {name: label, current: item.current, required: item.required});
+          return t("player.growthRequirement", {name: label, current: item.current ?? "—", required: item.required});
         }).join(" · ");
         const missing = growthShortfall(growth.label, balance);
         const costLabel = missing === undefined ? t("player.connectionRequired")
@@ -159,12 +166,12 @@ export function PlayerSettings({ previewWorkshop, me, disabled, command, expande
               : skillStyle ? <span class="skill-art" style={skillStyle} /> : icon}
           </span>
           <div class="attribute-info"><div><strong>{name}</strong><span>Lv. {level}{category === SKILL_GROWTH_CATEGORY && level === 0 ? t("player.noEffect") : ""}</span></div><p>{description}</p>{prerequisites ? <p class="growth-warning">{prerequisites}</p> : balancePreview && <p>{balancePreview}</p>}</div>
-          <button disabled={disabled || locked || unmet.length > 0 || missing !== 0n}
+          <button disabled={disabled || locked || growthPaused || unmet.length > 0 || missing !== 0n}
             onClick={() => command(`/v2/players/me/${category}`, category === SKILL_GROWTH_CATEGORY ? { skill: id } : { attribute: id })}
             aria-label={unavailableReason ? `${raiseLabel} · ${unavailableReason}` : [raiseLabel, balancePreview].filter(Boolean).join(" · ")}>
             <strong>{t("player.raise")}</strong><span>{costLabel}</span>
           </button>
-          {category === SKILL_GROWTH_CATEGORY && <SkillActionProgression learnedActionIds={me.learnedActionIds} currentSkillActions={me.skillDefinitions?.[id]?.actions} currentSkillLevel={level} />}
+          {category === SKILL_GROWTH_CATEGORY && <SkillActionProgression me={me} selected={selectedActions} attributes={ATTRIBUTES} currentSkillActions={me.skillDefinitions?.[id]?.actions} currentSkillLevel={level} />}
         </div>;
       })}</div>
       <details class="growth-rules"><summary>{t("player.rulesTitle")}</summary><p>{t("player.currencies")}</p><p>{!me.openWorldOnly && t("player.storyStart")} {t("player.rules")}</p></details>
