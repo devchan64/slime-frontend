@@ -13,7 +13,8 @@ import {sharedMonsterCoordinates, FIELD_TARGET_PREFIX, MONSTER_COOLDOWN_STATE, M
 import {FIELD_MODE, isStoryReturnAction} from '../client/travelContract';
 import {type FieldCommandHandler, GAME_API_PATH, PLAYER_GAME_MODE} from '../client/gameContract';
 import {recoveryGuide} from './recoveryGuide';
-import {canUseFacilityServices, hasFacilityServices} from './cityFacilityServices';
+import {workshopCitizenshipNotice} from '../client/workshop';
+import {canUseFacilityServices, hasFacilityServices, WORKSHOP_KIND} from './cityFacilityServices';
 import {BuildingFacilityNavigation} from './BuildingFacilityNavigation';
 import {FieldExploration, skillCardStorageButton} from './FieldExploration';
 import {isHealthDepleted, isHealthFull} from '../client/health-state.mjs';
@@ -550,7 +551,7 @@ export function FieldSelection({ nearbyMonsterSummary, facilityArrival, nearbyBu
         ref={atBuildingEntrance ? facilityArrival : undefined} tabIndex={atBuildingEntrance ? -1 : undefined}>
         <FacilitySummary building={selectedCityBuilding}/>
         {!atBuildingEntrance && !!currentEntranceRoute?.length && <small>{approachEstimateLabel(state.map, currentEntranceRoute)}</small>}
-        <small>{atBuildingEntrance ? t('city.arrived') : !currentEntranceRoute?.length ? t('field.noRoute') : t(hasFacilityServices(selectedCityBuilding) ? 'city.entranceHelp' : 'city.noServices')}</small></div>
+        <small>{atBuildingEntrance ? t('city.arrived') : !currentEntranceRoute?.length ? t('field.noRoute') : t(facilityApproachHelp(state,selectedCityBuilding) ?? 'city.entranceHelp')}</small></div>
         <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={clearTarget}>{t('field.clear')}</button>
         {!atBuildingEntrance && <button ref={button => {
           if (!button || !pendingGuildFocus?.current) return;
@@ -753,13 +754,15 @@ export function FieldPanel({ gameSessionClient, state, selected, disabled, now, 
             {resident.name} · {building.name} ({building.entrance.column}, {building.entrance.row})
           </button>))}
       </details>}
-    {currentWaypointBuildings.length ? <><h3>{t('city.facilities')}</h3>{currentWaypointBuildings.map(({building: currentCityBuilding, here, route})=><button
+    {currentWaypointBuildings.length ? <><h3>{t('city.facilities')}</h3>{currentWaypointBuildings.map(({building: currentCityBuilding, here, route})=>{
+      const help = facilityApproachHelp(state,currentCityBuilding);
+      return <button
       key={currentCityBuilding.id} class="field-monster secondary field-waypoint"
       aria-current={here ? 'location' : undefined} onClick={()=>previewFacility(currentCityBuilding.entrance)}>
       <span><FacilitySummary building={currentCityBuilding}/>
-        {!hasFacilityServices(currentCityBuilding) && <small>{t('city.noServices')}</small>}</span>
+        {help && <small>{t(help)}</small>}</span>
       {state.map.safeTown && <span class="waypoint-route">{waypointRouteLabel(currentCityBuilding.entrance, route)}</span>}
-    </button>)}</>:null}
+    </button>;})}</>:null}
     {state.me.mode === FIELD_MODE && !reservation && state.storyBattles?.map(({battleId,monsterId,name}) =>
       <button key={battleId} class="field-monster secondary" disabled={disabled}
         onClick={() => command(GAME_API_PATH.joinSpectator, {battleId,monsterId})}>
@@ -822,6 +825,14 @@ export function FieldLocationHelp({ walking, guidedRoute, state: currentFieldSta
       : selectedWalkingRoute ? walkingHelp(selectedWalkingRoute.length)
       : translateFieldMessage('field.noRoute')}</p>}
   </div>;
+}
+
+// 새 계약만 제한된다. 기존 계약을 찾으러 가는 이동은 그대로 허용한다.
+function facilityApproachHelp(state:State, building:CityBuilding) {
+  if (!hasFacilityServices(building)) return 'city.noServices';
+  if (state.map.safeTown && building.facilityId && building.facilityKind === WORKSHOP_KIND &&
+      workshopCitizenshipNotice(state, false)?.showGuild) return 'city.workshopEntryRequirement';
+  return undefined;
 }
 
 function FacilitySummary({building}: {building: CityBuilding}) {

@@ -1469,6 +1469,32 @@ test('월드 복귀 시 서 있는 시설만 열고 이동이나 예약 중에�
   assert.equal(entranceButtons().length,0);
 });
 
+test('공방 방문 전 새 계약 제한을 알리면서 기존 계약 수령을 위한 이동을 허용한다',()=>{
+  const state=createSelectionFixture();
+  const entrance={column:1,row:0};
+  Object.assign(state.map,{id:'town',safeTown:true,buildings:[{
+    id:'smith',name:'공방',facilityId:'smith',facilityKind:'workshop',entrance,
+    origin:{column:1,row:1},width:1,height:1,
+  }]});
+  state.serverTime=50;
+  const list=()=>FieldPanel({state,select(){}});
+  const selected=()=>FieldSelection({state,selected:entrance,disabled:false,walking:null,walk(){}});
+  const warning=/새 제작·수리는 현지 시민권 필요 · 기존 계약은 수령 가능/;
+  const record={cityId:'town',status:'VALID',startsAt:1,expiresAt:51};
+  state.me.travelerPermitSummary={records:[record]};
+  delete state.me.citizenshipSummary;
+  assert.doesNotMatch(JSON.stringify(list()),warning);
+  state.me.citizenshipSummary={records:[{...record,cityId:'other'}]};
+  for(const view of [list,selected])assert.match(JSON.stringify(view()),warning);
+  assert.ok(!collectActionButtons(selected()).find(node=>node.props.children==='출입구로 이동').props.disabled);
+  state.me.citizenshipSummary.records=[record];
+  for(const view of [list,selected])assert.doesNotMatch(JSON.stringify(view()),warning);
+  state.serverTime=51;
+  assert.match(JSON.stringify(selected()),warning);
+  state.map.buildings[0].facilityKind='guild';
+  assert.doesNotMatch(JSON.stringify(list()),warning);
+});
+
 test('메뉴에서 선택한 시설 입구와 일치할 때만 이동 버튼에 한 번 초점을 준다', () => {
   const state = createSelectionFixture();
   const entrance = {column:1,row:0};

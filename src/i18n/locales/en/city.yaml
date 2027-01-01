@@ -30,3 +30,4 @@ guideAbsent: "This facility is absent from the current map."
 viewCurrentFacility: "You are here · View {name}"
 showFacilityEntrance: "Show {name} entrance on the map"
 guildAccessHelp: "To view party candidates or register for recruitment, visit the guild entrance with local citizenship. You can withdraw your own registration from any location."
+workshopEntryRequirement: 'New crafting and repair orders require local citizenship. Existing orders can still be collected.'

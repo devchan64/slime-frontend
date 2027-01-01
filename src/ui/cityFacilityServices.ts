@@ -15,7 +15,7 @@ export function localGuildEntrance(buildings: CityBuilding[] | undefined) {
 }
 
 const BOOKSHOP_KIND = 'bookshop';
-const WORKSHOP_KIND = 'workshop';
+export const WORKSHOP_KIND = 'workshop';
 
 export function localWorkshopEntrance(map?: State['map']) {
   return singleFacilityEntrance(map, WORKSHOP_KIND);
