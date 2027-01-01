@@ -1,3 +1,4 @@
+import {hasLocalCitizenship} from '../client/citizenship-summary-validation.mjs';
 import type {CityBuilding, State} from '../client/types';
 import {RESIDENTIAL_FACILITY_KIND} from '../game/terrain/terrainContract';
 import {FIELD_MODE} from '../client/travelContract';
@@ -19,6 +20,14 @@ export const WORKSHOP_KIND = 'workshop';
 
 export function localWorkshopEntrance(map?: State['map']) {
   return singleFacilityEntrance(map, WORKSHOP_KIND);
+}
+
+// 서점의 카드 목록만 시민권을 요구한다. 보관함과 NPC 대화는 계속 이용할 수 있다.
+export function bookshopNeedsCitizenship(state: State, building?: CityBuilding) {
+  if (building && (building.facilityKind !== BOOKSHOP_KIND || !building.facilityId)) return false;
+  return !!(state.map.safeTown && state.map.id && state.me.citizenshipSummary &&
+    Number.isFinite(state.serverTime) &&
+    !hasLocalCitizenship(state.me.citizenshipSummary, state.map.id, state.serverTime));
 }
 
 export function localBookshopEntrance(map?: State['map']) {

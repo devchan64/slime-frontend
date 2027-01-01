@@ -481,6 +481,28 @@ test('빈 스킬카드 보관함은 현지 서점 한 곳만 선택하고 카드
   assert.deepEqual(requests,[]);
 });
 
+test('빈 보관함은 서점 시민권이 없을 때만 길드를 안내하고 자동 이동하지 않는다', async t=>{
+  const {client,render,requests}=await mountCardShopPanel(t,[]);
+  const shop={facilityKind:'bookshop',facilityId:'books',entrance:{column:23,row:15}};
+  const guild={facilityKind:'guild',facilityId:'guild',entrance:{column:3,row:5}};
+  Object.assign(client.state.map,{safeTown:true,columns:32,rows:32,buildings:[shop,guild]});
+  client.state.serverTime=50;
+  client.state.me.citizenshipSummary={records:[]};
+  const selected=[];
+  const view=()=>render(undefined,undefined,point=>selected.push(point));
+  const shortcut=()=>findPanelButton(view(),'city.showFacilityEntrance');
+  assert.match(JSON.stringify(view()),/bookshopEntryRequirement/);
+  assert.deepEqual(selected,[]);
+  shortcut().props.onClick();
+  client.state.map.buildings=[shop];
+  assert.equal(shortcut(),null);
+  client.state.me.citizenshipSummary.records=[{cityId:'iseulon',startsAt:1,expiresAt:51,status:'VALID'}];
+  assert.doesNotMatch(JSON.stringify(view()),/bookshopEntryRequirement/);
+  shortcut().props.onClick();
+  assert.deepEqual(selected,[guild.entrance,shop.entrance]);
+  assert.deepEqual(requests,[]);
+});
+
 test('카드 조회 실패 후에는 이전 0장과 빈 목록을 확정하지 않는다', async t=>{
   const {render,client}=await mountCardShopPanel(t,[]);
   const view=()=>JSON.stringify(render());

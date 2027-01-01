@@ -14,7 +14,7 @@ import {FIELD_MODE, isStoryReturnAction} from '../client/travelContract';
 import {type FieldCommandHandler, GAME_API_PATH, PLAYER_GAME_MODE} from '../client/gameContract';
 import {recoveryGuide} from './recoveryGuide';
 import {workshopCitizenshipNotice} from '../client/workshop';
-import {canUseFacilityServices, hasFacilityServices, WORKSHOP_KIND} from './cityFacilityServices';
+import {bookshopNeedsCitizenship, canUseFacilityServices, hasFacilityServices, WORKSHOP_KIND} from './cityFacilityServices';
 import {BuildingFacilityNavigation} from './BuildingFacilityNavigation';
 import {FieldExploration, skillCardStorageButton} from './FieldExploration';
 import {isHealthDepleted, isHealthFull} from '../client/health-state.mjs';
@@ -830,6 +830,7 @@ export function FieldLocationHelp({ walking, guidedRoute, state: currentFieldSta
 // 새 계약만 제한된다. 기존 계약을 찾으러 가는 이동은 그대로 허용한다.
 function facilityApproachHelp(state:State, building:CityBuilding) {
   if (!hasFacilityServices(building)) return 'city.noServices';
+  if (bookshopNeedsCitizenship(state, building)) return 'city.bookshopEntryRequirement';
   if (state.map.safeTown && building.facilityId && building.facilityKind === WORKSHOP_KIND &&
       workshopCitizenshipNotice(state, false)?.showGuild) return 'city.workshopEntryRequirement';
   return undefined;

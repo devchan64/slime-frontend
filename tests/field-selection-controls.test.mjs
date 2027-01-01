@@ -1495,6 +1495,22 @@ test('공방 방문 전 새 계약 제한을 알리면서 기존 계약 수령�
   assert.doesNotMatch(JSON.stringify(list()),warning);
 });
 
+test('서점 방문 전 현지 시민권이 없는 경우에만 스킬카드 목록 조건을 알린다',()=>{
+  const state=createSelectionFixture();
+  const entrance={column:1,row:0};
+  Object.assign(state.map,{id:'town',safeTown:true,buildings:[{
+    id:'books',name:'서점',facilityId:'books',facilityKind:'bookshop',entrance,
+    origin:{column:1,row:1},width:1,height:1,
+  }]});
+  state.serverTime=50;
+  state.me.citizenshipSummary={records:[]};
+  const list=()=>FieldPanel({state,select(){}});
+  const selected=()=>FieldSelection({state,selected:entrance,disabled:false,walking:null,walk(){}});
+  for(const view of [list,selected])assert.match(JSON.stringify(view()),/스킬카드 목록은 현지 시민권 필요/);
+  state.me.citizenshipSummary.records=[{cityId:'town',status:'VALID',startsAt:1,expiresAt:51}];
+  for(const view of [list,selected])assert.doesNotMatch(JSON.stringify(view()),/스킬카드 목록은 현지 시민권 필요/);
+});
+
 test('메뉴에서 선택한 시설 입구와 일치할 때만 이동 버튼에 한 번 초점을 준다', () => {
   const state = createSelectionFixture();
   const entrance = {column:1,row:0};

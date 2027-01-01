@@ -4,7 +4,7 @@ import {ACCOUNT_CARDS_PATH, bookshopCardPaths} from '../client/account-inventory
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {ApiError, BOOKSHOP_ACCESS_REQUIRED, isCommandOutcomeUncertain} from '../client/response';
-import {localBookshopEntrance, localGuildEntrance} from './cityFacilityServices';
+import {bookshopNeedsCitizenship, localBookshopEntrance, localGuildEntrance} from './cityFacilityServices';
 import type {Position} from '../client/types';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {hasOpenWorldService} from '../client/worldSeriesContract';
@@ -147,6 +147,8 @@ export function SkillCardPanel({previewBookshop,gameSessionClient,currentFacilit
  const showEmptyStorage = emptyCardStorage && !currentRequestPending && !(currentCardNotice instanceof Error) && !confirmedCardChange.current;
  const bookshop = previewBookshop && showEmptyStorage
    ? localBookshopEntrance(currentPlayerState?.map) : undefined;
+ const needsGuild = !!bookshop && !!currentPlayerState && bookshopNeedsCitizenship(currentPlayerState);
+ const storageDestination = needsGuild ? localGuildEntrance(currentPlayerState?.map.buildings) : bookshop;
  const guildEntrance = currentFacilityIdentifier && !currentUncertainRequest
    ? localGuildEntrance(currentPlayerState?.map?.buildings) : undefined;
  const owner = currentPlayerState?.me;
@@ -290,11 +292,12 @@ export function SkillCardPanel({previewBookshop,gameSessionClient,currentFacilit
   {showEmptyStorage&&<div class="storage-empty">
    <strong>{translateCardText('cards.empty')}</strong>
    <p>{translateCardText('cards.find')}</p>
-   {bookshop && previewBookshop && <button type="button" class="secondary compact" disabled={currentActionsDisabled}
+   {needsGuild && <p>{translateCardText('city.bookshopEntryRequirement')}</p>}
+   {storageDestination && previewBookshop && <button type="button" class="secondary compact" disabled={currentActionsDisabled}
      onClick={() => {
-       if (!currentPendingReference.current && allowsCardMutationRequest()) previewBookshop(bookshop);
+       if (!currentPendingReference.current && allowsCardMutationRequest()) previewBookshop(storageDestination);
      }}>
-     {translateCardText('city.showFacilityEntrance',{name:translateCardText('city.bookshop')})}
+     {translateCardText('city.showFacilityEntrance',{name:translateCardText(needsGuild ? 'city.guild' : 'city.bookshop')})}
    </button>}
   </div>}
   {learnedSkills.length > 0 && <details class="storage-learned-skills">
