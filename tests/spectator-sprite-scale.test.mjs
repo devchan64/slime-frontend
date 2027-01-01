@@ -46,8 +46,8 @@ for(const kind of ['guard','pursuer','captain','dren-enemy','barden-enemy','orse
         assert.ok(guideHeight>0);
         assert.equal(expected,bodyHeight/guideHeight);
         if(kind==='dren-enemy'){
-          // 준비는 발 254와 정수리 14, 찌르기는 발 326과 정수리 66을 기준으로 한다.
-          assert.equal(guideHeight,{idle:240,attack:260,hurt:243}[action]);
+          // 준비와 피격의 발은 254이며 정수리는 각각 14와 18이다. 찌르기는 발 326과 정수리 66을 쓴다.
+          assert.equal(guideHeight,{idle:240,attack:260,hurt:236}[action]);
         }
         for(const revision of [version,version+'.edit-test']){
           assert.equal(spectatorSpriteScale({...options,sheetId:kind,readyVersion:ready.version,

@@ -2604,10 +2604,10 @@ files:
   sha256: 479ace13291143b9e0f1709eb72e2597b2a8a5237e23c55cf4413f9704b6e13b
 - path: assets/monsters/registered/sabel-enemy/attack-main/sheet.png
   source_path: assets/sprites/monsters/registered/sabel-enemy/attack-main/sheet.png
-  sha256: 7cdb688170dfd5642905431c61213b3f8cd0f00f31e67fd4ef6deb4642f01ccf
+  sha256: 9fa28a850d869470606b6fb9ae07022586cae8a7002a9949c3b101eaf86e947d
 - path: assets/monsters/registered/sabel-enemy/attack-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/sabel-enemy/attack-main/sheet.animation.json
-  sha256: 613febe9c6631def149df5ab9a9b9512d4477bde3f4031ac97c2bdf0602a1fa2
+  sha256: 1867b1dfcc70c9410e7977b3e44d3be52282fc5222c4de7676d240e0f97b77f7
 - path: assets/monsters/registered/sabel-enemy/hurt-main/sheet.png
   source_path: assets/sprites/monsters/registered/sabel-enemy/hurt-main/sheet.png
   sha256: 3c3ef42e14e98fe545f94174011c611282d79b3f72b23ca86acce4aae6286941
@@ -2628,10 +2628,10 @@ files:
   sha256: 346e0c98bf66e72e55efbd3b15ec6af36c9341542a8e2cafb6a049ba1ce5f51f
 - path: assets/monsters/registered/dren-enemy/hurt-main/sheet.png
   source_path: assets/sprites/monsters/registered/dren-enemy/hurt-main/sheet.png
-  sha256: 3d85c7a77911da97b878477eacd590ef8c262a4f62cda34e77ab3e21841887a4
+  sha256: 2e8a44691d146625cbda86755b4505889db64d2bfd2d3157e613dd3a779ea7a1
 - path: assets/monsters/registered/dren-enemy/hurt-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/dren-enemy/hurt-main/sheet.animation.json
-  sha256: 727a6508d58b3e03976cbda698f657701033e63a04aae6c50c28f060817a5689
+  sha256: 1e0683e8038a85bf379a4cfe728abc3211ebdc0184c7f7651dda868350733fd9
 - path: assets/monsters/registered/orsen-enemy/ready-main/sheet.png
   source_path: assets/sprites/monsters/registered/orsen-enemy/ready-main/sheet.png
   sha256: d9de1c2c768d1842d04334e9d7a2e0cc43bd1cbc3b4ba090f0a41eaac80cd9a2
@@ -2640,10 +2640,10 @@ files:
   sha256: 9ae95751efd9910e96b34fa21f2d4a2ee7c3e7f4824f8ba5482ecb42302692ac
 - path: assets/monsters/registered/orsen-enemy/attack-main/sheet.png
   source_path: assets/sprites/monsters/registered/orsen-enemy/attack-main/sheet.png
-  sha256: 14126347644368dcf4e2c1c07099aac1b57a6690fb6d610bb8daa27c1363cb83
+  sha256: 556f52a4558a863d19f88bd5dd9ee80a28fe9b93599c264c5663091b0295e729
 - path: assets/monsters/registered/orsen-enemy/attack-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/orsen-enemy/attack-main/sheet.animation.json
-  sha256: c283cb5e7c4398611c9387b3009e04c01c1d7d8f7da376184ef766f951b36c4b
+  sha256: 2cd40fbf9aaf634db618483be4ace14beb8c961dd57bef07c755054f98936718
 - path: assets/monsters/registered/orsen-enemy/hurt-main/sheet.png
   source_path: assets/sprites/monsters/registered/orsen-enemy/hurt-main/sheet.png
   sha256: 47026747f2c187a8f949ee2851022c907fd04e992691e63c9668164246e1c1eb
@@ -2700,10 +2700,10 @@ files:
   sha256: 8d955df4431b04fae29540d9b42dd582b1dc7f07abcd0c6a66725f682301eae3
 - path: assets/monsters/registered/heavy-escort/hurt-main/sheet.png
   source_path: assets/sprites/monsters/registered/heavy-escort/hurt-main/sheet.png
-  sha256: 620270ea610545d916f69c4f4aecf7f1ba9450b4d9cd46d6dc0a8b6ce84f90c5
+  sha256: db936af773d8e2fdcec4733333f7537fb61c29f28287c565592403f2617ea540
 - path: assets/monsters/registered/heavy-escort/hurt-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/heavy-escort/hurt-main/sheet.animation.json
-  sha256: ebb01e895850898b5abbeb97ff4e68a74389c44ae866816adcf063ae23ad723c
+  sha256: 03ffdaa5bdc60ad8d169288d02e64c72fe10ed33982e519dfb6d5792b44bd677
 - path: assets/characters/saenyeok/animations/idle/idle-main.animation.json
   source_path: assets/characters/saenyeok/animations/idle/idle-main.animation.json
   sha256: 0f6f0a2b68f4697c016f3c5e2970292cadf42a25caf3bc71cf9052d5150dd30b
@@ -2899,3 +2899,9 @@ files:
 - path: assets/structures/town-starwell-star-lantern-v1.png
   source_path: assets/billboards/town-starwell-star-lantern-v1.png
   sha256: 248910303b14f4bcac64e47b3e62c5ab37aef18a65df2b1acc2dc8bcbafb86df
+- path: assets/characters/seon/animations/hurt/hurt-main.png
+  source_path: assets/characters/seon/animations/hurt/hurt-main.png
+  sha256: e65275dbe4de1a01b0311e10a98ab10d69f466b64e3d62208dcb1c8c42e660eb
+- path: assets/characters/seon/animations/hurt/hurt-main.animation.json
+  source_path: assets/characters/seon/animations/hurt/hurt-main.animation.json
+  sha256: fc881ace59d846eb3e1209dbb67e7eb3900c4e234b9a0e552e90db478ef8a982
