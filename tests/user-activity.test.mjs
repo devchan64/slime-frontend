@@ -1380,3 +1380,68 @@ test('야외 재연결은 같은 순번과 중간 이벤트 이후 새 지도를
   for(const [key,value] of Object.entries(originals)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
  }
 });
+
+test('세션 연장 중에는 티켓 요청을 기다리고 갱신 실패 시 이전 토큰을 보내지 않는다', async () => {
+  for (const renewalSucceeded of [true, false]) {
+    const currentGameClient = new Client();
+    currentGameClient.stopped = false;
+    const pendingTokenRefresh = Promise.withResolvers();
+    currentGameClient.refreshRequest = pendingTokenRefresh.promise;
+    const requestedTicketPaths = [];
+    currentGameClient.request = async path => {
+      requestedTicketPaths.push(path);
+      throw new ApiError('SESSION_EXPIRED','expired',401);
+    };
+    currentGameClient.onStatus = () => {};
+    const pendingGameConnection = currentGameClient.connect();
+    assert.deepEqual(requestedTicketPaths, []);
+    pendingTokenRefresh.resolve(renewalSucceeded);
+    await pendingGameConnection;
+    assert.deepEqual(requestedTicketPaths, renewalSucceeded ? ['/v1/realtime/tickets'] : []);
+  }
+});
+
+test('전투 채팅의 다른 방 프레임은 버리고 같은 세션에서만 한 번 다시 승인한다', async()=>{
+ const originalSocketClass=globalThis.WebSocket, originalLocationValue=globalThis.location;
+ const createdSocketEntries=[];
+ class BattleChatSocket {
+  static OPEN=1;
+  readyState=1;
+  constructor(){createdSocketEntries.push(this);}
+  close(){this.readyState=3;}
+ }
+ try {
+  globalThis.WebSocket=BattleChatSocket;
+  globalThis.location={href:'http://localhost/'};
+  for(const approvalScenario of ['recover','changed','again','expired']){
+   const activeGameClient=new Client();
+   try {
+    activeGameClient.stopped=false;
+    activeGameClient.state={me:{id:'player'},generation:1,epoch:2,location:{id:'battle',chatRoomId:'battle:1'}};
+    const receivedChatMessages=[];
+    let issuedTicketCount=0, refreshedStateCount=0;
+    activeGameClient.onChat=messages=>receivedChatMessages.push(...messages);
+    activeGameClient.request=async()=>({ticket:String(++issuedTicketCount)});
+    activeGameClient.refreshFieldPoints=async()=>{
+     refreshedStateCount++;
+     if(approvalScenario==='changed') activeGameClient.state={...activeGameClient.state,epoch:3};
+    };
+    const pendingChatApproval=activeGameClient.connectCurrentChatRoom(()=>true);
+    const approvalOutcome=approvalScenario==='recover'?pendingChatApproval:assert.rejects(pendingChatApproval);
+    await Promise.resolve();
+    const deliverChatFrame=(room,generation=1)=>createdSocketEntries.at(-1).onmessage({
+     data:JSON.stringify({type:'chat',generation,epoch:2,room,messages:[room]})
+    });
+    deliverChatFrame('map:old',approvalScenario==='expired'?0:1);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.deepEqual(receivedChatMessages,[]);
+    assert.equal(refreshedStateCount,approvalScenario==='expired'?0:1);
+    const expectsSecondTicket=['recover','again'].includes(approvalScenario);
+    assert.equal(issuedTicketCount,expectsSecondTicket?2:1);
+    if(expectsSecondTicket) deliverChatFrame(approvalScenario==='recover'?'battle:1':'map:old');
+    await approvalOutcome;
+    assert.deepEqual(receivedChatMessages,approvalScenario==='recover'?['battle:1']:[]);
+   } finally {activeGameClient.disconnect();}
+  }
+ } finally {globalThis.WebSocket=originalSocketClass;globalThis.location=originalLocationValue;}
+});

@@ -1,11 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const currentBuildResult=await build({entryPoints:['src/ui/RefiningCreatePanel.tsx'],bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{name:'refining-hooks',setup(currentBuildContext){
+const currentBuildResult=await build({stdin:{resolveDir:process.cwd(),contents:"export {RefiningCreatePanel} from './src/ui/RefiningCreatePanel'; export {ApiError} from './src/client/response';"},bundle:true,write:false,format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact',plugins:[{name:'refining-hooks',setup(currentBuildContext){
  currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImport=>({path:currentImport.path,namespace:'refining-test'}));
  currentBuildContext.onLoad({filter:/.*/,namespace:'refining-test'},currentImport=>({loader:'js',contents:currentImport.path==='preact/hooks'?`export const useState=(value)=>globalThis.refiningCreateHarness.useState(value);export const useRef=(value)=>globalThis.refiningCreateHarness.useRef(value);export const useEffect=(callback)=>globalThis.refiningCreateHarness.effects.push(callback);`:`export const useTranslation=()=>({locale:'ko',t:(key,params)=>params?.name!==undefined?key+params.name:params?.count!==undefined?key+params.count:key});`}));
 }}]});
-const {RefiningCreatePanel}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
+const {RefiningCreatePanel,ApiError}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
 
 function findQuantityInput(node) {
  if (node?.type === 'input' && node.props.type === 'number') return node;
@@ -20,9 +20,9 @@ function findRefiningButton(currentNodeValue,currentButtonText){
  if(currentNodeValue.type==='button'&&currentNodeValue.props.children===currentButtonText)return currentNodeValue;
  for(const currentChildNode of [currentNodeValue.props?.children].flat(Infinity)){const currentFoundNode=findRefiningButton(currentChildNode,currentButtonText);if(currentFoundNode)return currentFoundNode;}return null;
 }
-for(const scenario of ['submit','retry','short','noDelivery','unverified'])test('가공 의뢰 수량 조정과 접수: '+scenario,async()=>{
+for(const scenario of ['submit','conflict','retry','short','noDelivery','unverified'])test('가공 의뢰 수량 조정과 접수: '+scenario,async()=>{
  const currentFirstSubmissionFails = scenario === 'retry';
- const short = !['submit','retry'].includes(scenario);
+ const short = !['submit','conflict','retry'].includes(scenario);
  const owned = short ? 28 : 2;
  const currentStateSlots=[],currentReferenceSlots=[],currentEffects=[];let currentStateCursor=0,currentReferenceCursor=0;
  const currentRecipeEntry={collectionId:'hide',grade:'low',outputQuantity:1,inputQuantity:2,costP:1,durationSeconds:30,outputMaterial:{materialId:'leather-low',name:'하급 가죽',englishName:'Low leather'}};
@@ -46,6 +46,7 @@ for(const scenario of ['submit','retry','short','noDelivery','unverified'])test(
   }
   currentRequestCalls.push({currentPath,currentBody});
   if(currentBody){
+   if(scenario==='conflict')throw new ApiError('VERSION_CONFLICT','version changed',409);
    if(currentFirstSubmissionFails&&currentRequestCalls.filter(currentRequestCall=>currentRequestCall.currentBody).length===1)throw new TypeError('network');
    return {state:currentClientState};
   }
@@ -108,6 +109,12 @@ for(const scenario of ['submit','retry','short','noDelivery','unverified'])test(
   currentClientMock.state.epoch--;
   currentClientMock.state.me.position={row:1,column:1};
   currentSubmitButton.props.onClick();currentSubmitButton.props.onClick();await new Promise(resolvePendingWork=>setImmediate(resolvePendingWork));
+  if(scenario==='conflict'){
+   assert.deepEqual(currentRequestCalls.map(call=>!!call.currentBody),[false,false,true,false]);
+   assert.match(JSON.stringify(renderRefiningPanel()),/workshop.refiningQuoteUpdated/);
+   assert.equal(currentAcceptedCount,0);
+   return;
+  }
   if(currentFirstSubmissionFails){
    currentServerTime=100;
    assert.match(JSON.stringify(renderRefiningPanel()),/workshop.seasonReceipt/);

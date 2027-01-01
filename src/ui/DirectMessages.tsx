@@ -44,14 +44,15 @@ export function DirectMessages({currentGameClient,currentGameState}:{currentGame
   const currentSelectedPeer=currentHistoryPage?.peer.playerId;
   useEffect(()=>{
     currentComponentAlive.current=true;
+    let noticePollingStopped=false;
     let currentNoticeTimer:ReturnType<typeof setTimeout>;
     let currentPreviousPending:PendingDirectMessage|null=null;
     async function refreshDirectMessageNotice(){
       try {
-        const receivedCurrentNotice = await readLatestNotice(() => currentComponentAlive.current);
+        const receivedCurrentNotice = await readLatestNotice(() => !noticePollingStopped && currentComponentAlive.current);
         if (receivedCurrentNotice && !pendingPanelAction.current) await currentRefreshHistory.current?.();
       }finally{
-        if(currentComponentAlive.current)currentNoticeTimer=setTimeout(refreshDirectMessageNotice,DIRECT_MESSAGE_NOTICE_INTERVAL);
+        if(!noticePollingStopped && currentComponentAlive.current)currentNoticeTimer=setTimeout(refreshDirectMessageNotice,DIRECT_MESSAGE_NOTICE_INTERVAL);
       }
     }
     void refreshDirectMessageNotice();
@@ -71,7 +72,7 @@ export function DirectMessages({currentGameClient,currentGameState}:{currentGame
         currentPreviousPending=currentRetainedPending;setCurrentPendingSend(currentRetainedPending);
       }catch{setCurrentHistoryPage(null);setCurrentPeerDrafts(Object.create(null));setCurrentPendingSend(null);}
     },DIRECT_MESSAGE_EXPIRY_INTERVAL);
-    return ()=>{currentComponentAlive.current=false;clearTimeout(currentNoticeTimer);clearInterval(currentExpiryTimer);currentMessageClient.disposeDirectMessages();};
+    return ()=>{noticePollingStopped=true;currentComponentAlive.current=false;clearTimeout(currentNoticeTimer);clearInterval(currentExpiryTimer);currentMessageClient.disposeDirectMessages();};
   },[currentMessageClient]);
   useEffect(()=>{
     if(!currentPanelOpen||!currentSelectedPeer||currentHistoryCursor!==null||currentRequestBusy){currentRefreshHistory.current=null;return;}

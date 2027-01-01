@@ -45,6 +45,7 @@ refiningBrowse: 가공 품목 보기
 refiningUnavailable: 이 도시의 가공 서비스는 아직 준비 중입니다.
 refiningRecipe: 제작할 재료·등급
 refiningQuantity: 제작 수량
+refiningQuoteUpdated: 가공 의뢰가 접수되지 않았습니다. 갱신된 견적을 확인한 뒤 다시 신청하세요.
 refiningStateChanged: 플레이어 상태가 변경되었습니다. 견적 확인을 다시 눌러 주세요.
 refiningRecipeMismatch: 요청한 재료·등급·수량과 견적이 다릅니다. 가공 품목을 다시 조회하세요.
 refiningQuote: 견적 확인

@@ -25,6 +25,11 @@ type DeveloperItemRecord = {category:string;itemId:string;quantity:number;batchI
 type DeveloperCatalogEntry = {category:string;itemId:string;nameTranslations:{ko:string;en:string};itemLevels?:number[];supportedOperations:('ADD'|'REMOVE')[]};
 type DeveloperInventoryRecord = {playerId:string;version:number;items:DeveloperItemRecord[];balances:Record<DeveloperAssetName,number>};
 const DEVELOPER_ITEM_ASSET = 'ITEM';
+const HEALTH_HISTORY_KIND = {set:'developer-health', restore:'developer-restore-health'} as const;
+const DEVELOPER_HISTORY_PATH = DEVELOPER_ADJUSTMENT_PATH+'?includeHealth=true';
+type DeveloperHistoryEntry = DeveloperReceiptRecord | {
+  requestId:string; playerId:string; after:number; kind:typeof HEALTH_HISTORY_KIND[keyof typeof HEALTH_HISTORY_KIND];
+};
 const allowedHealthModes = new Set<string>([FIELD_MODE, PLAYER_GAME_MODE.away]);
 const singleItemCategories = new Set<string>([
   DEVELOPER_ITEM_CATEGORY.skillCard, DEVELOPER_ITEM_CATEGORY.equipment, DEVELOPER_ITEM_CATEGORY.permit,
@@ -90,7 +95,7 @@ export function DeveloperToolsPanel({onFieldPointsFilled,gameSessionClient,actio
  const [currentAccessAllowed,setCurrentAccessAllowed]=useState(false);
  const [currentPanelOpened,setCurrentPanelOpened]=useState(false);
  const [currentInventoryRecord,setCurrentInventoryRecord]=useState<DeveloperInventoryRecord|null>(null);
- const [currentHistoryEntries,setCurrentHistoryEntries]=useState<DeveloperReceiptRecord[]>([]);
+ const [currentHistoryEntries,setCurrentHistoryEntries]=useState<DeveloperHistoryEntry[]>([]);
  const [currentHistoryCursor,setCurrentHistoryCursor]=useState<string|null>(null);
  const [currentSelectedAsset,setCurrentSelectedAsset]=useState<DeveloperAssetName>('CP');
  const [currentCatalogEntries,setCurrentCatalogEntries]=useState<DeveloperCatalogEntry[]>([]);
@@ -161,11 +166,16 @@ export function DeveloperToolsPanel({onFieldPointsFilled,gameSessionClient,actio
   setCurrentSelectedMap('');
   setTraceStarter(currentMapCatalog.traceStarterEquipment ?? []);
   setReturnMap(currentMapCatalog.returnMap ?? '');
-  const currentHistory=await gameSessionClient.request(DEVELOPER_ADJUSTMENT_PATH+(currentNextCursor?'?after='+encodeURIComponent(currentNextCursor):''));
+  const currentHistory=await gameSessionClient.request(DEVELOPER_HISTORY_PATH+(currentNextCursor?'&after='+encodeURIComponent(currentNextCursor):''));
   if(!matchesCurrentDeveloperSession())return;
   if(currentHistory.playerId!==currentOwnerContext.current.playerId||!Array.isArray(currentHistory.entries)
-   ||currentHistory.entries.some((currentEntry:DeveloperReceiptRecord)=>currentEntry.playerId!==currentOwnerContext.current.playerId||!(DEVELOPER_ASSET_NAMES as string[]).includes(currentEntry.asset)&&!(currentEntry.asset===DEVELOPER_ITEM_ASSET&&typeof currentEntry.category==='string'&&typeof currentEntry.itemId==='string')
-    ||!Number.isSafeInteger(currentEntry.before)||!Number.isSafeInteger(currentEntry.after)||typeof currentEntry.requestId!=='string')
+   ||currentHistory.entries.some((entry:DeveloperHistoryEntry)=>{
+    if(!entry || entry.playerId!==currentOwnerContext.current.playerId || typeof entry.requestId!=='string' ||
+       !Number.isSafeInteger(entry.after))return true;
+    if(!('asset' in entry))return entry.after<0 || !Object.values(HEALTH_HISTORY_KIND).includes(entry.kind);
+    return !Number.isSafeInteger(entry.before) || (!(DEVELOPER_ASSET_NAMES as string[]).includes(entry.asset) &&
+      !(entry.asset===DEVELOPER_ITEM_ASSET && typeof entry.category==='string' && typeof entry.itemId==='string'));
+   })
    ||(currentHistory.nextCursor!==null&&typeof currentHistory.nextCursor!=='string'))throw new Error(translateDeveloperText('app.developerInvalid'));
   setCurrentInventoryRecord(currentInventory);setCurrentHistoryEntries(currentHistory.entries);setCurrentHistoryCursor(currentHistory.nextCursor);
  }
@@ -483,7 +493,9 @@ export function DeveloperToolsPanel({onFieldPointsFilled,gameSessionClient,actio
    </details>
    {children}
    <details class="developer-disclosure"><summary>{translateDeveloperText('app.developerHistory')} ({currentHistoryEntries.length})</summary>
-   <ul>{currentHistoryEntries.map(currentEntry=><li key={currentEntry.requestId}>{currentEntry.asset===DEVELOPER_ITEM_ASSET?currentEntry.category+' '+currentEntry.itemId:currentEntry.asset}: {currentEntry.before} → {currentEntry.after} {currentEntry.batchId&&<small>{currentEntry.batchId} </small>}{currentEntry.instanceId&&<small>{currentEntry.instanceId} </small>}<small>{currentEntry.requestId}</small></li>)}</ul>
+   <ul>{currentHistoryEntries.map(currentEntry=><li key={currentEntry.requestId}>{!('asset' in currentEntry)
+    ? <>{translateDeveloperText(currentEntry.kind===HEALTH_HISTORY_KIND.restore?'app.developerRestoreHealth':'app.developerSetHealth')} · HP {currentEntry.after} </>
+    : <>{currentEntry.asset===DEVELOPER_ITEM_ASSET?currentEntry.category+' '+currentEntry.itemId:currentEntry.asset}: {currentEntry.before} → {currentEntry.after} {currentEntry.batchId&&<small>{currentEntry.batchId} </small>}{currentEntry.instanceId&&<small>{currentEntry.instanceId} </small>}</>}<small>{currentEntry.requestId}</small></li>)}</ul>
    {currentHistoryCursor&&<button disabled={currentRequestBusy||currentRequestUncertain||currentResetPending} onClick={()=>void runDeveloperPanelAction(()=>loadDeveloperPanelData(currentHistoryCursor))}>{translateDeveloperText('app.developerNext')}</button>}
    </details>
     {gameSessionClient.state&&<details class="developer-disclosure">

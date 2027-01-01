@@ -21,7 +21,7 @@ export function ChatGate({client, generation, epoch, room, approved, onReady, on
     if (approved) return;
     let cancelled = false;
     setError('');
-    void client.connectChat().then(() => {
+    void client.connectCurrentChatRoom(() => !cancelled).then(() => {
       if (!cancelled) onReady();
     }).catch(reason => {
       if (!cancelled) setError(reason as Error);

@@ -1,4 +1,4 @@
-import {isCommandOutcomeUncertain} from '../client/response';
+import {ApiError, isCommandOutcomeUncertain} from '../client/response';
 import {PLAYER_RECORD_PATHS} from '../client/player-record-paths.mjs';
 import {parseMainEventJournal, type JournalMaterialItem} from '../client/mainEventJournal';
 import {guildDeliveryNeed} from '../client/guildTrade';
@@ -50,8 +50,17 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
        // 명시적으로 거절된 계약만 다시 편집한다. 응답 유실 시에는 기존 요청을 보존한다.
        if (currentCommandReference.current?.submitted && !isCommandOutcomeUncertain(currentRequestError)) {
          currentCommandReference.current.submitted = false;
+         if (currentRequestError instanceof ApiError && currentRequestError.status === 409) {
+           // 거절된 접수는 재전송하지 않고 현재 선택의 가격만 다시 확인한다.
+           try {
+             await requestRefiningQuote();
+           } catch (quoteRefreshError) {
+             if (matchesRefiningSession()) setCurrentRequestNotice(quoteRefreshError as Error);
+             return;
+           }
+         }
        }
-       setCurrentRequestNotice(currentRequestError as Error);
+       if (matchesRefiningSession()) setCurrentRequestNotice(currentRequestError as Error);
      }
    } finally {
      pendingRequestReference.current = false;
@@ -212,6 +221,10 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
    </div>
   </div>}
   {currentRequestPending&&<p role="status">{translateRefiningText('workshop.pending')}</p>}
-  {currentRequestNotice&&<p role="status">{noticeText(currentRequestNotice,currentRefiningLocale,translateRefiningText)}</p>}
+  {currentRequestNotice&&<p role={currentRequestNotice instanceof Error ? 'alert' : 'status'}>
+    {noticeText(currentRequestNotice,currentRefiningLocale,translateRefiningText)}
+    {currentQuoteData && currentRequestNotice instanceof ApiError && currentRequestNotice.status===409 &&
+      <> {translateRefiningText('workshop.refiningQuoteUpdated')}</>}
+  </p>}
  </section>;
 }

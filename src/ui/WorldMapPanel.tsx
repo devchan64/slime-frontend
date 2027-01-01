@@ -225,7 +225,7 @@ export function WorldMapPanel({now,previewDestination,onClearPreview,deliveryCit
             <img class="world-map-thumbnail" src={registeredThumbnailUrls[currentWorldNode.thumbnailId!]} alt="" width="128" height="128" draggable={false}/><span><span aria-hidden={needsMapKind(worldMapNodes, currentWorldNode, currentWorldLocale)}><MapKindIcon targetMapSafeTown={currentWorldNode.safeTown}/></span>{' '}{regionLabel(currentWorldNode)}</span>
             {nextStops.has(currentWorldNode.id) && <small class="world-map-route-label">{translateWorldText('app.worldMapNext')}</small>}
             {(destination ? currentWorldNode.id===destination.mapId : nextStop && currentWorldNode.id===selectedMapIdentifier) && <small class="world-map-destination-label">{translateWorldText('app.worldMapDestination')}</small>}
-            {currentWorldNode.id===currentMapIdentifier && <small>{translateWorldText('app.worldMapCurrent')}</small>}
+            {currentWorldNode.id===currentMapIdentifier && <small class="world-map-current-label">{translateWorldText('app.worldMapCurrent')}</small>}
           </button>;})}
           </div>
         </div>

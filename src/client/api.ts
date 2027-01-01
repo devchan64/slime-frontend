@@ -132,6 +132,9 @@ const PLAYER_REQUIRED_CODE = 'PLAYER_REQUIRED';
 const LOCAL_SESSION_PATH = "/v1/auth/local/session";
 const LOCAL_RENEW_PATH = LOCAL_SESSION_PATH + "/renew";
 const REFRESH_GRANT = "refresh_token";
+class ChatRoomMismatchError extends LocalizedError {
+  constructor() { super('network.chatVerificationExpired'); }
+}
 const CHAT_TICKET_PATH = '/v1/chat/tickets';
 const CHAT_SOCKET_PATH = '/v1/chat/realtime';
 const CHAT_APPROVAL_TIMEOUT_MS = 10000;
@@ -785,7 +788,7 @@ export class Client {
     if (this.reconnectTimer !== null) clearTimeout(this.reconnectTimer);
     this.reconnectTimer=null;
     try {
-      if (this.refreshPending && !await this.refreshTokens()) return;
+      if ((this.refreshPending || this.refreshRequest) && !await this.refreshTokens()) return;
       if (this.stopped || attempt!==this.connectionAttempt) return;
       ticketRequestStart = performance.now();
       connectionTraceLog.beginConnectionAttempt();
@@ -948,6 +951,24 @@ export class Client {
         Math.random() * 300,
     );
   }
+  // 전투 전환 직후 티켓이 화면보다 앞설 수 있다. 방이 바뀌면 새 ChatGate가 연결한다.
+  async connectCurrentChatRoom(isGateActive: () => boolean) {
+    const initialChatState = this.state;
+    const initialSessionRevision = this.sessionRevision;
+    try {
+      await this.connectChat();
+    } catch (chatApprovalError) {
+      if (!(chatApprovalError instanceof ChatRoomMismatchError) || !initialChatState) throw chatApprovalError;
+      const stillSameGate = () => isGateActive() && !this.stopped && this.sessionRevision === initialSessionRevision &&
+        this.state && chatSessionKey(this.state) === chatSessionKey(initialChatState);
+      if (!stillSameGate()) throw chatApprovalError;
+      await this.refreshFieldPoints(initialChatState);
+      if (!stillSameGate()) throw chatApprovalError;
+      // 동일한 방에서만 새 티켓 한 번으로 제한한다. 인증 오류와 잘못된 프레임은 재시도하지 않는다.
+      await this.connectChat();
+    }
+  }
+
   connectChat(): Promise<void> {
     if (this.chatConnectionRequest) return this.chatConnectionRequest;
     if (this.chatSocket?.readyState === WebSocket.OPEN && this.chatHeartbeat !== null) return Promise.resolve();
@@ -1008,8 +1029,11 @@ export class Client {
             const error = new ApiError(frame.code, readApiMessage(frame, getLocale()) ?? frame.code, 409, frame.messages);
             clearTimeout(timeout); reject(error); this.disconnect(); this.onStatus(false, error, true); return;
           }
-          if (frame.type !== SOCKET_FRAME_TYPE.chat || frame.generation !== state.generation || frame.epoch !== state.epoch
-              || frame.room !== state.location.chatRoomId || !Array.isArray(frame.messages)) throw new Error('채팅 입장 검증에 실패했습니다.');
+          if (frame.type !== SOCKET_FRAME_TYPE.chat || frame.generation !== state.generation ||
+              !Number.isSafeInteger(frame.epoch) || typeof frame.room !== 'string' || !frame.room || !Array.isArray(frame.messages))
+            throw new LocalizedError('network.chatVerificationExpired');
+          if (frame.epoch !== state.epoch || frame.room !== state.location.chatRoomId)
+            throw new ChatRoomMismatchError();
           this.onChat(frame.messages);
           if (!ready) {
             this.connectionRecoveryTrace.recordConnectionStage(CONNECTION_RECOVERY_STAGE.chat, chatApprovalStart);

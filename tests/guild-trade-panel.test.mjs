@@ -175,7 +175,7 @@ test('판매 영수증이 확인되면 이전 재료를 숨기고 새로고침�
 });
 
 const refreshedQuotes = ['sameStock','stockChanged','priceChanged','laterVersion'];
-for (const variant of [...refreshedQuotes,'short','last','reserved','enough','completed','legacy','offline','stale','story','storyLegacy','swap','quantity','cancel','generation','version','multiple','pending','mismatch','lateFailure']) {
+for (const variant of [...refreshedQuotes,'oldCatalog','short','last','reserved','enough','completed','legacy','offline','stale','story','storyLegacy','swap','quantity','cancel','generation','version','multiple','pending','mismatch','lateFailure']) {
  test('타 도시 의뢰 재료 매각과 응답 유실 복구 '+variant, async () => {
   const delayed = ['swap','quantity','cancel','generation','version','pending','lateFailure'].includes(variant);
   const reads = [];
@@ -206,6 +206,9 @@ for (const variant of [...refreshedQuotes,'short','last','reserved','enough','co
         if (delayed) return new Promise((resolve,reject)=>reads.push({finish:()=>resolve(page),reject}));
         return page;
       }
+      if (variant==='oldCatalog' && currentRequestPath===materialCatalogPath &&
+          currentRequestPaths.filter(path=>path===materialCatalogPath).length===1)
+        return {playerVersion:2,policyVersion:1,maximumQuantity:5,items:[]};
       if (variant==='laterVersion' && currentRequestPath===materialCatalogPath && this.state.me.version===4) this.state.me.version++;
       if (currentRequestPath === materialCatalogPath) return {playerVersion:this.state.me.version,policyVersion:1,maximumQuantity:5,
         items:[{materialId:'ore',quantity:2,unitPriceP:2,nameTranslations:{ko:'광석',en:'Ore'}},{materialId:'herb',quantity:variant==='stockChanged' && this.state.me.version===4 ? 1 : available,
@@ -291,6 +294,11 @@ for (const variant of [...refreshedQuotes,'short','last','reserved','enough','co
     }
     if (refreshedQuotes.includes(variant)) currentSessionClient.state.me.version=4;
     await clickTradeButton('guild.quote');
+    if (variant==='oldCatalog'){
+      assert.equal(currentRequestPaths.filter(path=>path===materialCatalogPath).length,2);
+      assert.ok(findPanelButton(renderTradePanel(),'guild.confirm'));
+      return;
+    }
     if (refreshedQuotes.includes(variant)) {
       assert.equal(currentRequestPaths.filter(path=>path===materialCatalogPath).length,2);
       assert.equal(currentRequestPaths.includes(materialSalesPath),false);

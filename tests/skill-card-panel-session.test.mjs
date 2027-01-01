@@ -60,7 +60,7 @@ test('현장 이탈은 서점 목록만 무효화하고 보관함 목록에는 �
   }
 });
 
-async function mountCardShopPanel(t, storedCards, {facility='iseulon-bookshop', override={}, extraCards=[], translate}={}) {
+async function mountCardShopPanel(t, storedCards, {facility='iseulon-bookshop', override={}, extraCards=[], translate, prepareShopState}={}) {
   const previous = globalThis.skillCardPanelHarness;
   t.after(() => { globalThis.skillCardPanelHarness = previous; });
   const slots = [], requests = [];
@@ -87,6 +87,7 @@ async function mountCardShopPanel(t, storedCards, {facility='iseulon-bookshop', 
       throw new TypeError('응답 유실');
     },
   };
+  prepareShopState?.(client);
   function render(onShowGuild, onOpenCardStorage, previewBookshop, onViewSkills, pendingSkillReturn) {
     cursor = 0;
     return SkillCardPanel({gameSessionClient:client,onShowGuild,onOpenCardStorage,previewBookshop,onViewSkills,pendingSkillReturn, embeddedPanelEnabled:!storedCards, currentFacilityIdentifier:storedCards ? undefined : facility, actionsAreDisabled:false});
@@ -577,4 +578,23 @@ test('새로고침 응답 대기 중 기존 버튼과 다시 그린 버튼의 �
   refresh().props.onClick();
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(requests,2);
+});
+
+test('현지 시민권이 없는 월드 서점만 목록 사전 조회를 생략한다', async t => {
+  for (const [status, expiresAt, expected] of [['VALID',51,1],['VALID',50,0],['EXPIRED',49,0],[null,0,1]]) {
+    const catalogReadPaths = [];
+    const {render} = await mountCardShopPanel(t, undefined, {facility:'starwell-bookshop',prepareShopState(client){
+      Object.assign(client.state.map,{safeTown:true,id:'starwell'});
+      client.state.serverTime=50;
+      client.state.me.openWorldOnly=true;
+      if (status) client.state.me.citizenshipSummary={records:[
+        {cityId:'iseulon',startsAt:1,expiresAt:99,status:'VALID'},
+        {cityId:'starwell',startsAt:1,expiresAt,status},
+      ]};
+      const request=client.request;
+      client.request=async(path,body)=>{catalogReadPaths.push(path);return request(path,body);};
+    }});
+    assert.equal(catalogReadPaths.length, expected);
+    assert.equal(JSON.stringify(render()).includes('bookshopEntryRequirement'), !expected);
+  }
 });

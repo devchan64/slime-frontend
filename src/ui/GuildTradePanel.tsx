@@ -85,7 +85,18 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
         pendingSaleRefresh.needsSnapshot = false;
         if (!guildSessionMatches()) return;
       }
-      const receivedMaterialCatalog = parseGuildMaterialCatalog(await gameSessionClient.request(currentGuildPaths.materials));
+      let receivedMaterialCatalog = parseGuildMaterialCatalog(await gameSessionClient.request(currentGuildPaths.materials));
+      if (!guildSessionMatches()) return;
+      // 길드 보고 직후에는 목록과 플레이어 중 뒤처진 쪽만 한 번 갱신한다.
+      const currentPlayerSnapshot = gameSessionClient.state!;
+      if (!pendingSaleRefresh && receivedMaterialCatalog.playerVersion > currentPlayerSnapshot.me.version) {
+        await gameSessionClient.refreshFieldPoints(currentPlayerSnapshot);
+        if (!guildSessionMatches()) return;
+        if (receivedMaterialCatalog.playerVersion > gameSessionClient.state!.me.version)
+          throw new LocalizedError(GUILD_TRADE_NOTICE.changed);
+      }
+      if (!pendingSaleRefresh && receivedMaterialCatalog.playerVersion < gameSessionClient.state!.me.version)
+        receivedMaterialCatalog = parseGuildMaterialCatalog(await gameSessionClient.request(currentGuildPaths.materials));
       if (!guildSessionMatches()) return;
       const minimumPlayerVersion = Math.max(gameSessionClient.state!.me.version, pendingSaleRefresh?.minimumVersion ?? 0);
       if (receivedMaterialCatalog.playerVersion < minimumPlayerVersion) throw new LocalizedError(GUILD_TRADE_NOTICE.changed);

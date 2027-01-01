@@ -17,7 +17,7 @@ export function ChatPanel({title, heroName, messages, value, disabled, onChange,
   return <section class="card chat">
     <h3>{title}</h3>
     <div ref={chatLinesElement} class="chat-lines" aria-live="polite">
-      {messages.map(message => <p key={message.id}><b>{message.kind && message.kind !== USER_CHAT_MESSAGE ? message.name : chatSender(message.name, heroName)}</b> {message.text}</p>)}
+      {messages.map(message => <p key={message.id}><b>{(message.kind && message.kind !== USER_CHAT_MESSAGE) || message.name === heroName ? message.name : chatSender(message.name, heroName)}</b> {message.text}</p>)}
     </div>
     <form onSubmit={event => { event.preventDefault(); if (!isSubmissionBlocked) onSubmit(); }}>
       <input aria-label="채팅 메시지" maxLength={200} value={value} enterKeyHint="send"

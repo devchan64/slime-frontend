@@ -141,7 +141,14 @@ export function SkillCardPanel({pendingSkillReturn,onViewSkills,previewBookshop,
   }}finally{currentPendingReference.current=false;if(matchesCardSessionContext())setCurrentRequestPending(false);}
   if(confirmedCardChange.current)await loadCurrentCardInventory();
  }
- useEffect(()=>{currentActiveReference.current=true;void loadCurrentCardInventory();return()=>{currentActiveReference.current=false;};},[]);
+ const currentBookshopState = gameSessionClient.state;
+ const bookshopAccessBlocked = !!currentFacilityIdentifier && !!currentBookshopState?.map &&
+   !!currentBookshopState.me.openWorldOnly && bookshopNeedsCitizenship(currentBookshopState);
+ useEffect(()=>{
+   currentActiveReference.current=true;
+   if (!bookshopAccessBlocked) void loadCurrentCardInventory();
+   return()=>{currentActiveReference.current=false;};
+ },[bookshopAccessBlocked]);
  useEffect(()=>{if(currentSelectedCard)cancelButton.current?.focus();},[currentSelectedCard]);
  const currentPlayerState=gameSessionClient.state;
  const accessDenied = currentCardNotice instanceof ApiError && currentCardNotice.code === BOOKSHOP_ACCESS_REQUIRED;
@@ -196,6 +203,14 @@ export function SkillCardPanel({pendingSkillReturn,onViewSkills,previewBookshop,
    }}>
    {translateCardText('city.showFacilityEntrance',{name:translateCardText('city.guild')})}
   </button>;
+ // 미확정 구매가 있다면 기존 영수증 확인 절차를 유지한다.
+ if (bookshopAccessBlocked && !currentUncertainRequest && !confirmedCardChange.current) {
+   return <section class="bag-panel">
+     <h3>{translateCardText('cards.shop')}</h3>
+     <p role="status">{translateCardText('city.bookshopEntryRequirement')}</p>
+     {guildShortcut}
+   </section>;
+ }
  return <section class="bag-panel" aria-label={embeddedPanelEnabled ? undefined : translateCardText(currentFacilityIdentifier?'cards.shop':'cards.storage')}>
   {currentFacilityIdentifier && <h3>{translateCardText('cards.shop')}</h3>}
   {currentFacilityIdentifier && currentCardInventory?.catalog && <p>{translateCardText('cards.policy')}</p>}
