@@ -283,7 +283,7 @@ finalHitSummary: "{actor} → {target} · 피해 {damage}"
 requestedCell: "요청 위치 ({column}, {row})"
 moveStopsEarly: "이번 이동으로는 목적지에 도달할 수 없습니다. 최대 {count}칸까지 이동합니다."
 limitedMoveRoute: "최대 {count}칸 이동 · {path}"
-destinationCell: "도착 ({column}, {row})"
+destinationCell: "도착 ({column}, {row}) · {count}칸"
 arrivalTargetNames: "기본 공격 가능 · {names}"
 conditionalTargetNames: "AP가 충분히 남으면 기본 공격 가능 · {names}"
 

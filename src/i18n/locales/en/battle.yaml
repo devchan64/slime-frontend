@@ -283,7 +283,7 @@ finalHitSummary: "{actor} → {target} · {damage} damage"
 requestedCell: "Requested tile ({column}, {row})"
 moveStopsEarly: "This move cannot reach the destination. You can move up to {count} tiles."
 limitedMoveRoute: "Up to {count} tiles · {path}"
-destinationCell: "Destination ({column}, {row})"
+destinationCell: "Destination ({column}, {row}) · Tiles {count}"
 arrivalTargetNames: "Basic attack available · {names}"
 conditionalTargetNames: "Basic attack if enough AP remains · {names}"
 

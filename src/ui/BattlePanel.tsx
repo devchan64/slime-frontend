@@ -339,7 +339,7 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
   }
   const currentMoveCostLabel = formatMoveCostLabel();
   const moveDestination = move ? t(movementStopsEarly ? 'battle.requestedCell' : 'battle.destinationCell',
-    {column:move.position.column,row:move.position.row}) : '';
+    {column:move.position.column,row:move.position.row,count:currentReachablePath.length}) : '';
   const attackTargetName = (currentTargetUnit: Battle['units'][number], isSecondStrike = false) =>
     isSecondStrike ? attackTargetLabel(battle, currentTargetUnit, me.achievementSeasonId, true)
       : rosterUnitLabel(battle, currentTargetUnit, visibleRosterUnits, me.achievementSeasonId);

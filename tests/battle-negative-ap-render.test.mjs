@@ -509,6 +509,10 @@ for (const lang of ['ko', 'en'])
       delete globalThis.battleMoveRenderFixture;
     });
     const tag = labels.arrivalAp.split('{')[0];
+    await context.test('도착 좌표 옆에 경로 길이를 표시한다', () => {
+      const preview = renderManualMovePreview(7);
+      assert(preview.includes(lang === 'ko' ? '도착 (3, 1) · 2칸' : 'Destination (3, 1) · Tiles 2'));
+    });
     await context.test('AP 7에서 비용 2~4와 추가 비용 확정 시 고정값을 구분한다', () => {
       assert(renderManualMovePreview(7).includes(tag + (lang === 'ko' ? '3 ~ 5 AP' : '3 to 5 AP')));
       assert(
