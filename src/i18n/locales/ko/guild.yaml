@@ -12,6 +12,7 @@ stockValue: '판매 가능 재료 총가치 · {value} P'
 stockBalance: '보유 현금 {before} P · 판매 가능 재료 포함 {after} P'
 citizenshipCash: '보유 현금 {before} P · 시민권 유효기간 1년'
 citizenshipBalance: '보유 현금 {before} P · 발급 후 {after} P · 유효기간 1년'
+saleEstimateWithBalance: '예상 수령 {value} P · 판매 후 예상 잔액 {after} P'
 saleEstimate: '예상 수령 {value} P'
 afterSale: '판매 후 이 재료의 판매 가능 수량 · {count}개'
 quote: 수령액 확인

@@ -9,7 +9,7 @@ const currentModuleBuild=await build({entryPoints:['src/ui/GuildTradePanel.tsx']
     export const useState=value=>globalThis.guildPanelHarness.useState(value);
     export const useRef=value=>globalThis.guildPanelHarness.useRef(value);
     export const useEffect=callback=>globalThis.guildPanelHarness.useEffect(callback);
-  `:`export const useTranslation=()=>({t:(key,values)=>key==='guild.saleBalance'?key+values.before+'-'+values.after:key==='guild.afterSale'?key+values.count:key,locale:'ko'});`}));
+  `:`export const useTranslation=()=>({t:(key,values)=>key==='guild.saleEstimateWithBalance'?key+values.value+'-'+values.after:key==='guild.saleBalance'?key+values.before+'-'+values.after:key==='guild.afterSale'?key+values.count:key,locale:'ko'});`}));
 }}]});
 const {GuildTradePanel}=await import(`data:text/javascript;base64,${Buffer.from(currentModuleBuild.outputFiles[0].text).toString('base64')}`);
 function findPanelButton(currentTreeNode,currentButtonLabel){
@@ -122,10 +122,18 @@ test('판매 영수증이 확인되면 이전 재료를 숨기고 새로고침�
     for (const currentPanelEffect of pendingPanelEffects) currentPanelEffect();
     await finishPendingRequests();
     findTradeSelection(renderTradePanel()).props.onChange({currentTarget:{value:'herb'}});
+    assert.match(JSON.stringify(renderTradePanel()), /guild.saleEstimateWithBalance2-32/);
+    await clickTradeButton('guild.maximum');
+    assert.match(JSON.stringify(renderTradePanel()), /guild.saleEstimateWithBalance6-36/);
+    currentSessionClient.state.me.version++;
+    assert.doesNotMatch(JSON.stringify(renderTradePanel()), /guild.saleEstimateWithBalance/);
+    currentSessionClient.state.me.version--;
+    findTradeSelection(renderTradePanel()).props.onChange({currentTarget:{value:'herb'}});
     await clickTradeButton('guild.quote');
     assert.match(JSON.stringify(renderTradePanel()), /약초|Herb/);
     assert.match(JSON.stringify(renderTradePanel()), /guild.afterSale2/);
     assert.match(JSON.stringify(renderTradePanel()), /guild.saleBalance30-32/);
+    assert.doesNotMatch(JSON.stringify(renderTradePanel()), /guild.saleEstimateWithBalance/);
     await clickTradeButton('journal.refresh');
     assert.equal(findTradeSelection(renderTradePanel()).props.value,'herb');
     assert.ok(!findPanelButton(renderTradePanel(),'guild.confirm'));

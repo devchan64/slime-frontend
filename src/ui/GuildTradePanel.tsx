@@ -260,6 +260,9 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
   const player = gameSessionClient.state?.me;
   const saleBalance = currentSaleQuote && !guildSaleUncertain && !guildRequestPending && guildSessionMatches()
     ? guildBalancePreview(player, currentSaleQuote.playerVersion, currentSaleQuote.totalPriceP) : null;
+  const estimatedBalance = estimatedPayout !== null && currentMaterialCatalog &&
+    !guildSaleUncertain && !guildRequestPending && guildSessionMatches()
+    ? guildBalancePreview(player, currentMaterialCatalog.playerVersion, estimatedPayout) : null;
   const stockBalance = stockValue !== null && currentMaterialCatalog && !currentSaleQuote && guildSessionMatches()
     ? guildBalancePreview(player, currentMaterialCatalog.playerVersion, stockValue) : null;
   const currentSalePlan = stockBalance && currentSelectedMaterial
@@ -326,8 +329,13 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
         </div>}
         {currentSelectedMaterial && validSaleQuantity && !guildSaleUncertain && !guildRequestPending &&
           <small role="status">
-            {estimatedPayout !== null && Number.isSafeInteger(estimatedPayout) &&
-              <>{translateGuildText('guild.saleEstimate', {value: estimatedPayout.toLocaleString(currentGuildLocale)})} · </>}
+            {estimatedBalance && estimatedPayout !== null
+              ? <>{translateGuildText('guild.saleEstimateWithBalance', {
+                  value: estimatedPayout.toLocaleString(currentGuildLocale),
+                  after: estimatedBalance.after.toLocaleString(currentGuildLocale),
+                })}<br /></>
+              : estimatedPayout !== null && Number.isSafeInteger(estimatedPayout) &&
+                <>{translateGuildText('guild.saleEstimate', {value: estimatedPayout.toLocaleString(currentGuildLocale)})} · </>}
             {translateGuildText('guild.afterSale', {
               count: currentSelectedMaterial.quantity - currentSaleQuantity,
             })}
