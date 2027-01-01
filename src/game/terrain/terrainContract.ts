@@ -1,3 +1,4 @@
+import {courtyardTown} from '../../../packages/field-renderer/surface-policy.mjs';
 // 지형 종류는 원본 셀의 값이다. 지도가 선택한 텍스처 이름은 textures에서 결정한다.
 export const FIELD_TERRAIN_KIND = {
   furrows: 'tilled-furrows', stone: 'stone', grass: 'grass', paving: 'paving', reedBed: 'reed-bed', flowers: 'flowers',
@@ -11,7 +12,7 @@ export const DIRT_ROAD_TEXTURE = TERRAIN_SOURCE_PREFIX + FIELD_TERRAIN_KIND.dirt
 
 export const TERRAIN_MAP_ID = {
   meadow: 'meadow', brineBank: 'brine-bank', iseulon: 'iseulon', saltford: 'saltford',
-  waterknot: 'waterknot', potpass: 'potpass',
+  waterknot: 'waterknot', potpass: courtyardTown,
   stonewarm: 'stonewarm', reedhaven: 'reedhaven', grainstead: 'grainstead',
 } as const;
 

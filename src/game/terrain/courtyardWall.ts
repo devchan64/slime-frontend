@@ -1,8 +1,14 @@
+import {bendStartColumn} from '../../../packages/field-renderer/surface-policy.mjs';
+import {buildBillboardShadowLayers, type BillboardGradient} from '@slime/engine/field';
 import type Phaser from 'phaser';
 import {rotateSurfacePosition} from '@slime/engine/surface';
 
 const WALL_BEND='potpass-courtyard-bend';
-const SIZE=448;
+const SIZE=480;
+const radius=1.4;
+const halfWidth=.46;
+const bottomCount=5;
+const courseHeight=15;
 const SCALE=2;
 // 원본을 384 정사각 기준으로 환산한 돌 윗면과 측면의 내부 표본.
 const sampleSize=384;
@@ -14,10 +20,32 @@ type Point={x:number;y:number};
 export function wallPoint(direction:number,rotation:number,t:number,radius:number){
   const angle=t*Math.PI/2;
   const v=rotateSurfacePosition({
-    column:-.82+radius*Math.sin(angle),
-    row:-.2+direction*(.4-radius*Math.cos(angle)),
+    column:bendStartColumn+radius*Math.sin(angle),
+    row:direction*(.4-radius*Math.cos(angle)),
   },rotation);
   return {x:(v.column-v.row)*40,y:(v.column+v.row)*20};
+}
+
+// 하단 돌마다 같은 각도로 나눠 안쪽 빈 공간과 통로에는 그림자가 번지지 않게 한다.
+export function wallShadowLayers(direction:number,rotation:number,center:Point,
+  size:{width:number;height:number},settings:Partial<BillboardGradient> & {shadowScaleY?:number}){
+  const extent=halfWidth+.14;
+  // 첫 단면만 직선 그림자 폭에 맞추고 첫 돌의 끝에서 곡선 폭으로 이어진다.
+  const entryExtent=Math.max(halfWidth+.01,(settings.shadowScaleY??1)/2);
+  const section=[{x:0,y:extent},{x:0,y:-extent}];
+  const gradient=buildBillboardShadowLayers(section,{x:0,y:0},settings);
+  const project=(t:number,r:number)=>{
+    const p=wallPoint(direction,rotation,t,r);
+    return {x:center.x+p.x*size.width/80,y:center.y+p.y*size.height/40};
+  };
+  return gradient.flatMap(({alpha,points})=>{
+    const inner=radius-points[0].y,outer=radius+points[0].y;
+    return Array.from({length:bottomCount},(_,i)=>{
+      const a=i/bottomCount,b=(i+1)/bottomCount;
+      const startWidth=points[0].y*(i===0 ? entryExtent/extent : 1);
+      return {alpha,points:[project(a,radius-startWidth),project(a,radius+startWidth),project(b,outer),project(b,inner)]};
+    });
+  });
 }
 
 function stoneFace(ctx:CanvasRenderingContext2D,points:Point[],source:HTMLImageElement,index:number,isTop:boolean,northEnd:boolean,shade=0){
@@ -84,17 +112,17 @@ export function paintWall(ctx:CanvasRenderingContext2D,direction:number,rotation
   ctx.scale(SCALE,SCALE);
   ctx.lineJoin='round';
   for(const course of [0,1]){
-    const count=5-course;
+    const count=bottomCount-course;
     const blocks=Array.from({length:count},(_,i)=>{
       const point=(t:number,r:number)=>wallPoint(direction,rotation,t,r);
       const a=i/count,b=(i+1)/count;
-      const corners=[point(a,.94),point(a,1.86),point(b,1.86),point(b,.94)];
-      return {corners,i,y:point((a+b)/2,1.4).y};
+      const corners=[point(a,radius-halfWidth),point(a,radius+halfWidth),point(b,radius+halfWidth),point(b,radius-halfWidth)];
+      return {corners,i,y:point((a+b)/2,radius).y};
     });
     for(const {corners,i} of blocks.sort((a,b)=>a.y-b.y)){
       const northEnd=direction===1 && i===count-1;
-      const base=corners.map(p=>({...p,y:p.y-course*13}));
-      const top=base.map(p=>({...p,y:p.y-14}));
+      const base=corners.map(p=>({...p,y:p.y-course*courseHeight}));
+      const top=base.map(p=>({...p,y:p.y-courseHeight-1}));
       for(let j=0;j<4;j++){
         const k=(j+1)%4;
         const dx=top[k].x-top[j].x;
@@ -123,4 +151,17 @@ export function drawWallBend(scene:Phaser.Scene,direction:number,rotation:number
     }
   }
   return scene.add.image(center.x,center.y,key).setDisplaySize(SIZE/SCALE*size.width/80,SIZE/SCALE*size.height/40);
+}
+
+// 검수점은 둥근 호가 아니라 실제 아래 돌의 직선 모서리를 따라 찍는다.
+export function wallContactLines(direction:number,rotation:number,size:{width:number;height:number}){
+  const subdivisions=4;
+  return [radius-halfWidth,radius,radius+halfWidth].map(r=>
+    Array.from({length:bottomCount*subdivisions+1},(_,index)=>{
+      const block=Math.min(bottomCount-1,Math.floor(index/subdivisions));
+      const t=index/subdivisions-block;
+      const a=wallPoint(direction,rotation,block/bottomCount,r);
+      const b=wallPoint(direction,rotation,(block+1)/bottomCount,r);
+      return {x:(a.x+(b.x-a.x)*t)*size.width/80,y:(a.y+(b.y-a.y)*t)*size.height/40};
+    }));
 }

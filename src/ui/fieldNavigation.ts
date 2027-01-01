@@ -99,7 +99,16 @@ export function battleRetryHereLabel(player: State['me'], mapId: string) {
 
 export function enteredGaramDestination(before: State['me']['storyPrologue'], after: State['me']['storyPrologue'],
   originMapId: string, origin: Position, destinationMapId: string, destination: Position) {
-  return garamStep(before)?.requestId === garamStep(after)?.requestId
+  const previous = garamStep(before);
+  const current = garamStep(after);
+  // 맵만 지정한 이동에서는 도착 응답에서 안내 영역이 사라진다. 경유지와 좌표 이동은 제외한다.
+  if (previous?.traceTravel) {
+    return originMapId !== destinationMapId && previous.region?.position.mapId === destinationMapId
+      && current?.traceTravel === false && !current.region && !!current.requestId
+      && current.sceneId === previous.sceneId && current.characterStory === previous.characterStory
+      && current.traceReview === previous.traceReview;
+  }
+  return previous?.requestId === current?.requestId
     && !reachedGaramDestination(before, originMapId, origin)
     && reachedGaramDestination(after, destinationMapId, destination);
 }

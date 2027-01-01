@@ -220,3 +220,17 @@ test('긴 우회만 실제 도착 칸까지의 격자 거리와 비교한다',()
  overlook[51]={column:18,row:18};
  assert.equal(storyDetourDistance(start,overlook),6);
 });
+
+test('이야기 맵 도착으로 이동 안내가 해제될 때만 대화를 다시 연다', () => {
+  const before = {characterStory:'trace', status:'WAIT_INPUT', sceneId:'04.12', requestId:'travel',
+    traceTravel:true, region:{position:{mapId:'goal',column:15,row:15}}};
+  const after = {...before, requestId:'read', traceTravel:false, region:undefined};
+  const gate = {column:0,row:16};
+  const arrived = (step, map='goal') => enteredGaramDestination(before,step,'start',gate,map,gate);
+  assert.equal(arrived(after),true);
+  assert.equal(arrived(after,'via'),false);
+  for (const change of [{traceTravel:true},{sceneId:'05.01'},{characterStory:'other'},
+    {traceReview:true},{region:before.region},{requestId:undefined},{traceTravel:undefined}]) {
+    assert.equal(arrived({...after,...change}),false);
+  }
+});

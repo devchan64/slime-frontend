@@ -80,11 +80,11 @@ const {wallPoint}=wall;
 test('곡선 담은 직선 담에서 안으로 돌아 출입구를 비우고 회전 시 캔버스 안에 남는다',()=>{
   for(const d of [1,-1]){
     const row=p=>p.y/40-p.x/80;
-    assert.ok(Math.abs(row(wallPoint(d,0,0,1.4))+.2+d)<1e-6);
-    assert.ok(Math.abs(row(wallPoint(d,0,1,1.4))+.2-.4*d)<1e-6);
+    assert.ok(Math.abs(row(wallPoint(d,0,0,1.4))+d)<1e-6);
+    assert.ok(Math.abs(row(wallPoint(d,0,1,1.4))-.4*d)<1e-6);
     for(let r=0;r<4;r++)for(const radius of [.94,1.86])for(let i=0;i<=12;i++){
       const {x,y}=wallPoint(d,r,i/12,radius);
-      assert.ok(Math.abs(x)<111 && y-27> -111 && y<111);
+      assert.ok(Math.abs(x)<119 && y-31> -119 && y<119);
     }
   }
 });
@@ -305,5 +305,23 @@ test('앞돌에 맞춘 곡선형 포말은 수면 쪽에서만 보이고 다른 
     assert.ok(mid.length && sides.length);
     assert.ok(Math.max(...mid.map(p=>p.y))>Math.max(...sides.map(p=>p.y))+10);
     assert.ok(points.every(p=>p.x>150 && p.x<334 && p.y>360 && p.y<430));
+  }
+});
+
+test('양쪽 모서리의 접지 윤곽은 네 시점에서 아래 다섯 돌을 감싸고 직선 담과 겹친다',()=>{
+  const center={x:120,y:70},size={width:80,height:40};
+  for(const d of [1,-1]) for(let rotation=0;rotation<4;rotation++){
+    const layers=wall.wallShadowLayers(d,rotation,center,size,{shadowOpacity:.4,shadowScaleY:.88});
+    assert.deepEqual(wall.wallShadowLayers(d,rotation,center,size,{shadowOpacity:0}),[]);
+    for(let i=0;i<5;i++){
+      const {points,alpha}=layers[i];
+      assert.ok(alpha>0);
+      for(const [j,t,r] of [[0,i/5,i===0 ? .93 : .8],[1,i/5,i===0 ? 1.87 : 2],[2,(i+1)/5,2],[3,(i+1)/5,.8]]){
+        const p=wallPoint(d,rotation,t,r);
+        assert.ok(Math.hypot(points[j].x-center.x-p.x,points[j].y-center.y-p.y)<1e-6);
+      }
+    }
+    const start=wallPoint(d,0,0,1.4);
+    assert.ok(start.y/40+start.x/80 < -.5);
   }
 });

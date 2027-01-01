@@ -2595,7 +2595,7 @@ export class MainScene extends Phaser.Scene {
       const depth=resolveFieldSceneryDepth(currentObjectRecord,currentSceneryDepthSurface,options);
       const bend=!currentSceneState.battle && currentObjectRecord.kind!==WARD_TOWER_KIND
         ? drawCourtyardBend(this,currentSceneState.map,currentObjectRecord,currentSceneryRecords,
-            this.project(currentObjectRecord.position),this.currentTileDimensions,this.rotation,depth)
+            this.project(currentObjectRecord.position),this.currentTileDimensions,this.rotation,depth,options)
         : undefined;
       const {visual,anchor}=!currentSceneState.battle && currentObjectRecord.kind!==WARD_TOWER_KIND
         ? gardenDecorationDisplay(currentSceneState.map,currentObjectRecord,this.rotation,

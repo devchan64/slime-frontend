@@ -2,6 +2,7 @@ import type {CityBuilding} from '../../client/types';
 import type Phaser from 'phaser';
 import {rotateSurfacePosition, type SurfaceRecord, type SurfacePosition} from '@slime/engine/surface';
 import {FIELD_TERRAIN_KIND as terrain, TERRAIN_MAP_ID as town, isWaterTerrainKind} from './terrainContract';
+import { courtyardWall } from '../../../packages/field-renderer/surface-policy.mjs';
 
 type Point = {x:number; y:number};
 type Size = {width:number; height:number};
@@ -17,7 +18,7 @@ const reefDrawOffset={column:.15,row:.55};
 const reefTexture='town-saltford-reef-main';
 const shoreNormals = [[1,0],[0,1],[-1,0],[0,-1]] as const;
 const stoneSteps = [0x584b41,0xafa08c,0xd8c7ab,0x897c70];
-export const courtyardWall = 'field-dry-wall-v1';
+export { courtyardWall };
 
 /** 물속 재질끼리만 혼합한다. 육지와의 경계는 통행 판정을 따라 선명하게 남긴다. */
 export function waterSurface(map:SurfaceRecord) {
@@ -97,13 +98,7 @@ export function stairDirection(map:SurfaceRecord,{column,row}:SurfacePosition,ki
 }
 
 type Decoration = {id?:string; position:SurfacePosition; textureKey?:string};
-/** 마당 앞뒤 담의 꺾이는 곳에만 안쪽을 향하는 곡선 담을 놓는다. */
-export function wallReturn(map:SurfaceRecord,cell:SurfacePosition,objects:readonly Decoration[]) {
-  if(map.id!==town.potpass || cell.column!==23 || (cell.row!==11 && cell.row!==14))return 0;
-  const direction=cell.row===11 ? 1 : -1;
-  const wallAt=(x:number,y:number)=>objects.some(o=>o.textureKey===courtyardWall && o.position.column===x && o.position.row===y);
-  return wallAt(23,cell.row) && wallAt(20,cell.row-direction) ? direction : 0;
-}
+export {wallReturn} from '../../../packages/field-renderer/surface-policy.mjs';
 
 const forgePlaza={column:15,row:16,radius:2.04};
 

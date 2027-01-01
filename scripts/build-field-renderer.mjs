@@ -45,7 +45,7 @@ function createSharedRuntimePlugin(){
 await buildRenderer({
   build, kind:'field', version:currentPackageRecord.version, output:currentOutputDirectory,
   entries:{
-    'field-renderer.mjs':{entry:path.join(currentProjectRoot,'packages/field-renderer/field-renderer.mjs')},
+    'field-renderer.mjs':{entry:path.join(currentProjectRoot,'packages/field-renderer/field-bundle.ts')},
     'town-renderer.mjs':{entry:path.join(currentProjectRoot,'packages/field-renderer/town-renderer.ts'), plugins:[rendererSheetsPlugin(), createSharedRuntimePlugin()]},
     'game-render-profile.mjs':{entry:path.join(currentProjectRoot,'packages/field-renderer/game-render-profile.ts')},
   },
