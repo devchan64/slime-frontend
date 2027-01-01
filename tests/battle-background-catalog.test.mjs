@@ -32,13 +32,13 @@ test('편집기 배경 목록은 등록 필드 전체와 게임의 배경 선택
  const root='../slime-assets/assets';
  const index=parse(await readFile(`${root}/maps/field_tiles/index.yaml`,'utf8'));
  const files=await readdir(`${root}/backgrounds/battle`);
- const ids=new Set(files.filter(name=>name.endsWith('-v1.png')).map(name=>name.slice(0,-7)));
+ const ids=new Set(files.filter(name=>name.endsWith('-main.png')).map(name=>name.slice(0,-9)));
  assert.deepEqual(BATTLE_BACKGROUND_OPTIONS.map(option=>option.id),Object.keys(index.data.includes.maps));
  for(const option of BATTLE_BACKGROUND_OPTIONS){
   const name=parse(await readFile(`${root}/maps/map_names/${option.id}.yaml`,'utf8'));
   assert.equal(option.label,name.data.ko);
   assert.equal(option.imageId,resolveBattleBackgroundId(option.id,ids));
-  assert.ok(files.includes(`${option.imageId}-v1.png`));
+  assert.ok(files.includes(`${option.imageId}-main.png`));
  }
  assert.equal(resolveBattleBackgroundId('grove',ids),'forest-clearing');
  assert.equal(resolveBattleBackgroundId('unregistered',ids),'forest-clearing');
@@ -61,15 +61,23 @@ test('채택한 전투필드 배경은 액션 원본과 분리하고 나머지 �
   const hashes = new Set();
   for (const id of ids) {
     const {action, terrain} = queueBattleBackgrounds(scene, id);
+    const field = shared.get(id) ?? id;
+    const image = field === 'grove' ? 'forest-clearing' : field;
+    const actionPath = `assets/backgrounds/battle/${image}-main.png`;
+    assert.ok(images.get(action)?.endsWith('/' + actionPath), id);
+    const registration = registry.assets.find(asset => asset.path === actionPath);
+    assert.equal(registration?.version, 'main', id);
+    const bytes = await readFile('../slime-assets/' + actionPath);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), registration.sha256, id);
     if (shared.has(id)) {
       const source = shared.get(id);
-      assert.equal(action, source === 'grove' ? 'battle-forest-clearing-v1' : `battle-${source}-v1`, id);
+      assert.equal(action, source === 'grove' ? 'battle-forest-clearing-main' : `battle-${source}-main`, id);
       assert.equal(terrain, `battlefield-${source}-v1`, id);
       assert.ok(images.get(terrain).endsWith('/battlefield/' + source + '-v1.png'), id);
       continue;
     }
-    if (id === 'grove') assert.equal(action, 'battle-forest-clearing-v1');
-    else assert.ok(images.get(action).endsWith('/battle/' + id + '-v1.png'), id);
+    if (id === 'grove') assert.equal(action, 'battle-forest-clearing-main');
+    else assert.ok(images.get(action).endsWith('/battle/' + id + '-main.png'), id);
     const version = 'v1';
     assert.equal(terrain, `battlefield-${id}-${version}`);
     const path = `assets/backgrounds/battlefield/${id}-${version}.png`;
@@ -88,6 +96,6 @@ test('채택한 전투필드 배경은 액션 원본과 분리하고 나머지 �
   }
   assert.equal(hashes.size, ids.length - shared.size);
   const fallback = queueBattleBackgrounds(scene, 'unregistered');
-  assert.equal(fallback.action, 'battle-forest-clearing-v1');
+  assert.equal(fallback.action, 'battle-forest-clearing-main');
   assert.equal(fallback.terrain, fallback.action);
 });

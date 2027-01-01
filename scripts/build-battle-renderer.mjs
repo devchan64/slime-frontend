@@ -17,7 +17,8 @@ const currentOutputDirectory=rendererOutput(currentProjectRoot,'battle-renderer'
 const assetsRoot=path.resolve(currentProjectRoot,'../slime-assets/assets');
 const mapIndex=parse(await readFile(path.join(assetsRoot,'maps/field_tiles/index.yaml'),'utf8'));
 const backgroundFiles=await readdir(path.join(assetsRoot,'backgrounds/battle'));
-const availableIds=new Set(backgroundFiles.filter(name=>name.endsWith('-v1.png')).map(name=>name.slice(0,-'-v1.png'.length)));
+const actionSuffix = '-main.png';
+const availableIds=new Set(backgroundFiles.filter(name=>name.endsWith(actionSuffix)).map(name=>name.slice(0,-actionSuffix.length)));
 if(!availableIds.has('forest-clearing'))throw Error('기본 전투 배경이 없습니다.');
 const options=await Promise.all(Object.keys(mapIndex.data.includes.maps).map(async id=>{
  const record=parse(await readFile(path.join(assetsRoot,'maps/map_names',id+'.yaml'),'utf8'));
