@@ -983,6 +983,7 @@ export function App() {
   // 준비·취소만 예약 중에도 가능하며 일반 행동은 필드 복귀까지 잠근다.
   const reservationControlsDisabled = !!battleReport || busy || !connected || renderFailed || loading;
   const disabled = reservationControlsDisabled || state?.me.mode === PLAYER_GAME_MODE.reserved;
+  const nearbyButton = useRef<HTMLButtonElement>(null);
   const pendingGuildFocus = useRef<Position | null>(null);
   const encounterButton = useRef<HTMLButtonElement>(null);
   const pendingApproach = useRef<{id:string; stopped:boolean} | null>(null);
@@ -1717,14 +1718,14 @@ export function App() {
               {(!resumeStoryHere || !activeStoryDestination || (activeFieldPosition && !fieldSelectionExpired)) && (
                 <FieldSelectionHelp onOpenEntrance={!disabled && !fieldSelectionExpired ? selectField : undefined} walking={walking} guidedRoute={guidedRoute} currentFieldState={state} selectedFieldPosition={fieldSelectionExpired ? null : activeFieldPosition} />
               )}
-              <FieldSelection onOpenCardStorage={() => openAccountStorageCategory()} guidedRoute={guidedRoute} stopButton={stopButton} encounterButton={encounterButton} exitButton={exitButton} pendingGuildFocus={loading || loadingRequested ? undefined : pendingGuildFocus} exitDetails={exitDetails} chosenFieldTarget={trackedMonsterId ? FIELD_TARGET_PREFIX.monster + trackedMonsterId : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
+              <FieldSelection nearbyButton={nearbyButton} onOpenCardStorage={() => openAccountStorageCategory()} guidedRoute={guidedRoute} stopButton={stopButton} encounterButton={encounterButton} exitButton={exitButton} pendingGuildFocus={loading || loadingRequested ? undefined : pendingGuildFocus} exitDetails={exitDetails} chosenFieldTarget={trackedMonsterId ? FIELD_TARGET_PREFIX.monster + trackedMonsterId : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
                 disabledReason={renderFailed ? t('app.reconnectHelp') : !connected ? t('app.connectingHelp') : loading ? t('app.preparingMap') : t('app.processing')}
                 select={selectField} command={command} walking={walking} walk={requestedWalkingDestination => {if (guided===guidedWalk.current) void run(()=>walk(requestedWalkingDestination));}} encounter={id => void run(() => approachEncounter(id))}
                 stop={cancelWalking} />
               </>}
               </div>
               <div class="field-travel-actions">
-                <button class="secondary" aria-haspopup="dialog" disabled={loading} onClick={() => setDrawer(WORLD_DRAWER_ID.nearby)}><FieldDockIcon name="nearby"/>{state.reservation ? t('common.encounter') : t('common.nearby')}</button>
+                <button ref={nearbyButton} class="secondary" aria-haspopup="dialog" disabled={loading} onClick={() => setDrawer(WORLD_DRAWER_ID.nearby)}><FieldDockIcon name="nearby"/>{state.reservation ? t('common.encounter') : t('common.nearby')}</button>
                 <button class="secondary" aria-haspopup="dialog" disabled={loading} onClick={() => {setFocusStoryExit(false); setSelectedWorldDestination(state.me.worldDestination?.mapId ?? activeStoryDestination?.mapId ?? previewDestination);setJournalDestinationOpen(false);setDrawer(WORLD_DRAWER_ID.worldMap);}}><FieldDockIcon name="map"/>{t('app.worldMap')}</button>
                 {!showDefeatGuide && <FieldRestControls currentPlayerState={state.me}
                   actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />}

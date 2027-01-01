@@ -347,9 +347,10 @@ function entryGuard(state:State, connectionId:string) {
   return findFieldGuardCenter(state.map,connectionId);
 }
 
-export function FieldSelection({ onOpenCardStorage, guidedRoute, stopButton, encounterButton, exitButton, pendingGuildFocus, exitDetails, chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
+export function FieldSelection({ nearbyButton, onOpenCardStorage, guidedRoute, stopButton, encounterButton, exitButton, pendingGuildFocus, exitDetails, chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
   encounterButton?: import('preact').RefObject<HTMLButtonElement>;
   stopButton?: import('preact').RefObject<HTMLButtonElement>;
+  nearbyButton?: {current: HTMLButtonElement | null};
   pendingGuildFocus?: {current: Position | null};
   exitButton?: import('preact').RefObject<HTMLButtonElement>;
   exitDetails?: import('preact').Ref<HTMLDivElement>;
@@ -527,7 +528,10 @@ export function FieldSelection({ onOpenCardStorage, guidedRoute, stopButton, enc
         <FacilitySummary building={selectedCityBuilding}/>
         {!atBuildingEntrance && !!currentEntranceRoute?.length && <small>{approachEstimateLabel(state.map, currentEntranceRoute)}</small>}
         <small>{atBuildingEntrance ? t('city.arrived') : !currentEntranceRoute?.length ? t('field.noRoute') : t(hasFacilityServices(selectedCityBuilding) ? 'city.entranceHelp' : 'city.noServices')}</small></div>
-        <button class="secondary compact" onClick={()=>select(null)}>{t('field.clear')}</button>
+        <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => {
+          select(null);
+          nearbyButton?.current?.focus();
+        }}>{t('field.clear')}</button>
         {!atBuildingEntrance && <button ref={button => {
           if (!button || !pendingGuildFocus?.current) return;
           const target = pendingGuildFocus.current;

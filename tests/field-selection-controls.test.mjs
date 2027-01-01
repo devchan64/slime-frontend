@@ -1439,3 +1439,18 @@ test('메뉴에서 선택한 시설 입구와 일치할 때만 이동 버튼에 
     assert.equal(pendingGuildFocus.current,null);
   }
 });
+
+test('시설 선택 해제 후 이동 없이 주변 버튼에 초점을 돌려준다',()=>{
+  const state = createSelectionFixture();
+  const entrance = {column:1,row:0};
+  Object.assign(state.map,{safeTown:true, buildings:[{
+    id:'smith',name:'공방',facilityId:'smith',facilityKind:'workshop',entrance,
+    origin:{column:1,row:1},width:1,height:1,
+  }]});
+  const actions = [];
+  const view = FieldSelection({state,selected:entrance,disabled:false,walking:null,
+    select:point=>actions.push(point),walk:()=>assert.fail('해제 시 이동 금지'),
+    nearbyButton:{current:{focus:()=>actions.push('focus')}}});
+  collectActionButtons(view).find(node=>node.props.children==='해제').props.onClick();
+  assert.deepEqual(actions,[null,'focus']);
+});
