@@ -2742,10 +2742,10 @@ files:
   sha256: 042712e9134e4c488302332edb13a39fa8048b717771d65e8e7f1680e62cce0e
 - path: assets/characters/tesa/animations/hurt/hurt-main.png
   source_path: assets/characters/tesa/animations/hurt/hurt-main.png
-  sha256: 07d96a3cbdffd9cf57380caf4cca4e227a6819aa0c6349633a4bbf9e90043935
+  sha256: f585c802d9403c6615937a60149f745e398d3f7d88b70d2f60ba8b9b0f64d2d0
 - path: assets/characters/tesa/animations/hurt/hurt-main.animation.json
   source_path: assets/characters/tesa/animations/hurt/hurt-main.animation.json
-  sha256: 5e62cccb9576999aa49c1d3b0ee99e18585df4d66c51a31635580194e0f136bf
+  sha256: 564da3cec48f9348bdf17830a110147d250c3c13c2355026880d363bb7fc88be
 - path: assets/monsters/registered/musketeer/idle-main/sheet.png
   source_path: assets/sprites/monsters/registered/musketeer/idle-main/sheet.png
   sha256: cfc7d588225c15140899c71268f3e5c780a90dec98863771fb2c375637f2a2a0
