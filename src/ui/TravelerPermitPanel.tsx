@@ -1,3 +1,6 @@
+import {PLAYER_RECORD_PATHS} from '../client/player-record-paths.mjs';
+import {parseMainEventJournal, type MainJournalPage} from '../client/mainEventJournal';
+import {guildDeliveryNeed} from '../client/guildTrade';
 import {PermitSeal} from './PermitSeal';
 import {validateFacilityTradeResponse} from '../client/facility-trade-validation.mjs';
 import {travelerPermitPaths} from '../client/facility-trade-paths.mjs';
@@ -133,6 +136,21 @@ export function TravelerPermitPanel({cityName,onCancel,onIssued,gameSessionClien
   },[currentPriceQuote,gameSessionClient.state?.me.id]);
   // 로그아웃 시 필드가 닫히기 전에 세션이 먼저 비워질 수 있다.
   const player = gameSessionClient.state?.me;
+  const [deliveryCheck,setDeliveryCheck] = useState<{version:number;journal:MainJournalPage|null}|null>(null);
+  // 수량 입력마다 요청하지 않고, 같은 캐릭터 버전의 의뢰 기록만 납부 미리보기에 사용한다.
+  useEffect(()=>{
+    setDeliveryCheck(null);
+    if (!player || !currentBarterEnabled || currentPurchaseUncertain || !travelerSessionMatches()) return;
+    let active = true;
+    const version = player.version;
+    function record(journal:MainJournalPage|null) {
+      if (active && travelerSessionMatches() && gameSessionClient.state?.me.version === version) {
+        setDeliveryCheck({version,journal});
+      }
+    }
+    gameSessionClient.request(PLAYER_RECORD_PATHS.journal).then(parseMainEventJournal).then(record).catch(()=>record(null));
+    return ()=>{active=false;};
+  },[gameSessionClient,player?.id,player?.version,currentBarterEnabled,currentPurchaseUncertain]);
   if (!player) return null;
   const options = player.travelerPayment?.guardCenterId === currentGuardDefinition.id ? player.travelerPayment : undefined;
   const currentMaterialEntries:PermitMaterial[] = options?.materials ?? (player.bag?.items ?? [])
@@ -150,6 +168,26 @@ export function TravelerPermitPanel({cityName,onCancel,onIssued,gameSessionClien
   const payment = currentPriceQuote?.payment ?? budget.payment;
   const cashDue = payment?.cashP ?? Math.min(price,player.coins);
   const excess = budget.selected === null ? 0 : budget.selected-price;
+
+  const playerVersion = player.version;
+  function materialSummary(id:string, quantity:number) {
+    const item = currentMaterialEntries.find(entry=>entry.id===id);
+    const label = t('citizenship.barterMaterialQuantity',{name:item?.nameTranslations[currentTravelerLocale]??id,quantity});
+    if (!item || stale || currentPurchaseUncertain) return <p key={id}>{label}</p>;
+    const remaining = item.quantity - quantity;
+    const check = deliveryCheck?.version === playerVersion ? deliveryCheck : null;
+    const required = check?.journal
+      ? guildDeliveryNeed(check.journal,{expectedVersion:check.version,materialId:id},item.quantity) : null;
+    return <p key={id}>{label}
+      <small>{t('citizenship.materialAfter',{remaining})}</small>
+      {!check ? <small>{t('guild.checkingDelivery')}</small>
+        : required === null ? <small>{t('citizenship.deliveryUnknown')}</small>
+        : required > 0 && <strong class={remaining < required ? 'permit-warning' : undefined}>
+          {remaining < required ? t('citizenship.deliveryShort',{required,missing:required-remaining})
+            : t('citizenship.deliveryEnough',{required})}
+        </strong>}
+    </p>;
+  }
 
   function selectMethod(mixed:boolean) {
     setCurrentBarterEnabled(mixed);
@@ -204,8 +242,7 @@ export function TravelerPermitPanel({cityName,onCancel,onIssued,gameSessionClien
         : budget.missingMaterial ? <p>{t('citizenship.chooseMaterial')}</p>
         : <>
           <p>{t('citizenship.barterCashValue',{cash:cashDue})}</p>
-          {Object.entries(payment?.materials ?? {}).map(([id,quantity])=>
-            <p key={id}>{t('citizenship.barterMaterialQuantity',{name:currentMaterialEntries.find(item=>item.id===id)?.nameTranslations[currentTravelerLocale]??id,quantity})}</p>)}
+          {Object.entries(payment?.materials ?? {}).map(([id,quantity])=>materialSummary(id,quantity))}
           {budget.selected!==null && <strong>{t('citizenship.selectedValue',{amount:budget.selected,price})}</strong>}
           {budget.canPay && !stale && !currentPurchaseUncertain &&
             <small>{t('citizenship.permitCashAfter',{coins:player.coins-cashDue})}</small>}

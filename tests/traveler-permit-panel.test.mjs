@@ -53,3 +53,60 @@ test('발급 창구의 중복 클릭과 계정·플레이어·채널·위치·�
   ])assert.equal(await inspectPermitPanelSession(currentSessionMutation),0);
   assert.ok(await inspectPermitPanelSession(()=>{})>0);
 });
+
+test('증명서 재료 납부는 현재 의뢰와 수량이 일치할 때만 부족 여부를 안내한다',async context=>{
+  const previous=globalThis.permitPanelHarness;
+  context.after(()=>{globalThis.permitPanelHarness=previous;});
+  const slots=[];
+  let index=0,effects=[],reads=0;
+  globalThis.permitPanelHarness={
+    useState(initial){
+      const slot=index++;
+      if (!(slot in slots)) slots[slot]=initial;
+      return [slots[slot],value=>slots[slot]=value];
+    },
+    useRef(initial){return slots[index++]??={current:initial};},
+    useEffect(effect){effects.push(effect);},
+  };
+  const npc={id:'npc',name:'NPC',cityId:'other',facilityId:'other-bookshop'};
+  const item={itemId:'reed',required:2,owned:4,nameTranslations:{ko:'갈대',en:'Reed'}};
+  const entry={eventId:'test',title:'Delivery',acceptedAt:1,completedAt:null,moneyP:6,status:'ACCEPTED',
+    materialsSufficient:true,giver:{...npc,id:'giver',cityId:'iseulon'},receiver:npc,items:[item]};
+  const me={id:'owner',coins:5,version:1,mode:'FIELD',battleId:null,position:{column:31,row:16},
+    travelerPayment:{guardCenterId:'guard-one',priceP:5,materials:[{id:'reed',quantity:4,unitValueP:1,nameTranslations:item.nameTranslations}]}};
+  const client={tokens:{user_id:'account'},state:{generation:1,epoch:1,location:{id:'channel'},me,map:{id:'moss-clearing'}},
+    async request(path){
+      reads++;
+      assert.equal(path,'/v1/game/main-events');
+      if(me.version===3)throw new Error('offline');
+      return {serverTime:4,playerVersion:1,entries:[entry]};
+    }};
+  function nodes(node){
+    if(!node?.props)return [];
+    return [node,...[node.props.children].flat(Infinity).flatMap(nodes)];
+  }
+  function render(){
+    index=0;effects=[];
+    return nodes(TravelerPermitPanel({gameSessionClient:client,currentGuardDefinition,actionsAreDisabled:false}));
+  }
+  async function refresh(){
+    render();
+    for(const effect of effects)effect();
+    await new Promise(resolve=>setImmediate(resolve));
+  }
+  await refresh();
+  assert.equal(reads,0);
+  render().find(node=>node.props.value==='materials').props.onChange();
+  await refresh();
+  const select=count=>render().find(node=>node.key==='reed'&&node.props.onChange).props.onChange(count);
+  select('4');
+  assert.match(JSON.stringify(render()),/citizenship.deliveryShort/);
+  select('2');
+  assert.match(JSON.stringify(render()),/citizenship.deliveryEnough/);
+  assert.equal(reads,1);
+  for(me.version of [2,3]){
+    await refresh();
+    assert.match(JSON.stringify(render()),/citizenship.deliveryUnknown/);
+    assert.doesNotMatch(JSON.stringify(render()),/citizenship.deliveryEnough/);
+  }
+});

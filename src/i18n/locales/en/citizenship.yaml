@@ -67,3 +67,7 @@ cancelPermit: "Cancel"
 decrease: "Decrease {label}"
 increase: "Increase {label}"
 barterNoChange: "All selected coins and materials will be spent. No change is given."
+materialAfter: 'Remaining after payment: {remaining}'
+deliveryUnknown: 'Could not verify main quest needs. Check your journal before paying.'
+deliveryShort: 'Main quests need {required}. You will be {missing} short after payment.'
+deliveryEnough: 'You will still have the {required} needed for main quests.'

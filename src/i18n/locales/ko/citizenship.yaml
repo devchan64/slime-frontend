@@ -67,3 +67,7 @@ cancelPermit: "취소"
 decrease: "{label} 줄이기"
 increase: "{label} 늘리기"
 barterNoChange: "선택한 현금과 재료를 모두 납부합니다. 초과액은 반환되지 않습니다."
+materialAfter: '납부 후 남는 수량 {remaining}개'
+deliveryUnknown: '메인 의뢰 필요량을 확인하지 못했습니다. 납부 전 의뢰 기록을 확인하세요.'
+deliveryShort: '메인 의뢰에 {required}개 필요 · 납부하면 {missing}개 부족합니다.'
+deliveryEnough: '메인 의뢰에 필요한 {required}개를 남길 수 있습니다.'
