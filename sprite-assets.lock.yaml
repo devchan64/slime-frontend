@@ -2712,10 +2712,10 @@ files:
   sha256: 728eed48698742be8c1783308f4d3b49579a4f627169d6837d870335c1364a7c
 - path: assets/characters/trace/animations/idle/idle-main.png
   source_path: assets/characters/trace/animations/idle/idle-main.png
-  sha256: d748dd3a2c704069af370a14024d86e7a3d5288f1ce943b0b97f3acd500308fa
+  sha256: 323ee88b88c7c0b1c3d156a5ce12e7553eea7d481843f849832617c1097441ea
 - path: assets/characters/trace/animations/idle/idle-main.animation.json
   source_path: assets/characters/trace/animations/idle/idle-main.animation.json
-  sha256: 6c50f0c36959c0504c61f37a653c0dd7786490f659ef74a0a63af62bcbbba56f
+  sha256: a3247e911df0ddf8d2d7b8c1e6192e5277c3652698619fed8d3b5306dc43ff70
 - path: assets/characters/kiran/animations/idle/idle-main.png
   source_path: assets/characters/kiran/animations/idle/idle-main.png
   sha256: fbc5419070467d6372d938737b201d53adc16ea6d6a30fc6fd6a999f33755ef9
