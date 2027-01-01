@@ -65,38 +65,57 @@ export function PlayerSettings({ previewWorkshop, me, disabled, command, expande
   const currentGuildMembership = validateGuildMembership(me.guildMembership,me.id);
   const content = <div class="player-sheet">
     <section class="player-identity" aria-label={t("player.identity")}>
-      <span class="player-kicker">{t("player.adventurer")}</span>
-      {me.worldGuild?.benefits?.showTitle && <strong>{t("guild.veteranTitle")}</strong>}
-      <h2>{protagonistName(me, locale, t('common.heroName'))}</h2>
-        <p>{t('common.accountNickname')} · {me.name}</p>
-      {currentGuildMembership && <p>{t("player.guildMembership")} · {t("player.guildCertificateIssued")}</p>}
-      <div class="portrait-stage"><PlayerIdlePortrait currentPlayerState={me} playIdleAnimation /></div>
+      <div class="player-profile">
+        <div class="portrait-stage"><PlayerIdlePortrait currentPlayerState={me} playIdleAnimation /></div>
+        <div class="player-profile-name">
+          <span class="player-kicker">{t("player.adventurer")}</span>
+          {me.worldGuild?.benefits?.showTitle && <strong>{t("guild.veteranTitle")}</strong>}
+          <h2>{protagonistName(me, locale, t('common.heroName'))}</h2>
+          <p>{t('common.accountNickname')} · {me.name}</p>
+          {currentGuildMembership && <p>{t("player.guildMembership")} · {t("player.guildCertificateIssued")}</p>}
+        </div>
+        <dl class="player-vitals">
+          {([['HP', me.hp, me.maxHp], ['FP', me.fp, me.fpMax]] as const).map(([label, value, maximum]) =>
+            value != null && <div key={label}>
+              <dt>{label}</dt><dd>{value}{maximum != null && <span> / {maximum}</span>}</dd>
+              {maximum != null && maximum > 0 && <dd class="player-gauge" aria-hidden="true">
+                <i style={{width: Math.min(100, Math.max(0, value / maximum * 100)) + '%'}}/>
+              </dd>}
+            </div>)}
+          <div class="player-wallet"><dt>{t("player.coins")}</dt><dd>{me.coins}P</dd></div>
+        </dl>
+      </div>
       {canUseCostumes(me) && (gameSessionClient?<CostumeDescription key={`${gameSessionClient.tokens?.user_id}:${gameSessionClient.state?.generation}:${me.id}`} gameSessionClient={gameSessionClient}/>:<details class="costume-description">
         <summary><span class="costume-label">{t("player.costume")}</span><span>{t("player.costumeDetails")}</span></summary>
         <p>{t("player.costumeDescription")}</p>
         <p class="costume-effect-note">{t("player.costumeAppearanceOnly")}</p>
       </details>)}
-      <dl class="player-resources">
-        <div><dt>{t("player.coins")}</dt><dd>{me.coins}P</dd></div>
-      </dl>
-      <PlayerCitizenships currentCitizenshipSummary={me.citizenshipSummary} />
-      <WorldSeriesStatus me={me} locale={locale} t={t}>
-        {gameSessionClient && <StoryCharacterSelection key={me.id} client={gameSessionClient}
-          disabled={disabled || (locked && me.mode!==PLAYER_GAME_MODE.away)} />}
-      </WorldSeriesStatus>
+      <div class="player-credentials">
+        <PlayerCitizenships currentCitizenshipSummary={me.citizenshipSummary} />
+        <WorldSeriesStatus me={me} locale={locale} t={t}>
+          {gameSessionClient && <StoryCharacterSelection key={me.id} client={gameSessionClient}
+            disabled={disabled || (locked && me.mode!==PLAYER_GAME_MODE.away)} />}
+        </WorldSeriesStatus>
+      </div>
     </section>
     <section class="player-growth" aria-label={t("player.growth")}>
-      {category !== PLAYER_EQUIPMENT_TAB && category !== PLAYER_HUNTS_TAB && <><div class="growth-heading"><div><span class="player-kicker">{t("player.direction")}</span><h3>{t("player.growth")}</h3></div>
-        <div class="cp-balance" role="status" aria-live="polite"><span>{t("player.available", { currency })}</span><strong>{balance ?? t("player.connectionRequired")}<small> {currency}</small></strong></div>
-      </div>
-      {category === ATTRIBUTE_GROWTH_CATEGORY && <dl class="player-resources cp-breakdown" aria-label={t("player.breakdown")}><div><dt>{t("player.generalPoints")}</dt><dd>{me.cpGeneral} <small>CP</small></dd></div><div><dt>{t("player.seasonPoints")}</dt><dd>{me.cpSeasonal} <small>CP</small></dd></div></dl>}
-      <p class="growth-intro">{t("player.intro")}<br />{t("player.currencies")}</p></>}
       <div class="growth-categories" role="group" aria-label={t("player.category")}>
         <button class="secondary" aria-pressed={category === ATTRIBUTE_GROWTH_CATEGORY} onClick={() => setCategory(ATTRIBUTE_GROWTH_CATEGORY)}>{t("player.attributes")}</button>
         <button class="secondary" aria-pressed={category === SKILL_GROWTH_CATEGORY} onClick={() => setCategory(SKILL_GROWTH_CATEGORY)}>{t("player.skills")}</button>
         {gameSessionClient && <button class="secondary" aria-pressed={category === PLAYER_EQUIPMENT_TAB} onClick={() => setCategory(PLAYER_EQUIPMENT_TAB)}>{t('equipment.title')}</button>}
         {gameSessionClient && <button class="secondary" aria-pressed={category === PLAYER_HUNTS_TAB} onClick={() => setCategory(PLAYER_HUNTS_TAB)}>{t('hunts.title')}</button>}
       </div>
+      {category !== PLAYER_EQUIPMENT_TAB && category !== PLAYER_HUNTS_TAB &&
+        <div class="growth-budget">
+          <div class="cp-balance" role="status" aria-live="polite">
+            <span>{t("player.available", {currency})}</span>
+            <strong>{balance ?? t("player.connectionRequired")}<small> {currency}</small></strong>
+          </div>
+          {category === ATTRIBUTE_GROWTH_CATEGORY && <dl class="cp-breakdown" aria-label={t("player.breakdown")}>
+            <div><dt>{t("player.generalPoints")}</dt><dd>{me.cpGeneral} CP</dd></div>
+            <div><dt>{t("player.seasonPoints")}</dt><dd>{me.cpSeasonal} CP</dd></div>
+          </dl>}
+        </div>}
       {category === PLAYER_HUNTS_TAB && gameSessionClient ? <div key={`${me.id}:${gameSessionClient.tokens?.user_id}:${gameSessionClient.state?.generation}`}><div class="growth-categories" role="group" aria-label={t('hunts.title')}>
         <button class="secondary" aria-pressed={showHuntHistory} onClick={()=>setSelectedHuntCategory(PLAYER_HUNT_TAB.history)}>{t('hunts.title')}</button>
         <button class="secondary" aria-pressed={showSubstituteHunts} onClick={()=>setSelectedHuntCategory(PLAYER_HUNT_TAB.substitute)}>{t('hunts.substituteTitle')}</button>
@@ -105,13 +124,13 @@ export function PlayerSettings({ previewWorkshop, me, disabled, command, expande
       <div hidden={!showHuntHistory}><HuntLedgerPanel bookmark={huntBookmark} gameSessionClient={gameSessionClient} isLedgerPanelActive={showHuntHistory} /></div>
       </div> : category === PLAYER_EQUIPMENT_TAB && gameSessionClient ? <EquipmentPanel previewWorkshop={previewWorkshop} key={`${me.id}:${gameSessionClient.tokens?.user_id}:${gameSessionClient.state?.generation}:${gameSessionClient.state?.epoch}`} gameSessionClient={gameSessionClient}
         actionsAreDisabled={disabled || !!me.battleId || !['LOBBY','FIELD','AWAY'].includes(me.mode)} playerStateVersion={me.version} /> : <>
-      <p class="growth-help">{category === SKILL_GROWTH_CATEGORY && t("player.skillList")}</p>
+      {category === SKILL_GROWTH_CATEGORY && <p class="growth-help">{t("player.skillList")}</p>}
       {category === SKILL_GROWTH_CATEGORY && me.battleSkillSlotLimit !== undefined &&
         <BattleActionLoadout key={JSON.stringify([me.id, me.battleActionLoadout, me.battleSkillLoadout])}
           openEquipment={gameSessionClient ? () => setCategory(PLAYER_EQUIPMENT_TAB) : undefined}
           me={me} disabled={disabled || locked} command={command} limit={me.battleSkillSlotLimit} />}
       {category === ATTRIBUTE_GROWTH_CATEGORY && <p class="growth-help">{t("player.nextCost", { category: t("player.attributes"), count: attributeGrowth.count, cost: attributeGrowth.label, currency })}</p>}
-      <p class="growth-help">{locked ? t("player.locked") : t("player.saved")}</p>
+      <p class="growth-help growth-warning">{locked ? t("player.locked") : t("player.saved")}</p>
       <div class="attribute-list">{entries.map(({ id, name, icon, description }) => {
         const level = levels[id];
         const growth = category === SKILL_GROWTH_CATEGORY ? readPlayerGrowthCost(me, id) : attributeGrowth;
@@ -135,7 +154,7 @@ export function PlayerSettings({ previewWorkshop, me, disabled, command, expande
           {category === SKILL_GROWTH_CATEGORY && <SkillActionProgression currentSkillActions={me.skillDefinitions?.[id]?.actions} currentSkillLevel={level} />}
         </div>;
       })}</div>
-      <details class="growth-rules"><summary>{t("player.rulesTitle")}</summary><p>{!me.openWorldOnly && t("player.storyStart")} {t("player.rules")}</p></details>
+      <details class="growth-rules"><summary>{t("player.rulesTitle")}</summary><p>{t("player.currencies")}</p><p>{!me.openWorldOnly && t("player.storyStart")} {t("player.rules")}</p></details>
       </>}
     </section>
   </div>;
