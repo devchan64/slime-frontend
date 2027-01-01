@@ -525,6 +525,11 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
       {t(suggestBasicAttack ? 'battle.swordBasicAlternative' :
         showSwordRequirements ? 'battle.swordRequirements' : 'battle.swordAttackMenu')}
     </p>}
+    {showSwordRequirements && <details class="battle-action-hint">
+      <summary>{t('battle.swordHelp')}</summary>
+      <p>{t('battle.swordCheck')}</p>
+      <p>{t('equipment.repairWorkshop')}</p>
+    </details>}
     {own && !!battle.tactics.pointCells?.length && <div class="skill-loadout-options">
       <span>{t('battle.pointHint')} · {battle.tactics.pointApCost} AP</span>
       {battle.tactics.pointCells.map(currentPointCell => <button class="secondary compact" disabled={disabled}
