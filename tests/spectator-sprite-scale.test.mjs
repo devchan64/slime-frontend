@@ -46,8 +46,8 @@ for(const kind of ['guard','pursuer','captain','dren-enemy','barden-enemy','orse
         assert.ok(guideHeight>0);
         assert.equal(expected,bodyHeight/guideHeight);
         if(kind==='dren-enemy'){
-          // 전투 대기는 새 준비 시트의 발(254)과 정수리(14)를 기준으로 한다.
-          assert.equal(guideHeight,{idle:240,attack:243,hurt:243}[action]);
+          // 준비는 발 254와 정수리 14, 찌르기는 발 326과 정수리 66을 기준으로 한다.
+          assert.equal(guideHeight,{idle:240,attack:260,hurt:243}[action]);
         }
         for(const revision of [version,version+'.edit-test']){
           assert.equal(spectatorSpriteScale({...options,sheetId:kind,readyVersion:ready.version,
