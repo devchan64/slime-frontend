@@ -13,13 +13,24 @@ export function localGuildEntrance(buildings: CityBuilding[] | undefined) {
   return guilds?.length === 1 ? guilds[0].entrance : undefined;
 }
 
+const WORKSHOP_KIND = 'workshop';
+
+export function localWorkshopEntrance(map?: State['map']) {
+  if (!map?.safeTown) return;
+  const workshops = map.buildings?.filter(building => building.facilityKind === WORKSHOP_KIND && building.facilityId);
+  if (workshops?.length !== 1) return;
+  const point = workshops[0].entrance;
+  if (point && Number.isSafeInteger(point.column) && Number.isSafeInteger(point.row) &&
+      point.column >= 0 && point.column < map.columns && point.row >= 0 && point.row < map.rows) return point;
+}
+
 export const CITY_FACILITY_SERVICES = {
   [GUILD_FACILITY_KIND]: [
     [PARTY_FACILITY_SERVICE.formation, 'city.formation'], [PARTY_FACILITY_SERVICE.recruitment, 'city.recruitment'],
     ['citizenship', 'city.citizenship'], ['trade', 'city.materialSale'],
   ],
   bookshop: [['cards', 'cards.shop']],
-  workshop: [['workshop', 'city.workshopServices']],
+  [WORKSHOP_KIND]: [['workshop', 'city.workshopServices']],
   market: [],
   inn: [],
 } as const satisfies Record<Exclude<CityBuilding['facilityKind'], 'residence'>, readonly (readonly [string, string])[]>;

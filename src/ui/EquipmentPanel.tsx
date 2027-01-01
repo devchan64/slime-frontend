@@ -1,7 +1,9 @@
 import {BagItemIcon} from './BagItemIcon';
 import {inventoryDescription} from '../client/inventoryDescription';
 import {equipmentInventoryPath, EQUIPMENT_LOADOUT_PATH} from '../client/equipment-paths.mjs';
-import {validateEquipmentLoadoutReceipt} from '../client/equipment-validation.mjs';
+import type {Position} from '../client/types';
+import {localWorkshopEntrance} from './cityFacilityServices';
+import {isRepairCandidate, validateEquipmentLoadoutReceipt} from '../client/equipment-validation.mjs';
 import { EquipmentHistory } from './EquipmentHistory';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Client } from '../client/api';
@@ -68,7 +70,8 @@ function AttackBudget({summary}: {summary: EquipmentActionPointSummary}) {
   </div>;
 }
 
-export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerStateVersion, initialBagSelection, returnToBagSelection}: {
+export function EquipmentPanel({previewWorkshop, gameSessionClient, actionsAreDisabled, playerStateVersion, initialBagSelection, returnToBagSelection}: {
+  previewWorkshop?: (entrance: Position) => void;
   gameSessionClient: Client; actionsAreDisabled: boolean; playerStateVersion: number; initialBagSelection?: BagEquipmentSelection; returnToBagSelection?: () => void;
 }) {
   const {t: translateEquipmentText, locale: currentLocaleCode} = useTranslation();
@@ -167,6 +170,8 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerSta
   const unequipPreview = currentInventoryPage?.unequipActionPoints?.[selectedEquipmentSlot];
   const matchingEquipmentItems = currentInventoryPage?.items.filter(item =>
     !item.equippedSlot && fitsEquipmentSlot(item.slot, selectedEquipmentSlot)) ?? [];
+  const workshop = previewWorkshop && matchingEquipmentItems.some(isRepairCandidate)
+    ? localWorkshopEntrance(gameSessionClient.state?.map) : undefined;
   function slotLabel(slot: EquipmentSlotName) {
     if (slot === WEAPON_SLOT) return translateEquipmentText('equipment.mainHand');
     if (slot === ARMOR_SLOT) return translateEquipmentText('equipment.body');
@@ -228,6 +233,10 @@ export function EquipmentPanel({gameSessionClient, actionsAreDisabled, playerSta
         <button class="secondary" disabled={equipmentActionsLocked||!currentInventoryPage.nextCursor} onClick={()=>void loadEquipmentInventory([...equipmentPageCursorHistory,currentInventoryPage.nextCursor!],true)}>{translateEquipmentText('equipment.nextPage')}</button>
       </nav>}
       {(equipmentPageCursorHistory.length > 1 || currentInventoryPage.nextCursor) && <p class="gear-hint">{translateEquipmentText('equipment.inventoryPageHelp')}</p>}
+      {workshop && previewWorkshop && <button type="button" class="secondary compact"
+        disabled={equipmentActionsLocked} onClick={() => previewWorkshop(workshop)}>
+        {translateEquipmentText('city.showFacilityEntrance',{name:translateEquipmentText('city.workshop')})}
+      </button>}
       <ul class="equipment-inventory">{matchingEquipmentItems.map(item => {
         const preview = isAccessorySlot
           ? currentInventoryPage.accessoryActionPoints?.[item.instanceId]?.[selectedEquipmentSlot]

@@ -14,7 +14,7 @@ import { useTranslation } from "../i18n";
 import { localizedSkill, ownedSkillDefinition } from "../client/skillText";
 import { balanceAfterGrowth, growthShortfall, readPlayerGrowthCost } from "./growthCost";
 import { useMemo, useState } from "preact/hooks";
-import type { State } from "../client/types";
+import type { Position, State } from "../client/types";
 import { PlayerIdlePortrait } from "./PlayerIdlePortrait";
 import { EquipmentPanel } from './EquipmentPanel';
 import type { Client } from '../client/api';
@@ -33,6 +33,7 @@ const ATTRIBUTES = [
 ] as const;
 
 type Props = {
+  previewWorkshop?: (entrance: Position) => void;
   expanded?: boolean;
   initialPlayerCategory?: "attributes" | "skills";
   gameSessionClient?: Client;
@@ -41,7 +42,7 @@ type Props = {
   command: (path: string, body?: Record<string, unknown>) => unknown;
 };
 
-export function PlayerSettings({ me, disabled, command, expanded = false, initialPlayerCategory = "attributes", gameSessionClient }: Props) {
+export function PlayerSettings({ previewWorkshop, me, disabled, command, expanded = false, initialPlayerCategory = "attributes", gameSessionClient }: Props) {
   const { t, locale } = useTranslation();
   // 탭을 옮겨도 같은 플레이어 창에서만 마지막으로 조회한 페이지를 기억한다.
   const huntBookmark = useMemo(() => ({cursors: [0]}), [
@@ -102,7 +103,7 @@ export function PlayerSettings({ me, disabled, command, expanded = false, initia
       </div>
       <div hidden={!showSubstituteHunts}><SubstituteHuntPanel gameSessionClient={gameSessionClient} actionsAreDisabled={disabled} isHuntPanelActive={showSubstituteHunts} /></div>
       <div hidden={!showHuntHistory}><HuntLedgerPanel bookmark={huntBookmark} gameSessionClient={gameSessionClient} isLedgerPanelActive={showHuntHistory} /></div>
-      </div> : category === PLAYER_EQUIPMENT_TAB && gameSessionClient ? <EquipmentPanel key={`${me.id}:${gameSessionClient.tokens?.user_id}:${gameSessionClient.state?.generation}:${gameSessionClient.state?.epoch}`} gameSessionClient={gameSessionClient}
+      </div> : category === PLAYER_EQUIPMENT_TAB && gameSessionClient ? <EquipmentPanel previewWorkshop={previewWorkshop} key={`${me.id}:${gameSessionClient.tokens?.user_id}:${gameSessionClient.state?.generation}:${gameSessionClient.state?.epoch}`} gameSessionClient={gameSessionClient}
         actionsAreDisabled={disabled || !!me.battleId || !['LOBBY','FIELD','AWAY'].includes(me.mode)} playerStateVersion={me.version} /> : <>
       <p class="growth-help">{category === SKILL_GROWTH_CATEGORY && t("player.skillList")}</p>
       {category === SKILL_GROWTH_CATEGORY && me.battleSkillSlotLimit !== undefined &&

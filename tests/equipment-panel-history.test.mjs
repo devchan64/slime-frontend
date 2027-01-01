@@ -65,3 +65,30 @@ test('장착할 수 없는 장비에는 교체 차이와 장착 후 AP를 예고
     assert.equal(labels.includes('equipment.equipAp'),canEquip);
   }
 });
+
+test('현지 공방이 하나이고 수리할 장비가 있을 때만 지도 선택을 제공한다',()=>{
+  const entrance={column:12,row:27};
+  const facility={facilityId:'smith',facilityKind:'workshop',entrance};
+  const map={safeTown:true,columns:32,rows:32,buildings:[facility]};
+  const item={instanceId:'sword',slot:'main_hand',currentDurability:0,maxDurability:30,statBonus:{attackFlat:0,defenseFlat:0}};
+  const selected=[];
+  function shortcut(change={},area=map){
+    begin({items:[{...item,...change}],slots:{}});
+    const panel=EquipmentPanel({gameSessionClient:{state:{map:area,me:{id:'player'},location:{id:'town'}}},previewWorkshop:point=>selected.push(point)});
+    const nodes=[];
+    function visit(node){
+      if(!node?.props)return;
+      nodes.push(node);
+      for(const child of [node.props.children].flat(Infinity))visit(child);
+    }
+    visit(panel);
+    return nodes.find(node=>node.props.children==='city.showFacilityEntrance');
+  }
+  for(const change of [{reserved:true},{maxDurability:1},{currentDurability:30},{equippedSlot:'main_hand'}])
+    assert.equal(shortcut(change),undefined);
+  for(const change of [{safeTown:false},{rows:27},{buildings:[]},{buildings:[facility,facility]}])
+    assert.equal(shortcut({},{...map,...change}),undefined);
+  assert.deepEqual(selected,[]);
+  shortcut().props.onClick();
+  assert.deepEqual(selected,[entrance]);
+});

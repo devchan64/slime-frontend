@@ -1860,6 +1860,8 @@ export function App() {
               </section>}
             {(drawer === WORLD_DRAWER_ID.player || drawer === WORLD_DRAWER_ID.storyGrowth) && !battle && (
               <PlayerSettings key={drawer} expanded
+                previewWorkshop={drawer === WORLD_DRAWER_ID.player && state.me.mode === FIELD_MODE && !walking && !state.reservation
+                  ? previewFacilityEntrance : undefined}
                 initialPlayerCategory={drawer === WORLD_DRAWER_ID.storyGrowth && activeGaramStep?.fieldPractice ? "skills" : "attributes"}
                 me={state.me} gameSessionClient={client} disabled={disabled || !!walking} command={command} />
             )}
