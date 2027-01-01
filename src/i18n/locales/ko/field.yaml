@@ -150,6 +150,8 @@ terrainFpButtonOne: " · {count}칸"
 
 healthDepleted: 체력이 없어 조우할 수 없습니다. 휴식하거나 로그아웃 후 회복하세요.
 
+restFirstMinute: "1분 휴식 시 HP +{amount}"
+restReadyToMove: "회복 완료 · 이동하려면 휴식을 끄세요."
 restStart: 휴식
 restStop: 휴식 종료
 restProgress: 휴식 중 · {seconds}초 후 HP +{nextAmount} · 분당 HP +{amount}

@@ -47,7 +47,7 @@ import {type RoutePreview, advanceDeliveryRoute, previewNextExit, previewExitRou
 import {WorldMapPanel} from './WorldMapPanel';
 import {MainEventJournal} from './MainEventJournal';
 import {PlayerSaveSlots} from './PlayerSaveSlots';
-import { FieldRestControls } from './FieldRestControls';
+import { FieldRestControls, FieldRestHint } from './FieldRestControls';
 import { FieldFirstAid } from './FieldFirstAid';
 import { BorrowedLoansPanel } from './BorrowedLoansPanel';
 import { AccountRewardsPanel, type AccountStorageCategory } from "./AccountRewardsPanel";
@@ -1743,6 +1743,8 @@ export function App() {
                 <button class="secondary" aria-haspopup="dialog" disabled={loading} onClick={() => {setFocusStoryExit(false); setSelectedWorldDestination(state.me.worldDestination?.mapId ?? activeStoryDestination?.mapId ?? previewDestination);setJournalDestinationOpen(false);setDrawer(WORLD_DRAWER_ID.worldMap);}}><FieldDockIcon name="map"/>{t('app.worldMap')}</button>
                 {!showDefeatGuide && <FieldRestControls currentPlayerState={state.me}
                   actionsAreDisabled={disabled || !!walking} submitRestCommand={commandPathValue => command(commandPathValue)} />}
+                {!showDefeatGuide && !disabled && !walking && !activeFieldPosition && !state.map.safeTown &&
+                  <FieldRestHint player={state.me} />}
               </div>
               <nav class="field-player-actions" aria-label={t('app.gameMenu')}>
                 <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.player)}><FieldDockIcon name="player"/>{t("player.identity")}</button>

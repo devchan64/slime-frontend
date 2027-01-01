@@ -150,6 +150,8 @@ terrainFpButtonOne: " · {count} tile"
 
 healthDepleted: Your HP is depleted. Rest or log out to recover before starting an encounter.
 
+restFirstMinute: "Rest 1 min for +{amount} HP"
+restReadyToMove: "HP full · Turn off rest to move."
 restStart: Rest
 restStop: Stop resting
 restProgress: Resting · +{nextAmount} HP in {seconds}s · +{amount} HP/min

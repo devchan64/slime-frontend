@@ -13,7 +13,7 @@ const { outputFiles: restControlOutputs } = await build({
   `,loader:'js'}));
  },
 }]});
-const { FieldRestControls, FieldPoints, FieldMapHelp } = await import(`data:text/javascript;base64,${Buffer.from(restControlOutputs[0].text).toString('base64')}`);
+const { FieldRestControls, FieldRestHint, FieldPoints, FieldMapHelp } = await import(`data:text/javascript;base64,${Buffer.from(restControlOutputs[0].text).toString('base64')}`);
 function createRestControls(currentPlayerState, actionsAreDisabled=false) {
  const submittedCommandPaths = [];
  const currentRestSwitch = FieldRestControls({currentPlayerState,actionsAreDisabled,submitRestCommand: commandPathValue => submittedCommandPaths.push(commandPathValue)});
@@ -146,4 +146,17 @@ test('필드 위치는 수동 휴식과 자동 회복을 구분하고 이동 상
  assert.match(positionLabel({active:true},{completed:0,total:1}), /field\.walkedOne\{/);
  assert.match(positionLabel({active:true},{completed:1,total:2}), /field\.walked\{/);
  assert.match(positionLabel({active:true},{stopping:true}), /field\.stopRequested/);
+});
+
+test('야외 휴식 전에는 부족한 HP만 예고하고 실제 완충 후에만 이동 방법을 알린다',()=>{
+ const player={...initialRestState,hp:69,maxHp:70};
+ const hint=changes=>FieldRestHint({player:{...player,...changes}})?.props.children;
+ assert.equal(hint({}),'field.restFirstMinute{"amount":1}');
+ assert.equal(hint({hp:20}),'field.restFirstMinute{"amount":3}');
+ for(const change of [{fp:-1},{hp:70},{healthRecoveryPending:true},{fieldRest:{automatic:true,active:true}},{fieldRest:undefined}])
+   assert.equal(hint(change),undefined);
+ const fieldRest={...player.fieldRest,active:true};
+ assert.equal(hint({fieldRest}),undefined);
+ assert.equal(hint({fieldRest,hp:70,healthFull:false}),undefined);
+ assert.equal(hint({fieldRest,hp:70,healthFull:true}),'field.restReadyToMove');
 });
