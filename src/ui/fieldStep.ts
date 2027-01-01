@@ -5,7 +5,18 @@ import {canAffordFieldStep} from './terrainMovementCost';
 
 const MOVEMENT_FP_ERROR = 'app.movementFpError';
 
-// 다음 칸의 FP 부족 여부는 경로 패널에서 현재 잔량으로 다시 판정한다.
+class StepShortage extends LocalizedError {
+  constructor(readonly mapId: State['map']['id'], readonly next: Position) {
+    super(MOVEMENT_FP_ERROR);
+  }
+}
+
+// 관리자 충전 성공 후에도 중단한 칸의 기본 비용이 충족된 경우에만 안내를 지운다.
+export function resolvedStepShortage(error: unknown, state: State | null | undefined) {
+  return error instanceof StepShortage && state?.map.id === error.mapId && state.me.fp !== undefined &&
+    canAffordFieldStep(state.map, state.me.fp, error.next);
+}
+
 export function isFieldStepFpError(error: unknown): boolean {
   return error instanceof LocalizedError && error.key === MOVEMENT_FP_ERROR;
 }
@@ -16,5 +27,5 @@ export function assertFieldStepAllowed(currentGameState: State, nextFieldPositio
   if (currentPlayerState.fieldRest?.active) throw new LocalizedError('field.stopRestToMove');
   if (currentPlayerState.healthRecoveryPending) throw new LocalizedError('field.recoveryPending');
   if (isHealthDepleted(currentPlayerState)) throw new LocalizedError('field.healthDepleted');
-  if (!canAffordFieldStep(currentGameState.map, currentPlayerState.fp, nextFieldPosition)) throw new LocalizedError(MOVEMENT_FP_ERROR);
+  if (!canAffordFieldStep(currentGameState.map, currentPlayerState.fp, nextFieldPosition)) throw new StepShortage(currentGameState.map.id, {...nextFieldPosition});
 }

@@ -55,7 +55,7 @@ import { BagPanel, type BagMaterialView } from "./BagPanel";
 import { ApiError } from '../client/response';
 import { noticeText, LocalizedError, type Notice } from '../client/notice';
 import { FieldInterruptionNotice } from './FieldInterruptionNotice';
-import { isFieldStepFpError } from './fieldStep';
+import { isFieldStepFpError, resolvedStepShortage } from './fieldStep';
 import { fieldTravel, followFieldRoute, destinationAfterEncounter, type FieldWalkTarget } from './fieldTravel';
 import {isHealthDepleted} from '../client/health-state.mjs';
 import { fieldMonsterName, localizedMonster, localizedMonsters } from '../client/monsterText';
@@ -847,6 +847,9 @@ export function App() {
         if (readyRequest.current === pendingReadyAction.battleId) readyRequest.current = null;
       });
   }, [state, inWorld, connected, renderedLocation, renderFailed, clock, minimumElapsed, chatPending]);
+  function clearRecoveredStepNotice() {
+    setStatus(previous => resolvedStepShortage(previous, client.state) ? '' : previous);
+  }
   async function run(task: () => Promise<unknown>) {
     if (busy) return;
     setBusy(true);
@@ -1474,7 +1477,7 @@ export function App() {
               <button class="secondary" onClick={() => navigatePlayerPage(PLAYER_PAGE_HASH.terms)}>{t("terms.title")}</button>
             </nav>
           </section>
-          <DeveloperToolsPanel key={`developer:${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client} onStoryReviewChanged={changeStoryReviewBookmarks} onStoryRestarted={openRestartedStory} onAccessVerified={() => setVerifiedDeveloperSession(currentDeveloperSession)} actionsAreDisabled={disabled}><RenderPerformanceSettings {...currentPerformanceSettings}/></DeveloperToolsPanel>
+          <DeveloperToolsPanel onFieldPointsFilled={clearRecoveredStepNotice} key={`developer:${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client} onStoryReviewChanged={changeStoryReviewBookmarks} onStoryRestarted={openRestartedStory} onAccessVerified={() => setVerifiedDeveloperSession(currentDeveloperSession)} actionsAreDisabled={disabled}><RenderPerformanceSettings {...currentPerformanceSettings}/></DeveloperToolsPanel>
         </main>
       ) : automaticPatternPage ? (
         <main class="lobby field-menu-page">
@@ -1583,7 +1586,7 @@ export function App() {
               <RecentBattleResult names={recentHitNames.current} player={state.me} definitions={state.me.skillDefinitions} key={state.me.lastResult.battleId} result={state.me.lastResult}/>
             )}
           </section>
-        <DeveloperToolsPanel key={`developer-selection:${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client} onStoryReviewChanged={changeStoryReviewBookmarks} onStoryRestarted={openRestartedStory} onAccessVerified={() => setVerifiedDeveloperSession(currentDeveloperSession)} actionsAreDisabled={disabled}><RenderPerformanceSettings {...currentPerformanceSettings}/></DeveloperToolsPanel>
+        <DeveloperToolsPanel onFieldPointsFilled={clearRecoveredStepNotice} key={`developer-selection:${state.generation}:${state.epoch}:${state.me.id}`} gameSessionClient={client} onStoryReviewChanged={changeStoryReviewBookmarks} onStoryRestarted={openRestartedStory} onAccessVerified={() => setVerifiedDeveloperSession(currentDeveloperSession)} actionsAreDisabled={disabled}><RenderPerformanceSettings {...currentPerformanceSettings}/></DeveloperToolsPanel>
         </main>
         </StartMenu>
       ) : (

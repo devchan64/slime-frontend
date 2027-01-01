@@ -6,12 +6,15 @@ type View = {left:number; right:number; top:number; bottom:number};
 type Label = {x:number; y:number; width:number; height:number};
 
 /** 순번 위에 이름을 고정한다. 화면 위로 벗어날 때는 순번이나 몸 위로 밀지 않는다. */
-export function placeBattleName(label:Label, view:View, gap:number, badges:readonly Obstacle[] = []) {
+export function placeBattleName(label:Label, view:View, gap:number, badges:readonly Obstacle[] = [], ally = false) {
   if (label.y - gap - label.height < view.top) return null;
   const box = placeActorNameplate(label, view, gap, 0);
   if (!box) return null;
-  // 순번을 피할 자리가 멀면 원래 중심을 유지한다. 이름끼리는 겹침을 허용한다.
-  const x = nearestFreeX(box, badges, view, gap, label.width);
+  // 아군은 앞서 놓인 이름표도 피하되, 한 이름 너비와 좌우 여백을 넘어가면 중심을 유지한다.
+  const normalX = nearestFreeX(box, badges, view, gap, label.width);
+  if (!ally || normalX === box.x) return {...box, x:normalX ?? box.x};
+  const padded = badges.map(mark => ({...mark, halfWidth:mark.halfWidth + gap}));
+  const x = nearestFreeX(box, padded, view, gap, label.width + 2 * gap) ?? normalX;
   return {...box, x:x ?? box.x};
 }
 

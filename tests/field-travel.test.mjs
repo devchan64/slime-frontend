@@ -2,9 +2,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles} = await build({stdin:{contents:
-  "export {fieldRoute} from './src/ui/fieldNavigation'; export {worldRecoveryKey} from './src/client/travelContract'; export * from './src/ui/fieldTravel'; export {isFieldStepFpError} from './src/ui/fieldStep'; export * from './src/client/response';",
+  "export {fieldRoute} from './src/ui/fieldNavigation'; export {worldRecoveryKey} from './src/client/travelContract'; export * from './src/ui/fieldTravel'; export {isFieldStepFpError,resolvedStepShortage} from './src/ui/fieldStep'; export * from './src/client/response';",
   resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node'});
-const {fieldRoute,worldRecoveryKey,isFieldStepFpError,fieldTravel,followFieldRoute,destinationAfterEncounter,ApiError} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
+const {fieldRoute,worldRecoveryKey,isFieldStepFpError,resolvedStepShortage,fieldTravel,followFieldRoute,destinationAfterEncounter,ApiError} = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
 const tile = column => ({column,row:1});
 function setup() {
   const connection = {revision:0,online:true,ready:true};
@@ -327,4 +327,18 @@ test('오픈월드에서 FP 소진 후 회복하면 확정 위치 다음 칸부�
   assert.equal((await depart()).reachedRouteEnd,true);
   assert.deepEqual(events,[1,2]);
   assert.equal(client.state.me.fp,0);
+});
+
+test('FP 충전으로 중단한 첫 칸을 지불할 수 있을 때만 해당 경고가 해제된다', async () => {
+  const {client, travel}=setup();
+  client.state.me.fp=0;
+  const error=await followFieldRoute([tile(1)],travel,{reportCompletedSteps(){},pauseBetweenSteps(){}}).catch(reason=>reason);
+  assert.ok(isFieldStepFpError(error));
+  assert.equal(resolvedStepShortage(error,client.state),false);
+  client.state.me.fp=1000;
+  assert.ok(resolvedStepShortage(error,client.state));
+  assert.equal(resolvedStepShortage(new Error('other'),client.state),false);
+  assert.deepEqual(client.state.me.position,tile(0));
+  client.state.map.id='other';
+  assert.equal(resolvedStepShortage(error,client.state),false);
 });

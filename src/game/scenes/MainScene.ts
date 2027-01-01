@@ -839,6 +839,7 @@ export class MainScene extends Phaser.Scene {
       const badges = placed.map(({x, y, halfWidth}) => ({
         x, halfWidth, top:y - PLAQUE_HEIGHT * pixel, bottom:y,
       }));
+      const allyObstacles: Obstacle[] = [...badges];
       for (const {key, object:label} of labels) {
         const fieldLabel = !this.state?.battle;
         const centerPlate = label.getData(MONSTER_NAME_PLATE);
@@ -853,14 +854,17 @@ export class MainScene extends Phaser.Scene {
         }
         const badge = placed.find(entry => entry.key === key);
         if (badge) bounds.y = badge.y - PLAQUE_HEIGHT * pixel;
+        const ally = this.state?.battle?.units.some(unit =>
+          unit.side !== ENEMY_BATTLE_SIDE && key === BATTLE_MOTION_PREFIX + unit.id);
         const box = fieldLabel
           ? placeFieldName(bounds, view, pixel)
-          : placeBattleName(bounds, view, 3*pixel, badges);
+          : placeBattleName(bounds, view, 3*pixel, ally ? allyObstacles : badges, ally);
         label.setVisible(!!box);
         if (box) {
           // 몬스터 명패는 중앙, 동료 이름은 아래쪽을 기준으로 배치한다.
           label.setPosition(box.x, centerPlate ? box.bottom - label.displayHeight / 2 : box.bottom);
           if (fieldLabel) fieldBodies.push(box);
+          if (ally) allyObstacles.push(box);
           if (badge?.marker) badge.marker.y -= label.displayHeight + 3 * pixel;
         }
       }

@@ -69,3 +69,21 @@ test('같은 위치의 작은 몬스터 명패는 플레이어 위에 두고 발
   assert.equal(monsterNameAnchorY({...label,y:80},player),80);
   assert.equal(monsterNameAnchorY(label),160);
 });
+
+test('아군 이름표는 회전으로 위아래가 바뀌어도 겹친 이름과 순번만 피한다',()=>{
+  for (const pixel of [0.5,1,2]) {
+    for (const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]]) {
+      const gap=3*pixel;
+      const name={x:188,y:210,width:30*pixel,height:18*pixel};
+      const first=placeBattleName(name,view,gap,[],true);
+      const next={...name,x:name.x+dx*40*pixel,y:name.y+dy*10*pixel};
+      const second=placeBattleName(next,view,gap,[first],true);
+      assert.equal(second.bottom,next.y-gap);
+      if (dx) assert.equal(second.x,next.x);
+      else assert.ok(Math.abs(second.x-first.x)>=name.width+gap);
+      const badge={x:name.x,top:first.top,bottom:first.bottom,halfWidth:10*pixel};
+      const clear=placeBattleName(name,view,gap,[badge],true);
+      assert.ok(Math.abs(clear.x-badge.x)>=badge.halfWidth+clear.halfWidth+2*gap);
+    }
+  }
+});

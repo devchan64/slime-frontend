@@ -6,7 +6,7 @@ import {
 } from '../client/developer-adjustment.mjs';
 import {FIELD_MODE, GAME_STATE_PATH} from '../client/travelContract';
 import {PLAYER_GAME_MODE} from '../client/gameContract';
-import {INITIAL_STORY_SEASON} from '../client/worldSeriesContract';
+import {INITIAL_STORY_SEASON, SAENYEOK_SEASON} from '../client/worldSeriesContract';
 import {ConfirmationButton} from './ConfirmationButton';
 import {confirmedSpVersion} from '../client/developerSkillPoints';
 import {isHealthFull} from '../client/health-state.mjs';
@@ -61,7 +61,7 @@ function isValidMapCatalog(receivedMapEntries: unknown): receivedMapEntries is D
     typeof currentMapEntry.nameTranslations?.en === 'string');
 }
 
-export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,children,onAccessVerified,onStoryRestarted,onStoryReviewChanged}:{onStoryReviewChanged?:(active:boolean,previouslyActive:boolean)=>void;onStoryRestarted?:(generation:number)=>void;onAccessVerified?:()=>void;children?:ComponentChildren;gameSessionClient:Client;actionsAreDisabled:boolean}){
+export function DeveloperToolsPanel({onFieldPointsFilled,gameSessionClient,actionsAreDisabled,children,onAccessVerified,onStoryRestarted,onStoryReviewChanged}:{onFieldPointsFilled?:()=>void;onStoryReviewChanged?:(active:boolean,previouslyActive:boolean)=>void;onStoryRestarted?:(generation:number)=>void;onAccessVerified?:()=>void;children?:ComponentChildren;gameSessionClient:Client;actionsAreDisabled:boolean}){
  const {t:translateDeveloperText,locale:currentDisplayLocale}=useTranslation();
  const [canFillFieldPoints,setCanFillFieldPoints]=useState(false);
  const [repairCount,setRepairCount]=useState<number|null>(null);
@@ -311,6 +311,7 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
    throw new Error(translateDeveloperText('app.developerInvalid'));
   }
   setLastFpFill({before,after:updated.fp});
+  onFieldPointsFilled?.();
  }
 
  const hpValid=requestedHp!==''&&Number.isInteger(Number(requestedHp))&&Number(requestedHp)>=0
@@ -554,7 +555,8 @@ export function DeveloperToolsPanel({gameSessionClient,actionsAreDisabled,childr
     {gameSessionClient.state&&onStoryRestarted&&<ConfirmationButton class="secondary compact" disabled={actionsAreDisabled||currentResetPending||currentRequestBusy||currentRequestUncertain
      ||currentStoryReplayActive||!gameSessionClient.state.me.name||!['FIELD','AWAY','LOBBY'].includes(gameSessionClient.state.me.mode)||!!gameSessionClient.state.battle||!!gameSessionClient.state.reservation}
      label={translateDeveloperText('app.developerStoryReset')}
-     description={translateDeveloperText('app.developerStoryResetConfirm')}
+     description={translateDeveloperText(gameSessionClient.state.me.achievementSeasonId===SAENYEOK_SEASON
+      ? 'app.developerSaenyeokResetConfirm' : 'app.developerStoryResetConfirm')}
      onConfirm={()=>void runDeveloperPanelAction(async()=>{
       const result=await gameSessionClient.command(DEVELOPER_API_PATH.storyReset);
       onStoryRestarted(result.state.generation);
