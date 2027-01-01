@@ -1087,6 +1087,8 @@ export function App() {
       }
     });
   function previewFacilityEntrance(entrance: Position) {
+    // 메뉴를 닫으며 선택한 입구에만 한 번 초점을 넘긴다. 이미 도착한 곳에는 이동 버튼이 없다.
+    if (inWorld && state && !same(entrance, state.me.position)) pendingGuildFocus.current = entrance;
     setDrawer(null);
     if (!inWorld) {
       pendingFieldFocus.current = entrance;

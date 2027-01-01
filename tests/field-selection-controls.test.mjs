@@ -1418,3 +1418,24 @@ test('월드 복귀 시 서 있는 시설만 열고 이동이나 예약 중에�
   state.me.position={...entrance,row:entrance.row+1};
   assert.equal(entranceButtons().length,0);
 });
+
+test('메뉴에서 선택한 시설 입구와 일치할 때만 이동 버튼에 한 번 초점을 준다', () => {
+  const state = createSelectionFixture();
+  const entrance = {column:1,row:0};
+  Object.assign(state.map,{safeTown:true, buildings:[{
+    id:'smith',name:'공방',facilityId:'smith',facilityKind:'workshop',entrance,
+    origin:{column:1,row:1},width:1,height:1,
+  }]});
+  for (const target of [entrance,{column:2,row:0}]) {
+    const pendingGuildFocus = {current:target};
+    const view = FieldSelection({state,selected:entrance,pendingGuildFocus,disabled:false,
+      walking:null,walk:()=>assert.fail('초점 이동으로 출발하지 않는다')});
+    const button = collectActionButtons(view).find(node=>node.props.children==='출입구로 이동');
+    let calls = 0;
+    const element = {focus:()=>calls++};
+    button.ref(element);
+    button.ref(element);
+    assert.equal(calls,target===entrance ? 1 : 0);
+    assert.equal(pendingGuildFocus.current,null);
+  }
+});
