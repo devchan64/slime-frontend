@@ -1097,7 +1097,7 @@ export function App() {
       }
     });
   function openRecentBattleMaterials() {
-    journalBagView.current = {search: '', page: 0};
+    journalBagView.current = {search: '', page: 0, recentFirst: true};
     setSelectedBagEquipment(null);
     setDrawer(WORLD_DRAWER_ID.bag);
   }

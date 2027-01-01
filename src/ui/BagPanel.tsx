@@ -36,7 +36,7 @@ const BAG_REFINING_GRADE_KEYS = {low:'app.refiningGradeLow',medium:'app.refining
 
 const BAG_INVENTORY_PATH = GAME_API_PATH.equipment + '?includeRefining=true&includeTravelerPermits=true';
 
-export type BagMaterialView = {search: string; page: number};
+export type BagMaterialView = {search: string; page: number; recentFirst?: boolean};
 
 export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAreDisabled = true, submitConsumableUse, submitProtection, openQuestJournal, openEquipmentLoadout, initialBagSelection}: {
   submitProtection?: (change: ProtectionChange, onSuccess: () => void) => void;
@@ -122,6 +122,10 @@ export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAre
   const consumables = supplies.filter(({item}) => item.kind === BAG_ITEM_KIND.consumable);
   const materials = supplies.filter(({item}) => item.kind !== BAG_ITEM_KIND.consumable);
   const recentLoot = recentLootByStack(me.lastResult, materials);
+  // 최근 전투에서 연 재료 목록만 획득 표시를 앞에 모은다. 각 그룹의 기존 순서는 유지한다.
+  if (initialMaterialView?.recentFirst && recentLoot.size) {
+    materials.sort((a,b) => Number(recentLoot.has(b.item.id)) - Number(recentLoot.has(a.item.id)));
+  }
   const equipment = currentInventoryPage?.items ?? [];
   const hasMoreEquipment = !!currentInventoryPage?.nextCursor || equipmentPageCursorHistory.length > 1;
   const counts = {
@@ -211,7 +215,7 @@ export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAre
       <div class="bag-supply-summary">
         <p class="bag-supply-total" role="status">{supplySummary}</p>
         {currentBagCategory === BAG_ITEM_CATEGORY.materials && openQuestJournal &&
-          <button class="secondary compact" aria-haspopup="dialog" onClick={() => openQuestJournal({search, page: displayedSuppliesPageIndex})}>{translateBagText('journal.title')}</button>}
+          <button class="secondary compact" aria-haspopup="dialog" onClick={() => openQuestJournal({...initialMaterialView, search, page: displayedSuppliesPageIndex})}>{translateBagText('journal.title')}</button>}
       </div>
       {currentSuppliesPageCount>1&&<nav class="record-page-navigation" aria-label={translateBagText('app.bagSuppliesPagination')}>
         <button class="secondary" disabled={currentRequestPending||displayedSuppliesPageIndex===0} onClick={()=>setCurrentSuppliesPage(displayedSuppliesPageIndex-1)}>{translateBagText('app.bagPreviousPage')}</button>

@@ -248,6 +248,24 @@ test('의뢰 기록에서 돌아오면 재료 검색과 페이지를 복원하�
   }
 });
 
+test('최근 전투로 연 가방만 다음 페이지의 개인 전리품을 첫 페이지로 옮긴다',()=>{
+  const items=Array.from({length:12},(_,i)=>({id:String(i),kind:'material',quantity:1,weightG:5,nameTranslations:{ko:'재료'+i}}));
+  const lastResult={result:'WIN',materials:[{materialId:'11',quantity:1}]};
+  const page={items:[],bag:{items,knownWeightG:60,capacityG:30000}};
+  for(const recentFirst of [false,true]){
+    const initial={search:'',page:0,recentFirst};
+    let saved;
+    inspectBag(page,render=>{
+      const rows=render().filter(node=>node.type==='li');
+      assert.equal(rows.length,10);
+      assert.equal(render().some(node=>node.props.children==='battle.lastBattleReceived'),recentFirst);
+      render().find(node=>node.props.children==='journal.title').props.onClick();
+    },{lastResult},view=>{saved=view;},initial);
+    assert.deepEqual(saved,initial);
+    assert.equal(items[0].id,'0');
+  }
+});
+
 test('최근 승리의 재료만 표시하고 보유량이나 파티 전체 드롭과 혼동하지 않는다', async () => {
   const {outputFiles}=await build({entryPoints:['src/client/bagStacks.ts'],bundle:true,write:false,format:'esm'});
   const {recentLootByStack}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
