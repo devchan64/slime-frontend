@@ -56,6 +56,9 @@ reduceActions: "Your previous actions exceed the limit. Remove actions to fit th
 slotAction: "Equip"
 unslotAction: "Remove"
 undoActions: "Cancel changes"
+checkWeapon: "Check weapon"
+pendingLoadout: "Loadout after saving · {actions}"
+pendingEmptyLoadout: "Saving removes all equipped actions. You keep your learned skills."
 saveActions: "Save loadout"
 
 

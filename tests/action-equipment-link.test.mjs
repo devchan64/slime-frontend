@@ -11,14 +11,14 @@ const {outputFiles} = await build({
       let draft = null;
       export const useState = () => [draft, value => {draft = value}];
       export const localizedSkill = skill => skill;
-      export const useTranslation = () => ({t: key => key});
+      export const useTranslation = () => ({t: (key, values) => values?.actions ?? key});
     `}));
   }}],
 });
 const {BattleActionLoadout} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 
 test('롱소드 액션을 저장한 상태에만 장착 관리를 열고 편집 중인 슬롯을 보호한다', () => {
-  const skill = {id:'longsword_technique', actions:['cut','thrust'].map(actionId=>({actionId,requiredLevel:1}))};
+  const skill = {id:'longsword_technique', actions:['cut','thrust'].map(actionId=>({actionId,name:actionId,requiredLevel:1}))};
   const me = {skills:{[skill.id]:1},skillDefinitions:{[skill.id]:skill},battleActionLoadout:['cut']};
   let opened = 0;
   const render = () => BattleActionLoadout({me,limit:10,openEquipment:()=>opened++});
@@ -28,6 +28,14 @@ test('롱소드 액션을 저장한 상태에만 장착 관리를 열고 편집 
   const choices = render().props.children.find(child=>child?.props?.class==='action-choices');
   choices.props.children[1].props.onClick();
   assert.ok(!link(render()));
-  me.battleActionLoadout = ['cut','thrust'];
-  assert.equal(link(render()).props.children,'equipment.manageLoadout');
+  const summary = () => render().props.children.find(child=>child?.props?.class==='action-draft')?.props.children;
+  const toggle = index => render().props.children.find(child=>child?.props?.class==='action-choices').props.children[index].props.onClick();
+  assert.equal(summary(),'cut → thrust');
+  toggle(0);
+  assert.equal(summary(),'thrust');
+  toggle(1);
+  assert.equal(summary(),'player.pendingEmptyLoadout');
+  render().props.children.find(child=>child?.type==='footer').props.children[0].props.onClick();
+  assert.equal(summary(),undefined);
+  assert.equal(link(render()).props.children,'player.checkWeapon');
 });

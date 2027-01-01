@@ -42,7 +42,7 @@ export function BattleActionLoadout({me, disabled, limit, command, openEquipment
       <p role="status">{t('player.slottedSwordRequirement')}</p>
       {/* 장비 탭으로 전환하면 편집 중인 슬롯이 초기화된다. */}
       {openEquipment && !changed && <button class="secondary compact" onClick={openEquipment}>
-        {t('equipment.manageLoadout')}
+        {t('player.checkWeapon')}
       </button>}
     </div>}
     {!choices.length && <p role="status">{t('player.noActions')}</p>}
@@ -60,6 +60,11 @@ export function BattleActionLoadout({me, disabled, limit, command, openEquipment
         <span>{equipped ? t('player.unslotAction') : t('player.slotAction')}</span>
       </button>;
     })}</div>
+    {changed && !overLimit && !unavailable.length && <p class="action-draft" role="status">
+      {selected.length
+        ? t('player.pendingLoadout', {actions: selected.map(id => byId.get(id)!.name).join(' → ')})
+        : t('player.pendingEmptyLoadout')}
+    </p>}
     {changed && <footer>
       <button class="secondary" disabled={disabled} onClick={() => setDraft(null)}>{t('player.undoActions')}</button>
       <button disabled={disabled || overLimit || unavailable.length > 0} onClick={save}>{t('player.saveActions')}</button>

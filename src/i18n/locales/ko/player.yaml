@@ -56,6 +56,9 @@ reduceActions: "기존 액션이 한도를 초과합니다. 유지할 액션만 
 slotAction: "장착"
 unslotAction: "해제"
 undoActions: "변경 취소"
+checkWeapon: "주무기 확인"
+pendingLoadout: "저장 후 장착 순서 · {actions}"
+pendingEmptyLoadout: "저장하면 장착한 액션이 모두 해제됩니다. 습득한 스킬은 유지됩니다."
 saveActions: "장착 저장"
 
 

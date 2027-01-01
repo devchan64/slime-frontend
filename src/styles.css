@@ -2646,6 +2646,12 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .skill-loadout > header, .skill-loadout > footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .skill-loadout > header { height: auto; min-height: 0; padding: 0 0 8px; justify-content: space-between; }
 .skill-loadout > header strong, .skill-loadout .action-defaults { color: var(--brand-primary); }
+.skill-loadout .action-draft {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-inline-start: 3px solid var(--brand-primary);
+  background: var(--panel);
+}
 .skill-loadout > footer { justify-content: flex-end; margin-top: 12px; }
 .action-slots { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
 .action-slots span, .action-number { display: grid; place-items: center; min-height: 30px; border: 1px dashed var(--border); border-radius: 6px; color: var(--ui-text-muted); font-variant-numeric: tabular-nums; }
