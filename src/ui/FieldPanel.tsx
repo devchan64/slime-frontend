@@ -33,6 +33,7 @@ import { localizedFieldMap } from '../client/mapText';
 import type { CityBuilding, Position, State } from "../client/types";
 import {BATTLE_STEP} from './depotLocation';
 import {garamTravelLabel, garamObjective, outsideStoryRegion, garamStep} from '../client/garamStep';
+import {activeMarkers,isIncense} from '../game/terrain/personalMarkers';
 import { storyFieldDestination, encounterRoute, fieldDistance, fieldRoute, sameCell, storyDestinationRegion, storyDestinationRoute } from "./fieldNavigation";
 import {RESIDENTIAL_FACILITY_KIND, WARD_TOWER_KIND} from '../game/terrain/terrainContract';
 
@@ -734,6 +735,12 @@ export function FieldPanel({ gameSessionClient, state, selected, disabled, now, 
     command(path, {reservationId: reservation.id});
   }
   return <section class="card field-panel">
+    {state.me.openWorldOnly && activeMarkers(state.me.personalMarkers,state.channel?.id ?? state.map.id,now)
+      .filter(isIncense).map(marker => <p key={marker.id}>
+        {t('field.incenseTimer',{...marker.position,seconds:Math.ceil(marker.expiresAt-now)})}
+        {marker.radius != null && t(fieldDistance(state.me.position,marker.position)<=marker.radius
+          ? 'field.incenseInside' : 'field.incenseOutside',{radius:marker.radius})}
+      </p>)}
     {state.me.openWorldOnly && !reservation && state.me.worldGuild && researchNotebook({guild:state.me.worldGuild,locale,t})}
     {state.me.openWorldOnly && !reservation && <WorldTracks key={state.me.id} state={state} now={now} disabled={disabled} command={command}/> }
     {reservation ? <div class="field-reservation" aria-label={t('field.preparation')}>

@@ -314,3 +314,7 @@ learnedLiteracy: "Literacy Lv. {level} · Check the requirement on each card."
 prepareJelly: "Hunt slimes in the Moss Clearing. Set aside 1 protein jelly for the dissection lesson and 2 for First Delivery. Accept it at the guild and deliver to Mora at the market."
 fundTravel: "The next delivery also needs 2 jellies. Sell spare materials at the guild to save for skill cards and citizenship in your next town. Check delivery requirements in the journal before leaving."
 findResidents: "Select a resident to mark the entrance. Visitors can sell materials at the guild."
+
+incenseTimer: "Monster Incense ({column}, {row}) · {seconds}s left"
+incenseInside: " · Active within {radius} tiles"
+incenseOutside: " · Outside the {radius}-tile radius"

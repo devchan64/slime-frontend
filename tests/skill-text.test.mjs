@@ -105,3 +105,13 @@ test('몸통박치기의 최소 공격력 가산치는 양의 정수만 표시�
     assert.throws(() => localizedSkill({...base, actions:[{...action, minimumAttackBonus}]}, 'ko'));
   }
 });
+
+test('강화와 약화는 서로 다른 벡터 그림을 쓰고 기존 마법은 시트 좌표를 유지한다', async()=>{
+  const {build}=await import('esbuild');
+  const bundle=await build({entryPoints:['src/ui/playerGrowthIcons.ts'],bundle:true,write:false,format:'esm'});
+  const {skillIconStyles}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+  const icons=['enhancement_magic','weakening_magic'].map(id=>skillIconStyles.get(id).backgroundImage);
+  for(const icon of icons) assert.match(decodeURIComponent(icon),/<svg .*viewBox="0 0 44 44">.*<path/s);
+  assert.notEqual(...icons);
+  assert.ok(skillIconStyles.get('fire_magic').backgroundPosition);
+});

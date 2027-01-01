@@ -268,7 +268,8 @@ function BattleLoot({result}: {result: StoredResult}) {
         {!result.rewardDistribution && (result.materials ?? []).map(material => <div key={material.materialId}><dt><BagItemIcon kind="material" itemId={material.materialId}/>{battleMaterialName(material, locale)}</dt>
           <dd>×{material.quantity}</dd></div>)}
       </dl>
-      {result.dissection && result.result !== BATTLE_PREPARATION_FAILED && <p>{t('battle.dissectionApplied',{level:result.dissection.usableLevel})}<br />{t('battle.dissectionRecoveryHint')}</p>}
+      {result.dissection && result.result !== BATTLE_PREPARATION_FAILED && <p>{t('battle.dissectionApplied',{level:result.dissection.usableLevel})}
+        {result.dissection.knifeBonus && <><br />{t('battle.knifeBonus',{level:result.dissection.usableLevel+1})}</>}<br />{t('battle.dissectionRecoveryHint')}</p>}
       {result.rewardDistribution && <PartyRewardReport rewardReportData={result.rewardDistribution} />}
       {!result.rewardDistribution && !result.coins && !(result.materials ?? []).length && <p>{t('battle.noLoot')}</p>}
       {!!result.lostMaterials?.length && <section class="battle-lost-loot">

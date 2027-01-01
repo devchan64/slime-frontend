@@ -207,6 +207,10 @@ test('저장 전투 재접속 시 피해량 없는 과거 기록은 대상 이�
   selected:null,disabled:false,select:()=>{},execute:()=>{},
  }));
  assert.ok(renderBattleRecords().includes(' → 슬라임'));
+ resumedBattleState.units[1].magicWeakness=3;
+ assert.ok(renderBattleRecords().includes('battle.weaknessStatus'));
+ delete resumedBattleState.units[1].magicWeakness;
+ assert.ok(!renderBattleRecords().includes('battle.weaknessStatus'));
  resumedBattleState.log[0].damage = 0;
  assert.ok(renderBattleRecords().includes('battle.logDamage'));
  assert.ok(!renderBattleRecords().includes(' · battle.logHealing'));

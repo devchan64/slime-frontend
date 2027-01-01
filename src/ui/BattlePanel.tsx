@@ -20,7 +20,7 @@ import type { State } from "../client/types";
 import { actionPoints, battleActionCosts, turnEndForecast } from "./battleActionPoints";
 import { localizedBattle } from '../client/monsterText';
 import { useTranslation } from '../i18n';
-import { BattleUnitDetails } from "./BattleUnitDetails";
+import { WeaknessBadge, BattleUnitDetails } from "./BattleUnitDetails";
 import { BattleActionPoints } from "./BattleActionPoints";
 import { healthDisplay } from "../game/terrain/healthDisplay";
 import { TerrainLegend } from "./TerrainLegend";
@@ -615,7 +615,7 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
           return <button key={unit.id} class="secondary compact" aria-pressed={target?.id === unit.id}
             disabled={disabled || !own || (!apBattle && battle.acted)}
             onClick={() => selectAttackTarget(unit.position)}>
-              <span class="battle-target-name"><strong>{attackTargetName(unit)}</strong>{unit.worldMutation && <small>{battleMutation(unit,t)}</small>}{target?.id === unit.id && <small>{t('battle.selected')}</small>}</span>
+              <span class="battle-target-name"><strong>{attackTargetName(unit)}</strong><WeaknessBadge unit={unit} />{unit.worldMutation && <small>{battleMutation(unit,t)}</small>}{target?.id === unit.id && <small>{t('battle.selected')}</small>}</span>
               <span class="battle-target-info">{healthLabel(unit)}{intercepted(candidate)} · {t('battle.expectedDamage',{damage:formatDamageRange(candidate)})}{candidate.apCost !== undefined && current?.ap !== undefined && <> · {t('battle.apPreview',{cost:candidate.apCost,remaining:current.ap-candidate.apCost})}</>}</span>
             </button>;
         })}
@@ -666,7 +666,7 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
         {u.protectedById && <span>{t('battle.protectedBy',{name:name(u.protectedById)})}</span>}
         <span>{healthLabel(u)}
           {u.magicBarrier && ' · ' + t('battle.barrierStatus',{amount:u.magicBarrier})}
-          {u.magicWeakness && ' · ' + t('battle.weaknessStatus',{amount:u.magicWeakness})}{u.worldMutation && ` · ${battleMutation(u,t)}`}{u.stance && ` · ${t(STANCE_LABELS[u.stance])}`}{u.guard ? ` · ${t('battle.guard')}` : ""}</span>
+          <WeaknessBadge unit={u} />{u.worldMutation && ` · ${battleMutation(u,t)}`}{u.stance && ` · ${t(STANCE_LABELS[u.stance])}`}{u.guard ? ` · ${t('battle.guard')}` : ""}</span>
       </button>)}
     </div>
     </section>

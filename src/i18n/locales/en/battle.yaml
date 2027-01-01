@@ -395,5 +395,7 @@ chargeEffect: "Step forward and strike an enemy two tiles away in a straight lin
 barrierEffect: "Reduce the next direct hit taken by {amount} through the end of the target’s next turn."
 weaknessEffect: "Reduce the next direct hit dealt by {amount} through the end of the target’s next turn."
 barrierStatus: "Barrier {amount} (one hit)"
-weaknessStatus: "Weakness {amount} (one hit)"
+weaknessStatus: "Weakness · −{amount} damage (one hit)"
 noMenuActions: "No actions in this menu. Check Attack for sword techniques and End turn for guard options."
+
+knifeBonus: "Dissection Knife +1 · Basic attack kills: preservation Lv. {level} (drop rate unchanged)"

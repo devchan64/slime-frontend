@@ -68,8 +68,21 @@ const workshopKoreanEffects = new Map<string, string>([
   [WORLD_WORKSHOP_ITEMS.starlightScopeItem, '정찰을 사용할 수 있을 때 장착하면 정찰 거리가 1칸 늘어납니다.'],
 ]);
 
+// 제작 전에는 기본 효과만 안내한다. 완제품의 성능은 제작 레벨에 따라 달라진다.
+const consumableEffects = new Map<string, {ko:string;en:string}>([
+  ['clean-bandage',{ko:'응급처치에 사용하는 붕대입니다.',en:'Used for First Aid.'}],
+  ['gel-ration',{ko:'기본 HP 회복량 3',en:'Base recovery: 3 HP'}],
+  ['trail-biscuit',{ko:'기본 HP 회복량 4',en:'Base recovery: 4 HP'}],
+  ['salt-broth',{ko:'기본 HP 회복량 2',en:'Base recovery: 2 HP'}],
+  ['cooling-wrap',{ko:'기본 HP 회복량 5',en:'Base recovery: 5 HP'}],
+  ['herb-poultice',{ko:'기본 HP 회복량 5',en:'Base recovery: 5 HP'}],
+  ['trail-chalk',{ko:'개인 경로 표식 · 기본 120초',en:'Personal route marker · 120s base duration'}],
+  ['scent-sachet',{ko:'개인 경로 표식 · 기본 180초',en:'Personal route marker · 180s base duration'}],
+  ['moth-lamp',{ko:'개인 빛 표식 · 기본 60초',en:'Personal light marker · 60s base duration'}],
+]);
+
 export function workshopProductEffect(productIdentifier: string, interfaceLocale: 'ko' | 'en') {
-  if (!worldWorkshopItemIds.has(productIdentifier)) return undefined;
+  if (!worldWorkshopItemIds.has(productIdentifier)) return consumableEffects.get(productIdentifier)?.[interfaceLocale];
   const productDescriptions = interfaceLocale === SUPPORTED_INTERFACE_LOCALE.korean
     ? workshopKoreanEffects : englishDescriptions;
   return productDescriptions.get(productIdentifier);

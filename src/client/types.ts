@@ -20,7 +20,7 @@ import type { FieldTerrainKind } from "../game/terrain/meadow";
 import type { Surface } from "../game/terrain/elevation";
 import type { SkillDefinition } from "./skillText";
 export type ConsumableUseAction = {type: "RESTORE_HP"; restorationHp: number; consumedOnSuccess: number} | {type: "PLACE_MARKER"; markerKind: "ROUTE" | "LIGHT"; validSeconds: number; consumedOnSuccess: number};
-export type PersonalFieldMarker = {id: string; mapId: string; kind: "ROUTE" | "LIGHT"; position: Position; createdAt: number; expiresAt: number};
+export type PersonalFieldMarker = {definitionId?:string; radius?:number; id: string; mapId: string; kind: "ROUTE" | "LIGHT"; position: Position; createdAt: number; expiresAt: number};
 export type CityBuilding = {sprite:{shadowGradientStart?:number;shadowLength?:number;shadowOpacity?:number;shadowShape?:"circle"|"rectangle";shadowOffsetColumn?:number;shadowOffsetRow?:number;shadowScaleX?:number;shadowScaleY?:number;textureKey:string;anchorX:number;anchorY:number;contentWidth:number;displayWidthAdjustment?:number;displayHeightAdjustment?:number};id:string;name:string;npcs?:{id:string;name:string}[];origin:Position;width:number;height:number;entrance:Position;facing:'north'|'south'|'east'|'west'} & ({kind?:'facility';facilityId:string;facilityKind:'guild'|'bookshop'|'inn'|'workshop'|'market'} | {kind:'residence';facilityId:null;facilityKind:'residence'});
 export type Position = { column: number; row: number };
 export type SizeClass = "small" | "medium" | "large" | "huge";
@@ -309,7 +309,7 @@ export type State = {
     battleId: string | null;
     lastFieldInterruption?: { reason: 'AGGRO'; battleId: string; monsterId: string; mapId: string; position: Position; at: number };
     partyId: string | null;
-    lastResult: { storySceneId?: string; finalAction?: Battle["log"][number]; dissection?: {operatorId:string;usableLevel:number}; rewardDistribution?: PartyRewardReportData; battleId?: string; result: string; xp: number; coins: number; lostMaterials?: BattleMaterial[]; materials?: BattleMaterial[] } | null;
+    lastResult: { storySceneId?: string; finalAction?: Battle["log"][number]; dissection?: {operatorId:string;usableLevel:number;knifeBonus?:boolean}; rewardDistribution?: PartyRewardReportData; battleId?: string; result: string; xp: number; coins: number; lostMaterials?: BattleMaterial[]; materials?: BattleMaterial[] } | null;
   };
   map: Surface & {
     contentGeneration?: number;

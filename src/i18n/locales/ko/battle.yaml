@@ -395,5 +395,7 @@ chargeEffect: "직선 두 칸 앞의 적에게 한 칸 전진해 공격합니다
 barrierEffect: "대상의 다음 차례 종료까지 받는 직접 피해 1회 {amount} 감소"
 weaknessEffect: "대상의 다음 차례 종료까지 가하는 직접 피해 1회 {amount} 감소"
 barrierStatus: "보호막 {amount} (1회)"
-weaknessStatus: "약화 {amount} (1회)"
+weaknessStatus: "기력 약화 · 피해 −{amount} (1회)"
 noMenuActions: "이 메뉴에서 선택할 액션이 없습니다. 검술은 공격에서, 방어는 턴 종료에서 확인하세요."
+
+knifeBonus: "해부용 단검 +1 · 일반 공격 처치 재료 보존 레벨 {level} (획득률 동일)"

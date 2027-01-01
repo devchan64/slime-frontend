@@ -85,7 +85,7 @@ import { buildMeadowRoad, fieldTerrainAt } from "../terrain/meadow";
 import { createTerrainAtlas, preloadTerrain, resolveMapGroundFrame, TERRAIN_ATLAS } from "../terrain/textures";
 import { drawWaypoint, preloadWaypointGuide, updateExitLabels } from "../terrain/waypoint";
 import {drawTrackMarker,trackMarkers,trackOpacity} from '../terrain/trackMarkers';
-import { drawPersonalMarker } from '../terrain/personalMarkers';
+import { activeMarkers, isIncense, drawPersonalMarker } from '../terrain/personalMarkers';
 import {drawGuardCenterSprite, preloadGuardCenterSprites} from "../terrain/guardCenters";
 import { fieldRouteFootprints } from "../terrain/fieldRouteFootprints";
 import selectionRippleSheetSource from "../../../../slime-assets/assets/sprites/effects/field-route/selection-ripple-v1.webp";
@@ -1969,10 +1969,10 @@ export class MainScene extends Phaser.Scene {
         this.trackGraphics.push({graphic,offer});
       }
     }
-    for (const currentMarkerRecord of currentGameState.me.personalMarkers ?? []) {
-      if (currentMarkerRecord.mapId !== currentGameState.map.id || currentMarkerRecord.expiresAt <= currentEstimatedServerTime) continue;
+    for (const currentMarkerRecord of activeMarkers(currentGameState.me.personalMarkers,
+      currentGameState.channel?.id ?? currentGameState.map.id, currentEstimatedServerTime)) {
       const currentMarkerGraphic = drawPersonalMarker(this,currentMarkerRecord,this.project(currentMarkerRecord.position))
-        .setDepth(this.depth(currentMarkerRecord.position)+TERRAIN_DEPTH.overlay);
+        .setDepth(isIncense(currentMarkerRecord) ? this.annotationDepth() : this.depth(currentMarkerRecord.position)+TERRAIN_DEPTH.overlay);
       this.hideForStory(currentMarkerGraphic);
       this.personalMarkerGraphics.push({graphic:currentMarkerGraphic,expiresAt:currentMarkerRecord.expiresAt});
     }

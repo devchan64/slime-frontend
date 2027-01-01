@@ -150,6 +150,19 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
     if (currentActionSucceeded) await loadWorkshopContents(currentContractKind);
   }
   useEffect(()=>{activeWorkshopReference.current=true;return()=>{activeWorkshopReference.current=false;};},[]);
+  const repairVersion = gameSessionClient.state?.me.version;
+  const repairRefreshAttempt = useRef<number | undefined>(undefined);
+  useEffect(()=>{
+    if (currentContractKind !== REPAIR_CONTRACT_KIND || !workshopPanelOpened || !currentContractPage ||
+        actionsAreDisabled || workshopRequestPending || workshopCreationUncertain || repairVersion == null ||
+        currentContractPage.playerVersion >= repairVersion || repairRefreshAttempt.current === repairVersion) return;
+    // 장비가 바뀌면 이전 견적과 후보를 먼저 지운다. 실패 시 수동 새로고침은 허용한다.
+    repairRefreshAttempt.current = repairVersion;
+    clearWorkshopQuote();
+    setCurrentSelectionOptions([]);
+    setCurrentTargetIdentifier('');
+    void loadWorkshopContents(currentContractKind,currentContractCursor);
+  },[repairVersion,currentContractKind,workshopPanelOpened,currentContractPage,actionsAreDisabled,workshopRequestPending,workshopCreationUncertain]);
   const initialEmbeddedRequest=useRef(false);
   useEffect(()=>{
     if(!embeddedPanelEnabled||actionsAreDisabled||initialEmbeddedRequest.current)return;
@@ -359,7 +372,8 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
       <h3>{translateWorkshopText('workshop.contracts')} · {translateWorkshopText(`workshop.${currentContractKind}`)}</h3>
       {currentContractPage&&!currentContractPage.entries.length&&<p>{translateWorkshopText('workshop.empty')}</p>}
       <ul>{currentContractPage?.entries.map(currentContractEntry=><li key={currentContractEntry.contractId}>
-        <strong>{currentContractEntry.quote.definitionSnapshot?.[currentWorkshopLocale===SUPPORTED_INTERFACE_LOCALE.korean?'name':'englishName']??translateWorkshopText('workshop.repair')}{requiresWorkshopQuantity(currentContractEntry.kind)?' × '+currentContractEntry.quote.quantity:''}{currentContractEntry.quote.productionResult?' · Lv.'+currentContractEntry.quote.productionResult.itemLevel:''}</strong>
+        <strong>{currentContractEntry.kind === REPAIR_CONTRACT_KIND && currentContractEntry.quote.definitionSnapshot &&
+          translateWorkshopText('workshop.repair')+' · '}{currentContractEntry.quote.definitionSnapshot?.[currentWorkshopLocale===SUPPORTED_INTERFACE_LOCALE.korean?'name':'englishName']??translateWorkshopText('workshop.repair')}{requiresWorkshopQuantity(currentContractEntry.kind)?' × '+currentContractEntry.quote.quantity:''}{currentContractEntry.quote.productionResult?' · Lv.'+currentContractEntry.quote.productionResult.itemLevel:''}</strong>
         <p>{translateWorkshopText(`workshop.${currentContractEntry.status.toLowerCase().replaceAll('_','')}`)}</p>
         <p>{translateWorkshopText('workshop.paidTotal',{cost:currentContractEntry.quote.costP})}</p>
         {currentContractEntry.quote.baseCostP!==undefined&&<small>{translateWorkshopText('workshop.costBreakdown',{

@@ -131,5 +131,9 @@ test('공방 신규 품목 여섯 종은 견적 전에 한영 효과와 조건�
     assert.match(workshopProductEffect(productIdentifier, 'ko'), koreanEffectPattern);
     assert.match(workshopProductEffect(productIdentifier, 'en'), englishEffectPattern);
   }
+  for(const id of ['clean-bandage','gel-ration','trail-biscuit','salt-broth','cooling-wrap','herb-poultice',
+    'trail-chalk','scent-sachet','moth-lamp','slime-pudding','monster-incense']){
+    for(const locale of ['ko','en']) assert.ok(workshopProductEffect(id,locale),id);
+  }
   assert.equal(workshopProductEffect('unknown', 'en'), undefined);
 });

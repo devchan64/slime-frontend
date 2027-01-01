@@ -3006,3 +3006,5 @@ button.music-mute[aria-pressed="true"] { color: var(--brand-primary); border-col
   color: #08252a;
   border-color: var(--brand-primary);
 }
+
+.battle-weakness { display: inline-block; margin-inline: .3em; padding: .1em .45em; border: 1px solid #cd94fc; border-radius: .5em; background: #38214b; color: #f4dfff; }
