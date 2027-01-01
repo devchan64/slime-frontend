@@ -138,7 +138,7 @@ export function previewExitRoute(currentMap: string, stops: readonly string[], d
 }
 
 const ROUTE_PREVIEW_KEY = 'slime.storyRoutePreview';
-type RoutePreview = {route: readonly string[]; delivery: boolean};
+export type RoutePreview = {route: readonly string[]; delivery: boolean; destinationNames?: WorldMapNode['nameTranslations']};
 
 // 같은 탭에서 직접 표시한 경유지만 남긴다. 좌표와 보행 명령은 저장하지 않는다.
 export function rememberRoutePreview(state: State, preview: RoutePreview) {
@@ -146,7 +146,7 @@ export function rememberRoutePreview(state: State, preview: RoutePreview) {
     sessionStorage.removeItem(ROUTE_PREVIEW_KEY);
     if (state.me.openWorldOnly || state.me.worldDestination || !previewNextExit(state.map, preview.route)) return;
     sessionStorage.setItem(ROUTE_PREVIEW_KEY, JSON.stringify({
-      player: state.me.id, season: state.me.achievementSeasonId, route: preview.route, delivery: preview.delivery,
+      player: state.me.id, season: state.me.achievementSeasonId, route: preview.route, delivery: preview.delivery, destinationNames: preview.destinationNames,
     }));
   } catch {
     // 저장이 차단되어도 현재 화면의 출구 선택은 유지한다.
@@ -165,7 +165,10 @@ export function restoreRoutePreview(state: State): RoutePreview | undefined {
         new Set(saved.route).size !== saved.route.length) return;
     const route = advanceDeliveryRoute(saved.route, state.map.id);
     if (!previewNextExit(state.map, route)) return;
-    const preview = {route, delivery: saved.delivery};
+    const preview: RoutePreview = {route, delivery: saved.delivery};
+    const names = saved.destinationNames;
+    if (typeof names?.ko === 'string' && typeof names.en === 'string' && names.ko.trim() && names.en.trim())
+      preview.destinationNames = {ko: names.ko, en: names.en};
     rememberRoutePreview(state, preview);
     return preview;
   } catch {

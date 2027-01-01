@@ -34,7 +34,7 @@ export function WorldMapPanel({now,previewDestination,onClearPreview,deliveryCit
   destination?:State['me']['worldDestination'];
   destinationDisabled?:boolean;
   onDestinationChange?:(mapId:string|null,expectedRevision:number)=>void;
-  gameSessionClient:Client;currentMapIdentifier:string;initialSelectedMapIdentifier?:string;focusInitialExit?:boolean;fieldConnections?:State['map']['connections'];onSelectExit?:(exit:State['map']['connections'][number], routeIds:string[])=>void}) {
+  gameSessionClient:Client;currentMapIdentifier:string;initialSelectedMapIdentifier?:string;focusInitialExit?:boolean;fieldConnections?:State['map']['connections'];onSelectExit?:(exit:State['map']['connections'][number], routeIds:string[],destinationNames?:WorldMapNode['nameTranslations'])=>void}) {
   const {t:translateWorldText,locale:currentWorldLocale}=useTranslation();
   const worldScrollContainer=useRef<HTMLDivElement>(null);
   const worldMapDragState=useRef<WorldMapDragState|null>(null);
@@ -92,7 +92,7 @@ export function WorldMapPanel({now,previewDestination,onClearPreview,deliveryCit
   const nextExit = nextStop && fieldConnections.find(exit => exit.target === nextStop.id);
   const exitButton=useRef<HTMLButtonElement>(null);
   const showExitButton = !destination && nextExit && onSelectExit && <button ref={exitButton} class="secondary compact"
-    onClick={() => onSelectExit(nextExit, route.map(node => node.id))}>
+    onClick={() => onSelectExit(nextExit, route.map(node => node.id), route.at(-1)?.nameTranslations)}>
     {translateWorldText('app.worldMapSelectExit', {place:regionLabel(nextStop)})}
   </button>;
   const pendingExitFocus=useRef(focusInitialExit);

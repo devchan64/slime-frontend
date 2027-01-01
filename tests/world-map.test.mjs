@@ -149,11 +149,14 @@ test('같은 탭의 이야기 경로는 캐릭터·시즌·다음 출구가 일�
     getItem:()=>stored,setItem:(_,value)=>{stored=value;},removeItem:()=>{stored=undefined;},
   }});
   const state={me:{id:'hero',achievementSeasonId:'one'},map:{id:'city',connections:[{target:'field'}]}};
-  const preview=previewExitRoute('city',['field','port'],'port');
+  const destinationNames={ko:'항구',en:'Port'};
+  const preview={...previewExitRoute('city',['field','port'],'port'),destinationNames};
+  rememberRoutePreview(state,{...preview,destinationNames:{ko:1}});
+  assert.equal(restoreRoutePreview(state).destinationNames,undefined);
   rememberRoutePreview(state,preview);
   assert.deepEqual(restoreRoutePreview(state),preview);
   assert.deepEqual(restoreRoutePreview({...state,map:{id:'field',connections:[{target:'port'}]}}),
-    {route:['field','port'],delivery:true});
+    {route:['field','port'],delivery:true,destinationNames});
   assert.equal(restoreRoutePreview({...state,map:{id:'port',connections:[]}}),undefined);
   assert.equal(stored,undefined);
   for(const changes of [{id:'other'},{achievementSeasonId:'two'},{openWorldOnly:true},{worldDestination:{mapId:'port'}}]){

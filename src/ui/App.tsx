@@ -43,7 +43,7 @@ import {CostumeInventoryPanel} from './CostumeInventoryPanel';
 import {channelListingContext} from '../client/channel-contract.mjs';
 import {ChannelPanel} from './ChannelPanel';
 import {WorldSeasonNotice} from './WorldSeasonNotice';
-import {advanceDeliveryRoute, previewNextExit, previewExitRoute, rememberRoutePreview, restoreRoutePreview} from '../client/worldMap';
+import {type RoutePreview, advanceDeliveryRoute, previewNextExit, previewExitRoute, rememberRoutePreview, restoreRoutePreview} from '../client/worldMap';
 import {WorldMapPanel} from './WorldMapPanel';
 import {MainEventJournal} from './MainEventJournal';
 import {PlayerSaveSlots} from './PlayerSaveSlots';
@@ -314,8 +314,8 @@ export function App() {
   }
   const [journalDestinationOpen,setJournalDestinationOpen]=useState(false);
   const [focusStoryExit,setFocusStoryExit]=useState(false);
-  const [deliveryRoute, setDeliveryRoute] = useState<readonly string[]>([]);
-  const [isDeliveryPreview, setIsDeliveryPreview] = useState(false);
+  const [routePreview, setRoutePreview] = useState<RoutePreview>({route:[], delivery:false});
+  const {route:deliveryRoute, delivery:isDeliveryPreview, destinationNames} = routePreview;
   const previewDestination = deliveryRoute.at(-1);
   const deliveryCityId = isDeliveryPreview ? previewDestination : undefined;
   const [storyRouteIds, setStoryRouteIds] = useState<string[]>([]);
@@ -465,10 +465,12 @@ export function App() {
       if (stateRef.current?.map.id !== receivedGameState.map.id) {
         const savedPreview = restoreRoutePreview(receivedGameState);
         if (!previousFieldState && savedPreview) {
-          setDeliveryRoute(savedPreview.route);
-          setIsDeliveryPreview(savedPreview.delivery);
+          setRoutePreview(savedPreview);
         } else {
-          setDeliveryRoute(route => advanceDeliveryRoute(route, receivedGameState.map.id));
+          setRoutePreview(previous => {
+            const route = advanceDeliveryRoute(previous.route, receivedGameState.map.id);
+            return route.length ? {...previous, route} : {route:[], delivery:false};
+          });
         }
       }
       setCurrentEncounterNotice(previousFieldNotice=>
@@ -1135,7 +1137,7 @@ export function App() {
     discardWalk();
     renderer.current?.scene.endWorldWalkDisplay();
     setStoryRouteIds([]);
-    setDeliveryRoute([]);
+    setRoutePreview({route:[], delivery:false});
     walkingTarget.current = null;
     interruptedTarget.current = null;
     setChat("");
@@ -1672,6 +1674,10 @@ export function App() {
                   setJournalDestinationOpen(false);
                   setDrawer(WORLD_DRAWER_ID.worldMap);
                 }}>{t('app.compareNextLeg')}</button>}
+              {nextPreviewExit && deliveryRoute.length > 2 && destinationNames && !state.reservation && !showDefeatGuide &&
+                !hasMonsterSelection(trackedMonsterId, chosenFieldTarget) && (!selected || same(nextPreviewExit,selected)) &&
+                (!walking || same(nextPreviewExit,walking.route?.at(-1) ?? state.me.position)) &&
+                <small>{t('app.routeDestinationProgress',{place:destinationNames[locale],count:deliveryRoute.length-1})}</small>}
               {nextPreviewExit && !selected && !walking && !state.reservation && !showDefeatGuide &&
                 <button class="secondary compact" disabled={disabled} onClick={() => previewFieldExit(nextPreviewExit)}>
                   {t('app.worldMapSelectExit', {place:localizedMapName(nextPreviewExit.targetName ?? nextPreviewExit.target, nextPreviewExit.targetNameTranslations, locale)})}
@@ -1891,8 +1897,7 @@ export function App() {
               previewDestination={!activeStoryDestination && !journalDestinationOpen ? previewDestination : undefined}
               onClearPreview={()=>{
                 rememberRoutePreview(state, {route:[], delivery:false});
-                setDeliveryRoute([]);
-                setIsDeliveryPreview(false);
+                setRoutePreview({route:[], delivery:false});
                 setSelectedWorldDestination(undefined);
                 if (nextPreviewExit && selected && same(nextPreviewExit, selected)) selectField(null);
               }}
@@ -1907,12 +1912,11 @@ export function App() {
                 if (mapId !== null || !selected || !state.map.connections.some(exit=>same(exit, selected))) return;
                 selectField(null);
               })}
-              fieldConnections={state.map.connections} onSelectExit={(exit, routeIds) => {
+              fieldConnections={state.map.connections} onSelectExit={(exit, routeIds, destinationNames) => {
                 const deliveryTarget = journalDestinationOpen ? selectedWorldDestination : deliveryCityId;
-                const preview = previewExitRoute(state.map.id, routeIds, deliveryTarget);
+                const preview = {...previewExitRoute(state.map.id, routeIds, deliveryTarget), destinationNames};
                 rememberRoutePreview(state, preview);
-                setIsDeliveryPreview(preview.delivery);
-                setDeliveryRoute(preview.route);
+                setRoutePreview(preview);
                 if (routeIds.at(-1) === activeStoryDestination?.mapId) setStoryRouteIds(routeIds);
                 previewFieldExit(exit);
               }} />}
