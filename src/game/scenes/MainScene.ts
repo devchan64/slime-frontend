@@ -24,7 +24,8 @@ import {loadStoryActors,storyActorHeight} from '../story-actors';
 import {followShotCenter, storyActorDepth, resolveStoryCast, confirmedDirection, playStoryEffect, type FieldDirection} from '../storyDirector.mjs';
 import {drawActorContactShadow} from '@slime/engine/actor/actorContactShadow';
 import { turnPlaque, PLAQUE_HEIGHT, PLAQUE_RESOLUTION } from "@slime/engine/battle/turnPlaque";
-import { placeTurnBadge } from "../battle/turnBadge";
+import { SAENYEOK_SEASON } from "../../client/worldSeriesContract";
+import { clearRearAlly, placeTurnBadge } from "../battle/turnBadge";
 import { resolveTurnPlaquePosition, type TurnPlaqueBody } from "@slime/engine/battle/turnPlaquePlacement";
 import { drawBoardContact, isBoardEdge } from '@slime/engine/battle/boardContact';
 import { movementOutlineEdges } from '@slime/engine/battle/movementOutline';
@@ -746,7 +747,7 @@ export class MainScene extends Phaser.Scene {
   private fieldRestAnimation = new FieldRestAnimation();
   private fieldIdleAction = new FieldIdleAction();
   private animateFieldActors(now = performance.now()) {
-    const placed: { key: string; x: number; y: number; halfWidth: number; marker?: Phaser.GameObjects.Image }[] = [];
+    const placed: { key: string; x: number; y: number; halfWidth: number; badge: Phaser.GameObjects.Image; marker?: Phaser.GameObjects.Image }[] = [];
     const camera = this.cameras.main;
     const pixel = this.bufferScale / camera.zoom;
     const width = camera.width / camera.zoom, height = camera.height / camera.zoom;
@@ -825,7 +826,7 @@ export class MainScene extends Phaser.Scene {
             placed, badgesOnly ? [] : blockedMarks, markHalfWidth, markHalfHeight, badgesOnly ? [] : plaqueBodies, item.key));
         badge.setPosition(x, bottom);
         const marker = badge.getData(PLAQUE_MARKER) as Phaser.GameObjects.Image | undefined;
-        placed.push({ key:item.key, x, y: bottom, halfWidth, marker });
+        placed.push({ key:item.key, x, y: bottom, halfWidth, badge, marker });
         if (marker) {
           const tip = bottom - (PLAQUE_HEIGHT + 4 + 2 * Math.sin(now / 220)) * pixel;
           marker.setVisible(this.targetCells.has(`${position.column},${position.row}`))
@@ -834,6 +835,20 @@ export class MainScene extends Phaser.Scene {
       }
       const currentActorDepth = item.depth+(item.depth<this.annotationDepth() ? offset.depth : 0);
       if (item.object.depth !== currentActorDepth) item.object.setDepth(currentActorDepth);
+    }
+    const battle = this.state?.battle;
+    if (battle?.storySceneId && this.state?.me.achievementSeasonId === SAENYEOK_SEASON) {
+      const allies = new Set(battle.units.filter(unit => unit.side !== ENEMY_BATTLE_SIDE)
+        .map(unit => BATTLE_MOTION_PREFIX + unit.id));
+      const {width, height} = this.currentTileDimensions;
+      for (const entry of placed) {
+        const x = clearRearAlly(entry, placed, bodies, allies, PLAQUE_HEIGHT * pixel, pixel, view,
+          blockedMarks, width * BLOCKED_OVERLAY.markScale + pixel, height * BLOCKED_OVERLAY.markScale + pixel);
+        if (x === entry.x) continue;
+        entry.x = x;
+        entry.badge.setX(x);
+        entry.marker?.setX(x);
+      }
     }
     if (labels.length) {
       const badges = placed.map(({x, y, halfWidth}) => ({
