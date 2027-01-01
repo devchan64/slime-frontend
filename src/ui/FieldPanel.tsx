@@ -348,9 +348,10 @@ function entryGuard(state:State, connectionId:string) {
   return findFieldGuardCenter(state.map,connectionId);
 }
 
-export function FieldSelection({ nearbyMonsterSummary, facilityArrival, nearbyButton, onOpenCardStorage, guidedRoute, stopButton, encounterButton, exitButton, pendingGuildFocus, exitDetails, chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
+export function FieldSelection({ exitFailure, nearbyMonsterSummary, facilityArrival, nearbyButton, onOpenCardStorage, guidedRoute, stopButton, encounterButton, exitButton, pendingGuildFocus, exitDetails, chosenTargetName, chosenFieldTarget, state, selected, disabled, select, command, walking, walk, stop, encounter, disabledReason, gameSessionClient, now }: Props & {
   encounterButton?: import('preact').RefObject<HTMLButtonElement>;
   stopButton?: import('preact').RefObject<HTMLButtonElement>;
+  exitFailure?: {connectionId:string; message:string};
   nearbyMonsterSummary?: import('preact').Ref<HTMLDivElement>;
   facilityArrival?: import('preact').Ref<HTMLDivElement>;
   nearbyButton?: {current: HTMLButtonElement | null};
@@ -577,6 +578,8 @@ export function FieldSelection({ nearbyMonsterSummary, facilityArrival, nearbyBu
       {!monsters.length && !selectedCityBuilding && <div class="field-target">
         <div class="field-target-summary" ref={gate ? exitDetails : undefined} tabIndex={gate ? -1 : undefined} id={gate ? FIELD_EXIT_DETAILS_ID : undefined}>
           <strong>{blocked ? t(isWardTower(state.map, selected) ? 'field.wardTower' : 'field.blockedTerrain') : gate ? t('field.destinationHeading', {name:exitLabel(state, gate)}) : here ? t('field.currentPosition') : safe ? t('field.safeArea') : t('field.explorationPoint')}</strong>
+          {gate && here && exitFailure?.connectionId === gate.id &&
+            <small class="is-warning" role="alert">{exitFailure.message}</small>}
           {exitGridDistance !== null && path && path.length > exitGridDistance &&
             <small>{storyRouteLengthLabel(path.length, exitGridDistance)}</small>}
           {selectionCostLabel ? <small>{worldExit ? t('field.exitCost', {cost:selectionCostLabel}) : selectionCostLabel}</small>

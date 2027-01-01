@@ -551,6 +551,10 @@ export function App() {
   const selectedStoryDestination = !hasMonsterSelection(trackedMonsterId, chosenFieldTarget)
     && storyTravelDestination && selected && same(selected, storyTravelDestination)
     && state?.map.id === storyTravelDestination.mapId ? storyTravelDestination : null;
+  const [exitFailure, setExitFailure] = useState<{connectionId:string; error:ApiError}>();
+  useLayoutEffect(() => {
+    setExitFailure(undefined);
+  }, [selected, state?.generation, state?.me.id, state?.map.id, state?.me.position?.column, state?.me.position?.row]);
   const [storyMoveFailure,setStoryMoveFailure] = useState<Notice>("");
   useEffect(() => {
     setStoryMoveFailure("");
@@ -857,6 +861,8 @@ export function App() {
   const command = (path: string, body: Record<string, unknown> = {}, currentResultHandler?: FieldCommandHandler) =>
     run(async () => {
       const isWorldTransfer = transferCommandPaths.has(path);
+      const exitId = path === GAME_API_PATH.transitions && typeof body.connectionId === 'string' ? body.connectionId : undefined;
+      if (exitId) setExitFailure(undefined);
       if (isWorldTransfer) setTransferPending(true);
       try {
         const result = await client.command(path, body);
@@ -884,6 +890,11 @@ export function App() {
         }
         if (path === GAME_API_PATH.resume) navigatePlayerPage(PLAYER_PAGE_HASH.menu);
         return result;
+      }
+      catch (error) {
+        // 실시간 연결 상태가 하단 알림을 덮어도 거절된 출구에서 사유를 다시 읽을 수 있게 한다.
+        if (exitId && error instanceof ApiError && error.status === 409) setExitFailure({connectionId:exitId, error});
+        throw error;
       }
       finally { if (isWorldTransfer) setTransferPending(false); }
     });
@@ -1753,7 +1764,7 @@ export function App() {
               {(!resumeStoryHere || !activeStoryDestination || (activeFieldPosition && !fieldSelectionExpired)) && (
                 <FieldSelectionHelp onOpenEntrance={!disabled && !fieldSelectionExpired ? selectField : undefined} walking={walking} guidedRoute={guidedRoute} currentFieldState={state} selectedFieldPosition={fieldSelectionExpired ? null : activeFieldPosition} />
               )}
-              <FieldSelection nearbyMonsterSummary={nearbyMonsterSummary} facilityArrival={facilityArrival} nearbyButton={nearbyButton} onOpenCardStorage={() => openAccountStorageCategory()} guidedRoute={guidedRoute} stopButton={stopButton} encounterButton={encounterButton} exitButton={exitButton} pendingGuildFocus={loading || loadingRequested ? undefined : pendingGuildFocus} exitDetails={exitDetails} chosenFieldTarget={trackedMonsterId ? FIELD_TARGET_PREFIX.monster + trackedMonsterId : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
+              <FieldSelection exitFailure={exitFailure && {connectionId:exitFailure.connectionId, message:noticeText(exitFailure.error,locale,t)}} nearbyMonsterSummary={nearbyMonsterSummary} facilityArrival={facilityArrival} nearbyButton={nearbyButton} onOpenCardStorage={() => openAccountStorageCategory()} guidedRoute={guidedRoute} stopButton={stopButton} encounterButton={encounterButton} exitButton={exitButton} pendingGuildFocus={loading || loadingRequested ? undefined : pendingGuildFocus} exitDetails={exitDetails} chosenFieldTarget={trackedMonsterId ? FIELD_TARGET_PREFIX.monster + trackedMonsterId : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
                 disabledReason={renderFailed ? t('app.reconnectHelp') : !connected ? t('app.connectingHelp') : loading ? t('app.preparingMap') : t('app.processing')}
                 select={selectField} command={command} walking={walking} walk={requestedWalkingDestination => {if (guided===guidedWalk.current) void run(()=>walk(requestedWalkingDestination));}} encounter={id => void run(() => approachEncounter(id))}
                 stop={cancelWalking} />

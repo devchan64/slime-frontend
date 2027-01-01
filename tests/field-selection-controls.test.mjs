@@ -1611,3 +1611,15 @@ test('주변 출구와 건물은 각 미리보기로 연결하고 출구 해제 
   collectActionButtons(panel).find(node=>node.props.children==='해제').props.onClick();
   assert.deepEqual(calls,[entrance,'exit',null,'focus']);
 });
+
+test('맵 전환 거절 사유는 도착한 해당 출구에서만 표시한다',()=>{
+  const state=createSelectionFixture();
+  const gate={id:'exit',column:0,row:0,target:'forest',targetName:'숲'};
+  state.map.connections=[gate];
+  const message='현재 위치를 확인하세요.';
+  for(const [connectionId,selected,visible] of [['exit',gate,true],['other',gate,false],['exit',{column:1,row:0},false]]){
+    const panel=FieldSelection({state,selected,disabled:false,now:0,walking:null,exitFailure:{connectionId,message},
+      select(){},command(){assert.fail()},walk(){},stop(){}});
+    assert.equal(JSON.stringify(panel).includes(message),visible);
+  }
+});
