@@ -2694,10 +2694,10 @@ files:
   sha256: b67444556ccb9fcef4597ccc0ba19cd200f7f0bba7eda63b7ef43b20a554515a
 - path: assets/monsters/registered/heavy-escort/attack-main/sheet.png
   source_path: assets/sprites/monsters/registered/heavy-escort/attack-main/sheet.png
-  sha256: 66998bc4b41f070cca6dcc2ddedfb0f2e9df46680b6f28439c1cd3693781a4ea
+  sha256: 20ac0c6bca97db7d148cb105be4f9ea66c257cad443c9cad12c56a65eccf079d
 - path: assets/monsters/registered/heavy-escort/attack-main/sheet.animation.json
   source_path: assets/sprites/monsters/registered/heavy-escort/attack-main/sheet.animation.json
-  sha256: 50f6426f70eb3cfe46fac193795e07a34dc355e76a16926c1aba6ba6b1b1512c
+  sha256: 8d955df4431b04fae29540d9b42dd582b1dc7f07abcd0c6a66725f682301eae3
 - path: assets/monsters/registered/heavy-escort/hurt-main/sheet.png
   source_path: assets/sprites/monsters/registered/heavy-escort/hurt-main/sheet.png
   sha256: 620270ea610545d916f69c4f4aecf7f1ba9450b4d9cd46d6dc0a8b6ce84f90c5
