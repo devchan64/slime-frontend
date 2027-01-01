@@ -49,7 +49,7 @@ function createRendererHarness(){
   guidedWalk:{current:null},discardWalk:recordCurrentEvent('discardWalk'),stopWalkingDisplay:recordCurrentEvent('stopWalkingDisplay'),
   applyWorldSceneSnapshot:recordCurrentEvent('snapshot'), getLocale:()=> 'ko',inWorld:true,storyVolume:{current:0},currentBattleOverlayMode:{current:'MOVE'},container:{current:{}},renderer:{current:null},stopWalking:{current:false},
   battlePlaybackBlocked:{current:false},currentBattleAttackId:{current:null},
-  pendingFieldFocus:{current:null},battleReport:null,battleReportSceneSnapshot:{current:null},stateRef:{current:null},
+  menuFacilityFocus:{current:null},pendingFieldFocus:{current:null},battleReport:null,battleReportSceneSnapshot:{current:null},stateRef:{current:null},
   loadRendererModule:()=>currentModulePromise,client:{disconnect:recordCurrentEvent('disconnect')},reportFrontendError:recordCurrentEvent('reportFrontendError'),console:{error:recordCurrentEvent('error')}};
  for(const currentSetterName of ['setMovingLog','setRenderFailed','setRenderError','setRenderedLocation','setConnected','setStatus','setSelected','setTrackedMonsterId','setPickedFieldPositions','setChosenFieldTarget','setBattleSelectionIntent','setPlayingStoryMusic','setStoryPictures','setStoryCaption','setFieldPlayback'])currentEffectContext[currentSetterName]=recordCurrentEvent(currentSetterName);
  const cleanupCurrentEffect=vm.runInNewContext(currentEffectJavaScript+'\nexecuteWorldEffect();',currentEffectContext);
@@ -237,7 +237,7 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
     'journalBagView', 'journalStoryRequest', 'escortStorage', 'stateRef', 'battleReportSceneSnapshot']) currentSessionContext[currentRefName] = {current: 'prior'};
   for (const currentSetterName of ['setReviewReadingBookmarks','setStoryRouteIds', 'setChat', 'setNickname', 'setPlayerPage', 'setSelectedBagEquipment', 'setSelectedWorldDestination', 'setFocusStoryExit',
     'setAcknowledgedDefeat', 'setPendingArrival', 'setStoryEntryGeneration', 'setVerifiedDeveloperSession', 'setDrawer',
-    'setDeliveryRoute', 'setCurrentEncounterNotice', 'setJournalDestinationOpen', 'setSelected', 'setTrackedMonsterId', 'setPickedFieldPositions', 'setChosenFieldTarget',
+    'setRoutePreview', 'setCurrentEncounterNotice', 'setJournalDestinationOpen', 'setSelected', 'setTrackedMonsterId', 'setPickedFieldPositions', 'setChosenFieldTarget',
     'setBattleReport', 'setBattleReportOpened', 'setSynchronizedOutcome', 'setWorldGeneration', 'setState', 'setConnected',
     'setRequiresSessionLogin', 'setChatReadyKey', 'setChatMessages', 'setPreparationError', 'setNeedsDevelopmentPlayer',
     'setPlayerRoute', 'setStatus', 'setShowLoginHelp', 'setCommunityOpen']) {
@@ -259,7 +259,8 @@ test('월드 재접속과 뒤늦은 로그아웃은 입력을 유지하고 확�
     assert.equal(currentSessionContext.encounterSelectionRevision.current, previousSelectionRevision + 1);
     assert.ok(sessionStateChanges.has('setCurrentEncounterNotice'));
     assert.equal(sessionStateChanges.get('setCurrentEncounterNotice'), undefined);
-    assert.deepEqual(Array.from(sessionStateChanges.get('setDeliveryRoute')), []);
+    assert.deepEqual(Array.from(sessionStateChanges.get('setRoutePreview').route), []);
+    assert.equal(sessionStateChanges.get('setRoutePreview').delivery, false);
     assert.equal(currentSessionContext.recentHitNames.current, null);
     assert.equal(sessionStateChanges.get('discardWalk'),true);
     assert.equal(sessionStateChanges.get('setShowLoginHelp'), false);
