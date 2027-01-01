@@ -5,7 +5,7 @@ const currentBuildResult=await build({entryPoints:['src/ui/NpcDialogue.tsx'],bun
  currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportValue=>({path:currentImportValue.path,namespace:'npc-test'}));
  currentBuildContext.onLoad({filter:/.*/,namespace:'npc-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`export const useId=()=>'panel';export const useState=value=>globalThis.npcDeliveryHarness.useState(value);export const useRef=value=>globalThis.npcDeliveryHarness.useRef(value);export const useEffect=callback=>globalThis.npcDeliveryHarness.effects.push(callback);`:`export const getLocale=()=>globalThis.npcDeliveryHarness.locale??'ko';export const useTranslation=()=>({locale:getLocale(),t:(key,values)=>values?key+JSON.stringify(values):key});`}));
 }}]});
-const {NpcDialogue,canPreviewGiver,questGiverEntrance,citizenshipGuildGuidance}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
+const {NpcDialogue,deliveryCitizenshipLabel,canPreviewGiver,questGiverEntrance,citizenshipGuildGuidance}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
 function findDeliveryButton(currentNodeValue,currentButtonText){
  if(!currentNodeValue||typeof currentNodeValue!=='object')return null;
  if(currentNodeValue.type==='button'&&(currentNodeValue.props['aria-label']===currentButtonText||String(currentNodeValue.props.children).startsWith(currentButtonText)))return currentNodeValue;
@@ -258,4 +258,18 @@ test('수령처는 현재 도시의 다른 입구만 선택하며 길드 안내�
  assert.equal(canPreviewGiver({...shop,column:32},town,guild),false);
  assert.equal(canPreviewGiver({...shop,row:-1},town,guild),false);
  assert.equal(canPreviewGiver(shop,undefined,guild),false);
+});
+
+test('납품 도시 시민권은 대화와 같은 버전에서 유효할 때만 확인으로 표시한다',()=>{
+ const record={cityId:'reedhaven',status:'VALID',startsAt:50,expiresAt:120};
+ const me={version:4,citizenshipSummary:{records:[record]}};
+ const state={me,serverTime:90};
+ const page={playerVersion:4,serverTime:100};
+ const fallback='npc.destinationCitizenship';
+ assert.equal(deliveryCitizenshipLabel(state,page,'reedhaven',[]),'npc.citizenshipConfirmed');
+ assert.equal(deliveryCitizenshipLabel(state,page,'iseulon',[]),fallback);
+ assert.equal(deliveryCitizenshipLabel(state,page,'reedhaven',['CITIZENSHIP_REQUIRED']),fallback);
+ assert.equal(deliveryCitizenshipLabel(state,{...page,serverTime:120},'reedhaven',[]),fallback);
+ assert.equal(deliveryCitizenshipLabel(state,{...page,playerVersion:3},'reedhaven',[]),fallback);
+ assert.equal(deliveryCitizenshipLabel({...state,me:{version:4}},page,'reedhaven',[]),fallback);
 });

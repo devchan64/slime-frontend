@@ -1,3 +1,4 @@
+import {hasLocalCitizenship} from '../client/citizenship-summary-validation.mjs';
 import {deliveryPlace} from '../client/delivery-place.mjs';
 import {GUILD_FACILITY_KIND,localGuildEntrance} from './cityFacilityServices';
 import {rememberDeliveryCities} from '../client/remote-delivery.mjs';
@@ -19,6 +20,18 @@ import {FIELD_MODE} from '../client/travelContract';
 const NPC_QUEST_PAGE_SIZE=5;
 const GIVER_REQUIRED = 'GIVER_REQUIRED';
 const CITIZENSHIP_REQUIRED = 'CITIZENSHIP_REQUIRED';
+
+// 조회 당시의 시민권만 안내한다. 납품 가능 여부는 서버가 보낸 차단 조건을 따른다.
+export function deliveryCitizenshipLabel(
+  state: State | null | undefined, page: Pick<NpcDialoguePage, 'playerVersion' | 'serverTime'> | null,
+  cityId: string, blockedReasons: readonly string[],
+) {
+  const confirmed = state && page && state.me.version === page.playerVersion &&
+    !blockedReasons.includes(CITIZENSHIP_REQUIRED) &&
+    hasLocalCitizenship(state.me.citizenshipSummary, cityId, state.serverTime) &&
+    hasLocalCitizenship(state.me.citizenshipSummary, cityId, Math.max(state.serverTime, page.serverTime));
+  return confirmed ? 'npc.citizenshipConfirmed' : 'npc.destinationCitizenship';
+}
 
 export function citizenshipGuildGuidance(
   buildings: import('../client/types').CityBuilding[] | undefined,
@@ -248,7 +261,9 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
         {currentQuestEntry.destination&&'cityNameTranslations' in currentQuestEntry.destination&&currentQuestEntry.status!==QUEST_STATUS.completed&&currentQuestEntry.status!==QUEST_STATUS.expired&&
           !(currentQuestEntry.destination.cityId === gameSessionClient.state?.map?.id &&
             currentQuestEntry.blockedReasons.includes(CITIZENSHIP_REQUIRED)) &&
-          <p>{translateDialogueText('npc.destinationCitizenship',{city:currentQuestEntry.destination.cityNameTranslations[currentDialogueLocale]})}</p>}
+          <p>{translateDialogueText(deliveryCitizenshipLabel(
+            state, currentDialoguePage, currentQuestEntry.destination.cityId, currentQuestEntry.blockedReasons,
+          ), {city:currentQuestEntry.destination.cityNameTranslations[currentDialogueLocale]})}</p>}
         {currentQuestEntry.items.map(currentMaterialItem=><p class="npc-quest-material" key={currentMaterialItem.itemId}>{translateDialogueText(questMaterialKey(currentQuestEntry.status),{
           name:currentMaterialItem.nameTranslations[currentDialogueLocale],owned:currentMaterialItem.owned,required:currentMaterialItem.required})}</p>)}
         {currentQuestEntry.status!==QUEST_STATUS.expired&&<p class="npc-quest-reward">{translateDialogueText(questRewardKey(currentQuestEntry),{amount:currentQuestEntry.moneyP})}</p>}

@@ -25,6 +25,7 @@ deliveryMaterial: 'Consume {quantity} × {name}'
 deliveryConfirm: Deliver
 deliveryCancel: Go back
 destination: 'Deliver to: {city} · {name}'
+citizenshipConfirmed: 'Your {city} citizenship was valid when checked. It must still be valid at delivery.'
 destinationCitizenship: 'Completing this quest requires valid citizenship in {city}. Obtain it at the local Adventurers Guild. You can sell materials there to cover the fee even without citizenship.'
 
 questPages: Quest pages
