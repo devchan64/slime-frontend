@@ -94,6 +94,7 @@ test('한영 직물 수량과 젤리 의뢰별 원물 수량을 구별한다',as
     const currentMessagePack=parsePack(await readFile('src/i18n/locales/'+currentLocaleCode+'/workshop.yaml','utf8'),currentLocaleCode);
     assert.match(formatMessage(currentMessagePack.clothSource,{count:3}),/3.*2/);
     assert.match(currentMessagePack.useProteinJelly,/1.*2/);
+    assert.match(currentMessagePack.useProteinJelly, /슬라임 푸딩.*몬스터 유인향|Slime Pudding.*Monster Incense/);
   }
 });
 
@@ -111,4 +112,24 @@ test('여러 배치의 가용 수량만 합산하고 실과 직물을 구분한�
   }
   assert.equal(materialUseMessage('protein-jelly',false),undefined);
   assert.equal(materialUseMessage('missing-material',true),undefined);
+});
+
+test('공방 신규 품목 여섯 종은 견적 전에 한영 효과와 조건을 제공한다', async () => {
+  const productEffectBundle = await build({
+    entryPoints: ['src/client/inventoryDescription.ts'], bundle: true, write: false, format: 'esm',
+  });
+  const {workshopProductEffect} = await import('data:text/javascript;base64,' +
+    Buffer.from(productEffectBundle.outputFiles[0].text).toString('base64'));
+  for (const [productIdentifier, koreanEffectPattern, englishEffectPattern] of [
+    ['dissection-knife', /획득률은 그대로/, /Drop rates are unchanged/],
+    ['slime-pudding', /HP를 3/, /3 HP/],
+    ['reed-boots', /갈대밭/, /reed beds/],
+    ['camp-tarp', /분당 HP/, /per minute/],
+    ['monster-incense', /선공 몬스터/, /aggressive monsters/],
+    ['starlight-scope', /정찰 거리/, /scouting range/],
+  ]) {
+    assert.match(workshopProductEffect(productIdentifier, 'ko'), koreanEffectPattern);
+    assert.match(workshopProductEffect(productIdentifier, 'en'), englishEffectPattern);
+  }
+  assert.equal(workshopProductEffect('unknown', 'en'), undefined);
 });

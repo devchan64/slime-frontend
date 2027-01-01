@@ -1,4 +1,4 @@
-import {WORLD_WORKSHOP_ITEMS} from './worldWorkshopItems';
+import {WORLD_WORKSHOP_ITEMS, worldWorkshopItemIds} from './worldWorkshopItems';
 import {WORLD_TRAINING_STAFF} from './worldSeriesContract';
 import {BAG_ITEM_KIND} from './production-bag-validation.mjs';
 import type {EquipmentInstanceEntry} from './equipment';
@@ -57,4 +57,20 @@ export function inventoryDescription(item: Supply | EquipmentInstanceEntry, loca
     if (item.kind === BAG_ITEM_KIND.material) return 'A material used in crafting.';
   }
   return item.description;
+}
+
+const workshopKoreanEffects = new Map<string, string>([
+  [WORLD_WORKSHOP_ITEMS.dissectionKnifeItem, '해부를 익히고 장착하면 일반 처치 시 재료 보존 판정에 해부 1레벨을 더합니다. 획득률은 그대로입니다.'],
+  [WORLD_WORKSHOP_ITEMS.slimePuddingItem, '먹으면 HP를 3 회복합니다.'],
+  [WORLD_WORKSHOP_ITEMS.reedBootsItem, '장착하면 진흙과 갈대밭에서 추가 이동 비용이 발생할 때 1 FP 덜 소모합니다.'],
+  [WORLD_WORKSHOP_ITEMS.portableCampTarp, '장착하고 야외에서 휴식하면 분당 HP를 1 더 회복합니다.'],
+  [WORLD_WORKSHOP_ITEMS.monsterIncenseItem, '야외에 설치합니다. 표식 두 칸 안에서는 선공 몬스터가 한 칸 더 멀리서 나를 감지합니다.'],
+  [WORLD_WORKSHOP_ITEMS.starlightScopeItem, '정찰을 사용할 수 있을 때 장착하면 정찰 거리가 1칸 늘어납니다.'],
+]);
+
+export function workshopProductEffect(productIdentifier: string, interfaceLocale: 'ko' | 'en') {
+  if (!worldWorkshopItemIds.has(productIdentifier)) return undefined;
+  const productDescriptions = interfaceLocale === SUPPORTED_INTERFACE_LOCALE.korean
+    ? workshopKoreanEffects : englishDescriptions;
+  return productDescriptions.get(productIdentifier);
 }

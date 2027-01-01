@@ -207,3 +207,44 @@ for(const page of [2,3,4])test(`대체 사냥 ${page}페이지에서 재조회·
  assert.equal(rows()[0][encounterAttribute],entries[0].encounterId);
  assert.equal(posts.length,7);
 });
+
+test('사냥 정산 후 목록 응답이 늦어도 같은 행이 잠긴 채 남고 두 번 결제되지 않는다', async t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const currentHuntHooks=installHuntHooks(t);
+ const currentHuntClient=createHuntSession();
+ const originalHuntRequest=currentHuntClient.request.bind(currentHuntClient);
+ let resumeCatalogRead;
+ currentHuntClient.request=async (requestPath,requestBody)=>{
+  if(requestPath===catalogPath && currentHuntClient.posts.length)
+   await new Promise(resolve=>{resumeCatalogRead=resolve;});
+  return originalHuntRequest(requestPath,requestBody);
+ };
+ let latestHuntPanel;
+ function renderedHuntRows(){
+  currentHuntHooks.begin();
+  const panel=SubstituteHuntPanel({gameSessionClient:currentHuntClient,actionsAreDisabled:false});
+  latestHuntPanel=panel;
+  return huntButtons(panel).filter(button=>button[encounterAttribute]);
+ }
+ renderedHuntRows();
+ for(const mountedEffect of currentHuntHooks.effects) mountedEffect();
+ await new Promise(resolve=>setImmediate(resolve));
+ const originalTargetRows=renderedHuntRows();
+ originalTargetRows[1].onClick();
+ await new Promise(resolve=>setImmediate(resolve));
+ const lockedTargetRows=renderedHuntRows();
+ const stopDelayedProgress=currentHuntHooks.effects.at(-2)();
+ assert.doesNotMatch(JSON.stringify(latestHuntPanel),/hunts\.processing/);
+ t.mock.timers.tick(300);
+ renderedHuntRows();
+ assert.match(JSON.stringify(latestHuntPanel),/hunts\.processing/);
+ stopDelayedProgress();
+ assert.deepEqual(lockedTargetRows.map(row=>row[encounterAttribute]),originalTargetRows.map(row=>row[encounterAttribute]));
+ assert.ok(lockedTargetRows.every(row=>row.disabled));
+ originalTargetRows[1].onClick();
+ assert.equal(currentHuntClient.posts.length,1);
+ resumeCatalogRead();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(renderedHuntRows()[1].disabled,false);
+ assert.equal(currentHuntClient.state.me.fp,98);
+});

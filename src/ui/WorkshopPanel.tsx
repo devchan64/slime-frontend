@@ -1,3 +1,5 @@
+import {workshopProductEffect} from '../client/inventoryDescription';
+import {BagItemIcon} from './BagItemIcon';
 import {missingWorkshopBatchCount, WOVEN_CLOTH_MATERIAL} from '../client/materialUseGuide';
 import {CLEAN_WATER_MATERIAL,readWorkshopWaterOffer,WATER_PURCHASE_SUFFIX,type WorkshopWaterOffer} from '../client/workshop-water.mjs';
 import {workshopSeasonTiming, workshopSeasonMessage} from './workshopSeasonTiming';
@@ -216,6 +218,8 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
   const balance = currentQuoteResponse && workshopQuoteBalance(currentQuoteResponse.ownedCoins, currentQuoteResponse.quote.costP);
   const saleEntrance = balance?.insufficient && !guildEntrance && !workshopCreationUncertain && onShowGuild
     ? localGuildEntrance(gameSessionClient.state?.map.buildings) : undefined;
+  const selectedProductEffect = currentSelectedOption && !currentSelectedOption.repairItem
+    ? workshopProductEffect(currentSelectedOption.id, currentWorkshopLocale) : undefined;
   const selectionNotice = workshopEmptyNotice(currentContractKind, currentSelectionOptions.length,
     !!currentContractPage && !workshopRequestPending && !currentWorkshopNotice);
   return <section class="workshop-panel">
@@ -257,6 +261,10 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
             : nameTranslations[currentWorkshopLocale]}
         </option>)}
       </select></label>
+      {selectedProductEffect && <div class="workshop-product-effect" role="status">
+        <BagItemIcon itemId={currentTargetIdentifier} kind={currentContractKind === WORKSHOP_CONTRACT_KIND.consumable ? 'consumable' : 'equipment'}/>
+        <span>{selectedProductEffect}</span>
+      </div>}
       {requiresWorkshopQuantity(currentContractKind)&&<label>{translateWorkshopText('workshop.quantity')}<input type="number" min="1" max={MAX_WORKSHOP_QUANTITY} step="1" aria-invalid={!quantityValid} value={currentRequestedQuantity} disabled={currentControlsDisabled}
         onInput={event => changeProductionQuantity(Number(event.currentTarget.value))}/></label>}
       {!quantityValid && <p role="status" class="is-warning">{translateWorkshopText('workshop.invalidQuantity',{max:MAX_WORKSHOP_QUANTITY})}</p>}
@@ -347,7 +355,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
     </div>}
       </div>
       <div hidden={currentWorkshopView!==WORKSHOP_PANEL_VIEW.contracts}>
-      <h3>{translateWorkshopText('workshop.contracts')}</h3>
+      <h3>{translateWorkshopText('workshop.contracts')} · {translateWorkshopText(`workshop.${currentContractKind}`)}</h3>
       {currentContractPage&&!currentContractPage.entries.length&&<p>{translateWorkshopText('workshop.empty')}</p>}
       <ul>{currentContractPage?.entries.map(currentContractEntry=><li key={currentContractEntry.contractId}>
         <strong>{currentContractEntry.quote.definitionSnapshot?.[currentWorkshopLocale===SUPPORTED_INTERFACE_LOCALE.korean?'name':'englishName']??translateWorkshopText('workshop.repair')}{requiresWorkshopQuantity(currentContractEntry.kind)?' × '+currentContractEntry.quote.quantity:''}{currentContractEntry.quote.productionResult?' · Lv.'+currentContractEntry.quote.productionResult.itemLevel:''}</strong>

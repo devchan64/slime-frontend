@@ -381,3 +381,5 @@ compareNextLeg: "Compare routes to saved destination"
 
 openCurrentFacility: "Here · Open {name}"
 routeBothOptions: "Protected route · Same as the lowest expected FP route"
+incenseNeedsOutdoors: Leave town and use the incense from your bag outdoors.
+healingAlreadyFull: You cannot use this while your HP is full.

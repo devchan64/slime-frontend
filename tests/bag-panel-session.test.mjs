@@ -114,7 +114,7 @@ test('동일 배치 속성만 합산하고 한 번에 소비할 수 있는 실�
   assert.equal(entries[0].quantity,1);
 });
 
-function inspectBag(page, inspect, me = {}, openQuestJournal, initialMaterialView) {
+function inspectBag(page, inspect, me = {}, openQuestJournal, initialMaterialView, consumableTestProps = {}) {
   const previousHarness = globalThis.bagSessionHarness;
   const state = new Map();
   let index;
@@ -135,7 +135,7 @@ function inspectBag(page, inspect, me = {}, openQuestJournal, initialMaterialVie
       nodes.push(node);
       for (const child of [node.props.children].flat(Infinity)) visit(child);
     }
-    visit(BagPanel({me:{id:'player',skills:{},...me}, gameSessionClient:{}, initialMaterialView, openQuestJournal, openEquipmentLoadout() {}}));
+    visit(BagPanel({me:{id:'player',skills:{},...me}, gameSessionClient:{}, initialMaterialView, openQuestJournal, openEquipmentLoadout() {}, ...consumableTestProps}));
     return nodes;
   }
   try { inspect(render); }
@@ -329,5 +329,24 @@ test('의뢰 기록 복귀 시에만 재료 목록의 의뢰 버튼에 한 번 �
       journal.ref(button);
       assert.equal(focused,restoreJournalFocus?1:0);
     },{},()=>{},{search:'',page:0,recentFirst:true,restoreJournalFocus});
+  }
+});
+
+test('마을에서는 유인향만 제한하고 푸딩은 서버의 HP 완충 판정을 따른다', () => {
+  for (const safeTown of [true, false]) {
+    const currentBagPlayer = {id:'player', mode:'FIELD', fp:5, hp:15, maxHp:15, healthFull:safeTown};
+    const currentBagClient = {state:{map:{safeTown}, me:currentBagPlayer}};
+    const currentBagItems = ['monster-incense','trail-chalk','slime-pudding'].map((definitionId,index)=>({
+      id:'batch-'+index,definitionId,kind:'consumable',quantity:1,weightG:1,nameTranslations:{ko:definitionId},
+      useAction:index===2 ? {type:'RESTORE_HP',restorationHp:3,consumedOnSuccess:1}
+        : {type:'PLACE_MARKER',markerKind:'ROUTE',validSeconds:180,consumedOnSuccess:1},
+    }));
+    inspectBag({items:[],bag:{items:currentBagItems,knownWeightG:3,capacityG:1000}},render=>{
+      const renderedBagNodes=render();
+      const bagUseButtons=renderedBagNodes.filter(node=>node.type==='button' && ['app.useMarkerItem','app.useHealingItem'].includes(node.props.children));
+      assert.deepEqual(bagUseButtons.map(node=>node.props.disabled),[safeTown,false,safeTown]);
+      for(const messageKey of ['app.incenseNeedsOutdoors','app.healingAlreadyFull'])
+        assert.equal(renderedBagNodes.some(node=>node.props.children===messageKey),safeTown);
+    },currentBagPlayer,undefined,undefined,{gameSessionClient:currentBagClient,actionsAreDisabled:false,submitConsumableUse(){}});
   }
 });

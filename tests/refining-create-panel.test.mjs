@@ -65,6 +65,10 @@ for(const scenario of ['submit','retry','short','noDelivery','unverified'])test(
   currentPanelTree=renderRefiningPanel();findRefiningButton(currentPanelTree,'workshop.refiningQuote').props.onClick();await new Promise(resolvePendingWork=>setImmediate(resolvePendingWork));
   currentPanelTree=renderRefiningPanel();const currentSubmitButton=findRefiningButton(currentPanelTree,'workshop.refiningSubmit');assert.ok(currentSubmitButton);
   assert.ok(findRefiningButton(currentPanelTree,'workshop.closeQuote'));
+  currentClientState.me.version=2;
+  assert.match(JSON.stringify(renderRefiningPanel()),/workshop.refreshRefiningQuote/);
+  currentClientState.me.version=1;
+  assert.doesNotMatch(JSON.stringify(renderRefiningPanel()),/workshop.refreshRefiningQuote/);
   if (short) {
    assert.equal(currentSubmitButton.props.disabled,true);
    assert.match(JSON.stringify(currentPanelTree),/workshop.refiningShortfall2/);

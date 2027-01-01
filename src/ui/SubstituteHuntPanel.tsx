@@ -5,6 +5,7 @@ import {currentHuntSessionIdentity,getSubstituteHuntCommand} from '../client/sub
 import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 const SUBSTITUTE_HUNT_PAGE_SIZE=10;
+const HUNT_PROGRESS_DELAY_MS = 300;
 const HUNT_UNAVAILABLE_LABELS:Record<string,string>={[HUNT_COST_PENDING]:'hunts.costPending',INVALID_STATE:'hunts.invalidState',FIRST_HUNT_REQUIRED:'hunts.firstRequired',INSUFFICIENT_FP:'hunts.fpRequired'};
 export function SubstituteHuntPanel({gameSessionClient,actionsAreDisabled,isHuntPanelActive=true}:{gameSessionClient:Client;actionsAreDisabled:boolean;isHuntPanelActive?:boolean}){
  const {t:translateHuntText,locale:currentHuntLocale}=useTranslation();
@@ -14,12 +15,13 @@ export function SubstituteHuntPanel({gameSessionClient,actionsAreDisabled,isHunt
  const [currentCatalogNotice,setCurrentCatalogNotice]=useState<Notice>('');
  const [currentHuntReceipt,setCurrentHuntReceipt]=useState<SubstituteHuntReceipt|null>(null);
  const [currentRequestPending,setCurrentRequestPending]=useState(false);
+ const [showHuntProgress,setShowHuntProgress]=useState(false);
  const currentMountedReference=useRef(true);
  const currentBusyReference=useRef(false);
  const currentSessionReference=useRef(currentHuntSessionIdentity(gameSessionClient));
  const currentHuntController=getSubstituteHuntCommand(gameSessionClient);
  function matchesHuntSession(){return currentMountedReference.current&&currentSessionReference.current===currentHuntSessionIdentity(gameSessionClient);}
- async function loadHuntCatalog(){
+ async function loadHuntCatalog(afterCompletedHunt = false){
   if (currentBusyReference.current || !matchesHuntSession()) return;
   currentBusyReference.current=true;setCurrentRequestPending(true);setCurrentCatalogNotice('');
   try {
@@ -33,7 +35,12 @@ export function SubstituteHuntPanel({gameSessionClient,actionsAreDisabled,isHunt
     const lastPageIndex = Math.max(0, Math.ceil(receivedHuntCatalog.encounters.length / SUBSTITUTE_HUNT_PAGE_SIZE) - 1);
     if (currentTargetPage > lastPageIndex) setCurrentTargetPage(lastPageIndex);
   }
-  catch(currentRequestError){if(matchesHuntSession())setCurrentCatalogNotice(currentRequestError as Error);}
+  catch(currentRequestError){
+    if(matchesHuntSession()){
+      if(afterCompletedHunt) setCurrentHuntCatalog(null);
+      setCurrentCatalogNotice(currentRequestError as Error);
+    }
+  }
   finally{currentBusyReference.current=false;if(matchesHuntSession())setCurrentRequestPending(false);}
  }
  async function executeHuntSelection(currentEncounterIdentifier:string){
@@ -43,22 +50,41 @@ export function SubstituteHuntPanel({gameSessionClient,actionsAreDisabled,isHunt
   currentBusyReference.current=true;setCurrentRequestPending(true);setCurrentHuntNotice('');setCurrentCatalogNotice('');setCurrentHuntReceipt(null);
   try{
    const currentCommandReceipt=await currentHuntController.executeHuntCommand(currentEncounterIdentifier,currentHuntCatalog?.playerVersion??currentHuntController.pendingHuntRequest!.expectedVersion);
-   if(matchesHuntSession()){setCurrentHuntReceipt(currentCommandReceipt);setCurrentHuntCatalog(null);}
+   // 결제 후 재조회 동안 현재 행을 잠근 채 유지해 스크롤 위치가 바뀌지 않게 한다.
+   if(matchesHuntSession()) setCurrentHuntReceipt(currentCommandReceipt);
   }catch(currentRequestError){if(matchesHuntSession()){setCurrentHuntNotice(currentRequestError as Error);setCurrentHuntCatalog(null);}}
-  finally{currentBusyReference.current=false;if(matchesHuntSession()){setCurrentRequestPending(false);if(!currentHuntController.pendingHuntRequest)void loadHuntCatalog();}}
+  finally{
+   currentBusyReference.current=false;
+   if(matchesHuntSession()){
+    if(currentHuntController.pendingHuntRequest) setCurrentRequestPending(false);
+    else void loadHuntCatalog(true);
+   }
+  }
  }
  useEffect(()=>()=>{currentMountedReference.current=false;},[]);
+ // 짧은 요청마다 FP 표시가 처리 문구로 바뀌지 않게 한다. 입력 잠금은 즉시 적용한다.
+ useEffect(()=>{
+  if (!currentRequestPending) {
+   setShowHuntProgress(false);
+   return;
+  }
+  const progressDelayTimer = setTimeout(()=>setShowHuntProgress(true), HUNT_PROGRESS_DELAY_MS);
+  return ()=>clearTimeout(progressDelayTimer);
+ },[currentRequestPending]);
  useEffect(()=>{if(isHuntPanelActive)void loadHuntCatalog();},[isHuntPanelActive]);
  const currentTargetPageCount=Math.max(1,Math.ceil((currentHuntCatalog?.encounters.length??0)/SUBSTITUTE_HUNT_PAGE_SIZE));
  const displayedTargetPageIndex=Math.min(currentTargetPage,currentTargetPageCount-1);
  return <section aria-label={translateHuntText('hunts.substituteTitle')}>
   <h3>{translateHuntText('hunts.substituteTitle')}</h3><p>{translateHuntText('hunts.substituteHelp')}</p>
   <button class="secondary compact" disabled={currentRequestPending||actionsAreDisabled} onClick={()=>void loadHuntCatalog()}>{translateHuntText('hunts.refreshTargets')}</button>
-  {currentRequestPending&&<p role="status">{translateHuntText('hunts.processing')}</p>}
+  {(currentRequestPending || currentHuntCatalog) && <p role="status">
+    {!currentHuntCatalog || (currentRequestPending && showHuntProgress) ? translateHuntText('hunts.processing')
+      : translateHuntText('hunts.fpBalance',{amount:currentHuntCatalog.fp})}
+  </p>}
   {currentCatalogNotice&&<p role="alert">{noticeText(currentCatalogNotice,currentHuntLocale,translateHuntText)}</p>}
   {currentHuntNotice&&<p role="alert">{noticeText(currentHuntNotice,currentHuntLocale,translateHuntText)}</p>}
-  {currentHuntController.pendingHuntRequest&&<p>{translateHuntText('hunts.uncertain')} <button disabled={currentRequestPending||actionsAreDisabled} onClick={()=>void executeHuntSelection(currentHuntController.pendingHuntRequest!.encounterId)}>{translateHuntText('hunts.retry')}</button></p>}
-  {currentHuntCatalog&&<><p>{translateHuntText('hunts.fpBalance',{amount:currentHuntCatalog.fp})}</p>{currentTargetPageCount>1&&<nav class="record-page-navigation" aria-label={translateHuntText('hunts.targetPagination')}>
+  {!currentRequestPending&&currentHuntController.pendingHuntRequest&&<p>{translateHuntText('hunts.uncertain')} <button disabled={currentRequestPending||actionsAreDisabled} onClick={()=>void executeHuntSelection(currentHuntController.pendingHuntRequest!.encounterId)}>{translateHuntText('hunts.retry')}</button></p>}
+  {currentHuntCatalog&&<>{currentTargetPageCount>1&&<nav class="record-page-navigation" aria-label={translateHuntText('hunts.targetPagination')}>
    <button class="secondary" disabled={currentRequestPending||displayedTargetPageIndex===0} onClick={()=>setCurrentTargetPage(displayedTargetPageIndex-1)}>{translateHuntText('hunts.previous')}</button>
    <span role="status">{translateHuntText('hunts.targetPageNumber',{page:displayedTargetPageIndex+1,total:currentTargetPageCount})}</span>
    <button class="secondary" disabled={currentRequestPending||displayedTargetPageIndex+1>=currentTargetPageCount} onClick={()=>setCurrentTargetPage(displayedTargetPageIndex+1)}>{translateHuntText('hunts.next')}</button>

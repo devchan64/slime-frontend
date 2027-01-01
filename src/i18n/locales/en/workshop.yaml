@@ -109,7 +109,7 @@ useIronOre: "Workshop processing → Low-grade Smelted Iron Ingot."
 useMistMembrane: "Workshop processing → Low-grade Water Essence."
 useMossShell: "Workshop processing → Low-grade Moss Plate."
 useMothDust: "Workshop processing → Low-grade Moth Pigment. For moth lamps."
-useProteinJelly: "Workshop processing → Low-grade Refined Gelatin. For gel rations. Dissection training takes 1 raw jelly. First Delivery and Life Beyond the Waterway each take 2 raw jellies."
+useProteinJelly: "Workshop processing → Low-grade Refined Gelatin. For Slime Pudding, Monster Incense and gel rations. Dissection training takes 1 raw jelly. First Delivery and Life Beyond the Waterway each take 2 raw jellies."
 useRabbitFiber: "Workshop processing → Low-grade Rabbit Thread. Use 2 threads per woven cloth."
 useReedFiber: "Workshop processing → Low-grade Reed Thread. Use 2 threads per woven cloth. Ledgers and Reeds and Workshop Standards each take 2 raw fibers. Renewing Our Promise takes 1."
 useSalt: "Workshop processing → Low-grade Purified Salt. For salt broth or trail biscuits."
@@ -122,3 +122,4 @@ compareUses: "Uses and selling"
 saleAtGuild: "Check available quantities and current prices under Material sales at the guild."
 materialUse: Crafting uses
 useSnailDrop: Spore Snail loot. Check the workshop's processing list before planning to use it.
+refreshRefiningQuote: Your status changed. Request a new quote to check your current materials and balance.

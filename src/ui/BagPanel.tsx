@@ -1,4 +1,4 @@
-import {worldWorkshopItemIds} from '../client/worldWorkshopItems';
+import {WORLD_WORKSHOP_ITEMS, worldWorkshopItemIds} from '../client/worldWorkshopItems';
 import {materialUseMessage, hasGuildSaleGuide} from '../client/materialUseGuide';
 import {WORLD_TRAINING_STAFF} from '../client/worldSeriesContract';
 import {BAG_USE_ACTION} from '../client/bag-use-validation.mjs';
@@ -235,6 +235,9 @@ export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAre
       <ul class="bag-items bag-supplies">
         {currentSupplyEntries.slice(displayedSuppliesPageIndex*BAG_SUPPLIES_PAGE_SIZE,(displayedSuppliesPageIndex+1)*BAG_SUPPLIES_PAGE_SIZE).map(({item:currentMaterialEntry,quantity,usableItemId}) => {
           const currentDefinitionId = currentMaterialEntry.definitionId ?? currentMaterialEntry.id;
+          const incenseInTown = currentDefinitionId === WORLD_WORKSHOP_ITEMS.monsterIncenseItem
+            && gameSessionClient.state?.map?.safeTown === true;
+          const healingAtFullHealth = currentMaterialEntry.useAction?.type === BAG_USE_ACTION.restoreHp && isHealthFull(me);
           const currentUsageMessage = materialUseMessage(currentDefinitionId,me.openWorldOnly);
           return <li key={currentMaterialEntry.id}>
           <div><BagItemIcon itemId={currentDefinitionId} kind={currentMaterialEntry.kind}/><strong>{currentMaterialEntry.nameTranslations[currentLocaleCode]}{currentMaterialEntry.itemLevel !== undefined ? ` · Lv.${currentMaterialEntry.itemLevel}` : ''}</strong><span>×{quantity}</span></div>
@@ -273,11 +276,16 @@ export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAre
                 }
               }}/>
           </>}
+          {currentMaterialEntry.useAction && submitConsumableUse && incenseInTown && <small>{translateBagText('app.incenseNeedsOutdoors')}</small>}
+          {healingAtFullHealth && submitConsumableUse && <small>{translateBagText('app.healingAlreadyFull')}</small>}
           {currentMaterialEntry.useAction && submitConsumableUse && <button class="secondary compact"
             disabled={actionsAreDisabled || currentRequestPending || me.mode !== FIELD_MODE || !!me.battleId || (me.fp ?? 0) < 0
               || (currentMaterialEntry.useAction.type === BAG_USE_ACTION.restoreHp && (me.hp === undefined || me.maxHp === undefined || isHealthFull(me)))
-              || !usableItemId}
-            onClick={() => usableItemId && useBagConsumable(usableItemId)}>
+              || incenseInTown || !usableItemId}
+            onClick={() => {
+              if (currentDefinitionId === WORLD_WORKSHOP_ITEMS.monsterIncenseItem && gameSessionClient.state?.map?.safeTown) return;
+              if (usableItemId) useBagConsumable(usableItemId);
+            }}>
             {currentMaterialEntry.useAction.type === BAG_USE_ACTION.restoreHp
               ? translateBagText('app.useHealingItem',{amount:currentMaterialEntry.useAction.restorationHp,count:currentMaterialEntry.useAction.consumedOnSuccess})
               : translateBagText('app.useMarkerItem',{seconds:currentMaterialEntry.useAction.validSeconds,count:currentMaterialEntry.useAction.consumedOnSuccess})}

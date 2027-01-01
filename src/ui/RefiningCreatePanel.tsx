@@ -154,6 +154,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
  const citizenshipNotice = workshopCitizenshipNotice(gameSessionClient.state,currentCommandReference.current?.submitted === true);
  const currentControlsDisabled=actionsAreDisabled||currentRequestPending;
  const awaitingReceipt = !!currentCommandReference.current?.submitted;
+ const staleRefiningQuote = currentQuoteData && !awaitingReceipt && currentQuoteData.playerVersion !== gameSessionClient.state?.me.version;
  const editingDisabled = currentControlsDisabled || awaitingReceipt;
  function clearRefiningQuote(){setInputNames(undefined);setDeliveryNeed(undefined);setCurrentQuoteData(null);currentCommandReference.current=null;}
  return <section class="workshop-panel" hidden={hidden}>
@@ -176,6 +177,7 @@ export function RefiningCreatePanel({gameSessionClient,currentFacilityIdentifier
    <button ref={quoteButton} class="secondary compact" disabled={editingDisabled||!quantityValid} onClick={()=>void runRefiningRequest(requestRefiningQuote)}>{translateRefiningText('workshop.refiningQuote')}</button>
   </>}
   {currentQuoteData&&<div class="workshop-quote">
+   {staleRefiningQuote && <p class="is-warning" role="status">{translateRefiningText('workshop.refreshRefiningQuote')}</p>}
    <strong>{currentQuoteData.quote.outputMaterial[currentRefiningLocale===SUPPORTED_INTERFACE_LOCALE.korean?'name':'englishName']} × {currentQuoteData.quote.outputQuantity}</strong>
    <p>{translateRefiningText(inputNames ? 'workshop.refiningNamedSummary' : 'workshop.refiningSummary',{
      ...(inputNames ? {name:inputNames[currentRefiningLocale]} : {}),
