@@ -1,3 +1,4 @@
+import {materialUseMessage} from '../client/materialUseGuide';
 import {PLAYER_RECORD_PATHS} from '../client/player-record-paths.mjs';
 import {parseMainEventJournal} from '../client/mainEventJournal';
 import {preservationLabel, RAW_SOURCE_LABEL, type RawBatch} from '../client/rawBatches';
@@ -258,6 +259,7 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
     ? currentSelectedMaterial.unitPriceP * currentSaleQuantity : null;
   // 견적 뒤 잔액이 바뀌었거나 판매 응답을 기다리는 중에는 수령액을 더해 표시하지 않는다.
   const player = gameSessionClient.state?.me;
+  const selectedUseMessage = currentSelectedMaterial && materialUseMessage(currentSelectedMaterial.materialId,player?.openWorldOnly);
   const saleBalance = currentSaleQuote && !guildSaleUncertain && !guildRequestPending && guildSessionMatches()
     ? guildBalancePreview(player, currentSaleQuote.playerVersion, currentSaleQuote.totalPriceP) : null;
   const estimatedBalance = estimatedPayout !== null && currentMaterialCatalog &&
@@ -346,6 +348,8 @@ export function GuildTradePanel({gameSessionClient,currentFacilityIdentifier,act
               count: currentSelectedMaterial.quantity - currentSaleQuantity,
             })}
           </small>}
+        {selectedUseMessage && !guildSaleUncertain && !guildRequestPending &&
+          <small>{translateGuildText(selectedUseMessage)}</small>}
         <button ref={quoteButton} class="secondary compact" disabled={currentControlsDisabled||!currentSelectedMaterial||!validSaleQuantity}
           onClick={()=>void requestGuildQuote()}>{translateGuildText('guild.quote')}</button>
       </>}

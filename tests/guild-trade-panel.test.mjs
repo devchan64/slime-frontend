@@ -270,6 +270,8 @@ for (const variant of [...refreshedQuotes,'short','last','reserved','enough','co
     for (const currentPanelEffect of pendingPanelEffects) currentPanelEffect();
     await finishPendingRequests();
     findTradeSelection(renderTradePanel()).props.onChange({currentTarget:{value:'herb'}});
+    assert.equal(JSON.stringify(renderTradePanel()).includes('workshop.useHerb'),
+      currentSessionClient.state.me.openWorldOnly === true);
     if (['enough','story','storyLegacy'].includes(variant)) {
       const beforeEdits=currentRequestPaths.length;
       input(renderTradePanel(),true).props.onInput({currentTarget:{value:String(5 + available * 2 + 1)}});

@@ -1,4 +1,5 @@
 import {worldWorkshopItemIds} from '../client/worldWorkshopItems';
+import {materialUseMessage, hasGuildSaleGuide} from '../client/materialUseGuide';
 import {WORLD_TRAINING_STAFF} from '../client/worldSeriesContract';
 import {BAG_USE_ACTION} from '../client/bag-use-validation.mjs';
 import {BAG_ITEM_KIND} from '../client/production-bag-validation.mjs';
@@ -224,14 +225,22 @@ export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAre
         <button class="secondary" disabled={currentRequestPending||displayedSuppliesPageIndex+1>=currentSuppliesPageCount} onClick={()=>setCurrentSuppliesPage(displayedSuppliesPageIndex+1)}>{translateBagText('app.bagNextPage')}</button>
       </nav>}
       <ul class="bag-items bag-supplies">
-        {currentSupplyEntries.slice(displayedSuppliesPageIndex*BAG_SUPPLIES_PAGE_SIZE,(displayedSuppliesPageIndex+1)*BAG_SUPPLIES_PAGE_SIZE).map(({item:currentMaterialEntry,quantity,usableItemId}) => <li key={currentMaterialEntry.id}>
-          <div><BagItemIcon itemId={currentMaterialEntry.definitionId ?? currentMaterialEntry.id} kind={currentMaterialEntry.kind}/><strong>{currentMaterialEntry.nameTranslations[currentLocaleCode]}{currentMaterialEntry.itemLevel !== undefined ? ` · Lv.${currentMaterialEntry.itemLevel}` : ''}</strong><span>×{quantity}</span></div>
+        {currentSupplyEntries.slice(displayedSuppliesPageIndex*BAG_SUPPLIES_PAGE_SIZE,(displayedSuppliesPageIndex+1)*BAG_SUPPLIES_PAGE_SIZE).map(({item:currentMaterialEntry,quantity,usableItemId}) => {
+          const currentDefinitionId = currentMaterialEntry.definitionId ?? currentMaterialEntry.id;
+          const currentUsageMessage = materialUseMessage(currentDefinitionId,me.openWorldOnly);
+          return <li key={currentMaterialEntry.id}>
+          <div><BagItemIcon itemId={currentDefinitionId} kind={currentMaterialEntry.kind}/><strong>{currentMaterialEntry.nameTranslations[currentLocaleCode]}{currentMaterialEntry.itemLevel !== undefined ? ` · Lv.${currentMaterialEntry.itemLevel}` : ''}</strong><span>×{quantity}</span></div>
           {recentLoot.has(currentMaterialEntry.id) && <small>
             {translateBagText('battle.lastBattleReceived', {count:recentLoot.get(currentMaterialEntry.id)!})}
           </small>}
           {currentMaterialEntry.kind === BAG_ITEM_KIND.collection && <small>{translateBagText('app.bagCollection')}</small>}
           {currentMaterialEntry.kind === BAG_ITEM_KIND.refined && currentMaterialEntry.grade && <small>{translateBagText('app.bagRefinedMaterial')} · {translateBagText(BAG_REFINING_GRADE_KEYS[currentMaterialEntry.grade])}</small>}
           <p>{inventoryDescription(currentMaterialEntry, currentLocaleCode)}</p>
+          {currentUsageMessage && <details>
+            <summary>{translateBagText(hasGuildSaleGuide(currentDefinitionId) ? 'workshop.compareUses' : 'workshop.materialUse')}</summary>
+            <p>{translateBagText(currentUsageMessage)}</p>
+            {hasGuildSaleGuide(currentDefinitionId) && <p>{translateBagText('workshop.saleAtGuild')}</p>}
+          </details>}
           {currentMaterialEntry.weightG !== null && <p>{quantity > 1
             ? translateBagText('app.stackWeight', {
                 weight:currentMaterialEntry.weightG.toLocaleString(currentLocaleCode),
@@ -265,7 +274,7 @@ export function BagPanel({initialMaterialView, me, gameSessionClient, actionsAre
               ? translateBagText('app.useHealingItem',{amount:currentMaterialEntry.useAction.restorationHp,count:currentMaterialEntry.useAction.consumedOnSuccess})
               : translateBagText('app.useMarkerItem',{seconds:currentMaterialEntry.useAction.validSeconds,count:currentMaterialEntry.useAction.consumedOnSuccess})}
           </button>}
-        </li>)}
+        </li>;})}
       </ul></>}
       {currentBagCategory===BAG_ITEM_CATEGORY.equipment && (equipmentPageCursorHistory.length>1||currentInventoryPage.nextCursor) && <nav class="record-page-navigation" aria-label={translateBagText('app.bagEquipmentPagination')}>
         <button class="secondary" disabled={currentRequestPending||equipmentPageCursorHistory.length===1} onClick={()=>void loadBagInventory(equipmentPageCursorHistory.slice(0,-1),true)}>{translateBagText('app.bagPreviousPage')}</button>

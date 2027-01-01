@@ -1,3 +1,4 @@
+import {missingWorkshopBatchCount, WOVEN_CLOTH_MATERIAL} from '../client/materialUseGuide';
 import {CLEAN_WATER_MATERIAL,readWorkshopWaterOffer,WATER_PURCHASE_SUFFIX,type WorkshopWaterOffer} from '../client/workshop-water.mjs';
 import {workshopSeasonTiming, workshopSeasonMessage} from './workshopSeasonTiming';
 import type {State,Position} from '../client/types';
@@ -62,7 +63,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
     try{await currentRequestAction();}catch(currentRequestError){if(workshopSessionMatches())setCurrentWorkshopNotice(currentRequestError as Error);}
     finally{pendingWorkshopReference.current=false;if(workshopSessionMatches())setWorkshopRequestPending(false);}
   }
-  async function loadWorkshopContents(currentRequestedKind:WorkshopContractKind,currentPageCursor:string|null=null){
+  async function loadWorkshopContents(currentRequestedKind:WorkshopContractKind,currentPageCursor:string|null=null,preferredProductId?:string){
     await runWorkshopRequest(async()=>{
       const receivedContractPage=parseWorkshopContracts(await gameSessionClient.request(`${workshopContractPath(currentFacilityIdentifier)}?kind=${currentRequestedKind}${currentPageCursor?'&after='+encodeURIComponent(currentPageCursor):''}`),currentRequestedKind);
       if(!workshopSessionMatches())return;
@@ -76,7 +77,8 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
         setCurrentWaterOffer(currentRequestedKind===WORKSHOP_CONTRACT_KIND.consumable ? readWorkshopWaterOffer(workshopCatalogResponse) : null);
         setCurrentContractKind(currentRequestedKind);setCurrentContractPage(receivedContractPage);contractObservedAtReference.current=performance.now();setCurrentContractCursor(currentPageCursor);attemptedRefreshKeyReference.current='';setCurrentSelectionOptions(receivedSelectionOptions);
         if (currentRequestedKind !== currentContractKind) setCurrentRequestedQuantity(1);
-        setCurrentTargetIdentifier('');setCurrentQuoteResponse(null);quotedRequestReference.current=null;}
+        const requestedCatalogOption = receivedSelectionOptions.find(currentCatalogOption => currentCatalogOption.id === preferredProductId);
+        selectWorkshopProduct(requestedCatalogOption, 1);}
     });
   }
   async function purchaseWorkshopWater() {
@@ -179,6 +181,17 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
   const currentBatchSlots=['craft','consumable'].includes(currentContractKind)?(currentSelectedOption?.batchSlots??[]):[];
   const currentBatchSelectionValid=currentBatchSlots.every(currentBatchSlot=>currentBatchSlot.choices.reduce((currentTotalQuantity,currentBatchChoice)=>currentTotalQuantity+(currentBatchQuantities[currentBatchChoice.batchId]??0),0)===currentBatchSlot.requiredQuantity*currentQuantityMultiplier
     &&currentBatchSlot.choices.every(currentBatchChoice=>{const currentBatchQuantity=currentBatchQuantities[currentBatchChoice.batchId]??0;return Number.isSafeInteger(currentBatchQuantity)&&currentBatchQuantity>=0&&currentBatchQuantity<=currentBatchChoice.ownedQuantity;}));
+  function selectWorkshopProduct(selectedWorkshopOption:WorkshopSelectionOption | undefined, selectedProductQuantity:number) {
+    const selectedMaterialSlots = selectedWorkshopOption?.materialSlots ??
+      (selectedWorkshopOption?.materialSelection ? [selectedWorkshopOption.materialSelection] : []);
+    setCurrentTargetIdentifier(selectedWorkshopOption?.id ?? '');
+    setCurrentBatchQuantities({});
+    setCurrentMaterialQuantities(Object.fromEntries(selectedMaterialSlots.map(selectedMaterialSlot =>
+      [selectedMaterialSlot.defaultMaterialId, selectedMaterialSlot.requiredQuantity * selectedProductQuantity])));
+    setCurrentQuoteResponse(null);
+    quotedRequestReference.current = null;
+  }
+
   function changeProductionQuantity(quantity: number) {
     setCurrentRequestedQuantity(quantity);
     setCurrentMaterialQuantities(resizeWorkshopMaterials(currentMaterialSlots, currentMaterialQuantities, quantity));
@@ -235,9 +248,8 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
       {workshopRequestPending&&<p role="status">{translateWorkshopText('workshop.pending')}</p>}
       <div hidden={currentWorkshopView!==WORKSHOP_PANEL_VIEW.request}>
       <label>{translateWorkshopText('workshop.item')}<select value={currentTargetIdentifier} disabled={currentControlsDisabled} onChange={currentSelectionEvent=>{
-        setCurrentTargetIdentifier(currentSelectionEvent.currentTarget.value);setCurrentBatchQuantities({});
-        const currentSelectedOption=currentSelectionOptions.find(currentSelectionOption=>currentSelectionOption.id===currentSelectionEvent.currentTarget.value);
-        setCurrentMaterialQuantities(Object.fromEntries((currentSelectedOption?.materialSlots??(currentSelectedOption?.materialSelection?[currentSelectedOption.materialSelection]:[])).map(currentSlot=>[currentSlot.defaultMaterialId,currentSlot.requiredQuantity*(quantityValid ? currentQuantityMultiplier : 1)])));setCurrentQuoteResponse(null);quotedRequestReference.current=null;}}>
+        selectWorkshopProduct(currentSelectionOptions.find(currentSelectionOption=>currentSelectionOption.id===currentSelectionEvent.currentTarget.value),
+          quantityValid ? currentQuantityMultiplier : 1);}}>
         <option value="">{translateWorkshopText('workshop.choose')}</option>
         {currentSelectionOptions.map(({id, nameTranslations, repairItem}) => <option key={id} value={id}>
           {repairItem
@@ -270,17 +282,24 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
             }}>{translateWorkshopText('workshop.adjustMaterial',{name:choice.nameTranslations[currentWorkshopLocale],quantity})}</button>)}
         </div>
       </fieldset>)}
-      {quantityValid && currentBatchSlots.map(currentBatchSlot=><fieldset key={currentBatchSlot.materialId} disabled={currentControlsDisabled}>
+      {quantityValid && currentBatchSlots.map(currentBatchSlot=>{
+        const missingBatchQuantity = missingWorkshopBatchCount(currentBatchSlot,currentQuantityMultiplier);
+        return <fieldset key={currentBatchSlot.materialId} disabled={currentControlsDisabled}>
         <legend>{currentBatchSlot.nameTranslations[currentWorkshopLocale]} · {translateWorkshopText('workshop.batchSelection')}</legend>
         <p>{translateWorkshopText('workshop.batchRequired')}</p>
-        {currentBatchSlot.choices.reduce((total,choice)=>total+choice.ownedQuantity,0)<currentBatchSlot.requiredQuantity*currentQuantityMultiplier &&
-          <p class="is-warning">{translateWorkshopText('workshop.batchSource',{name:currentBatchSlot.nameTranslations[currentWorkshopLocale]})}</p>}
+        {missingBatchQuantity>0 &&
+          <div class="is-warning">{currentBatchSlot.materialId===WOVEN_CLOTH_MATERIAL
+            ? <><p>{translateWorkshopText('workshop.clothSource',{count:missingBatchQuantity})}</p>
+              <button type="button" class="secondary compact" onClick={()=>void loadWorkshopContents(WORKSHOP_CONTRACT_KIND.material,null,WOVEN_CLOTH_MATERIAL)}>
+                {translateWorkshopText('workshop.openClothRecipe')}
+              </button></>
+            : translateWorkshopText('workshop.batchSource',{name:currentBatchSlot.nameTranslations[currentWorkshopLocale]})}</div>}
         {currentBatchSlot.choices.map(currentBatchChoice=><label key={currentBatchChoice.batchId}>Lv.{currentBatchChoice.itemLevel} · {currentBatchChoice.batchId} · {translateWorkshopText('workshop.materialOwned',{quantity:currentBatchChoice.ownedQuantity})}
           <input type="number" min="0" max={Math.min(currentBatchSlot.requiredQuantity*currentQuantityMultiplier,currentBatchChoice.ownedQuantity)} step="1" value={currentBatchQuantities[currentBatchChoice.batchId]??0}
             onInput={currentBatchEvent=>{setCurrentBatchQuantities({...currentBatchQuantities,[currentBatchChoice.batchId]:Number(currentBatchEvent.currentTarget.value)});setCurrentQuoteResponse(null);quotedRequestReference.current=null;}}/>
         </label>)}
         <p>{translateWorkshopText('workshop.materialTotal',{selected:currentBatchSlot.choices.reduce((currentTotalQuantity,currentBatchChoice)=>currentTotalQuantity+(currentBatchQuantities[currentBatchChoice.batchId]??0),0),required:currentBatchSlot.requiredQuantity*currentQuantityMultiplier})}</p>
-      </fieldset>)}
+      </fieldset>;})}
       {quantityValid && missingMaterials > 0 && <p class="is-warning" role="status">
         {translateWorkshopText('workshop.missingPreview', {count:missingMaterials})}
       </p>}

@@ -93,3 +93,32 @@ invalidQuantity: "Enter a whole number from 1 to {max} for the production quanti
 waterSource: 'Buy clean water at the top of Craft and repair in the Iseulon workshop.'
 
 batchSource: 'Not enough {name}. Check Material crafting for ingredients and Request processing for processed materials.'
+
+clothSource: 'Missing woven cloth ×{count}. Refine reed or rabbit fiber into low-grade thread at the workshop. Under Material crafting, use 2 threads per cloth. Claim the cloth under Contracts before crafting.'
+openClothRecipe: View woven cloth recipe
+useBoarBristle: "Workshop processing → Low-grade Bristle Fiber."
+useCrabShell: "Workshop processing → Low-grade Processed Shell."
+useCrystalGrit: "Workshop processing → Low-grade Refined Crystal. For trail chalk."
+useCrystalWingFiber: "Workshop processing → Low-grade Crystal Essence."
+useEmberAsh: "Workshop processing → Low-grade Ash Pigment."
+useEmberSpine: "Workshop processing → Low-grade Fire Essence."
+useGrain: "Workshop processing → Low-grade Grain Flour. For gel rations or trail biscuits."
+useHerb: "Workshop processing → Low-grade Herb Extract. For herb poultices or scent sachets."
+useHide: "Workshop processing → Low-grade Tanned Leather. Packing for Timely Delivery takes 1 raw hide."
+useIronOre: "Workshop processing → Low-grade Smelted Iron Ingot."
+useMistMembrane: "Workshop processing → Low-grade Water Essence."
+useMossShell: "Workshop processing → Low-grade Moss Plate."
+useMothDust: "Workshop processing → Low-grade Moth Pigment. For moth lamps."
+useProteinJelly: "Workshop processing → Low-grade Refined Gelatin. For gel rations. Dissection training takes 1 raw jelly. First Delivery and Life Beyond the Waterway each take 2 raw jellies."
+useRabbitFiber: "Workshop processing → Low-grade Rabbit Thread. Use 2 threads per woven cloth."
+useReedFiber: "Workshop processing → Low-grade Reed Thread. Use 2 threads per woven cloth. Ledgers and Reeds and Workshop Standards each take 2 raw fibers. Renewing Our Promise takes 1."
+useSalt: "Workshop processing → Low-grade Purified Salt. For salt broth or trail biscuits."
+useSandChitin: "Workshop processing → Low-grade Chitin Plate."
+useTimber: "Workshop processing → Low-grade Processed Lumber. For moth lamps."
+useCloth: "Combine 1 woven cloth with 1 clean water for a clean bandage. Use requires Literacy 2 and First Aid 1."
+useThread: "Workshop → Material crafting. Use 2 threads for 1 woven cloth."
+useWater: "Buy at the Iseulon workshop. A clean bandage takes 1 clean water and 1 woven cloth."
+compareUses: "Uses and selling"
+saleAtGuild: "Check available quantities and current prices under Material sales at the guild."
+materialUse: Crafting uses
+useSnailDrop: Spore Snail loot. Check the workshop's processing list before planning to use it.

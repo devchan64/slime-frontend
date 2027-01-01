@@ -299,3 +299,20 @@ test('파손 장비는 슬롯 차이 대신 적용되지 않는 기본 성능을
     });
   }
 });
+
+test('월드 가방은 원물과 생산 배치의 용도와 매각 가능 품목을 구분한다',()=>{
+  for(const [currentMaterialIdentifier,usageMessageKey,guildSaleExpected] of [
+    ['protein-jelly','workshop.useProteinJelly',true],['reed-fiber','workshop.useReedFiber',true],
+    ['clean-water','workshop.useWater',true],['woven-cloth','workshop.useCloth',false],
+    ['unknown',undefined,false],
+  ]) for(const openWorldOnly of [true,false]){
+    const currentMaterialEntry={id:currentMaterialIdentifier,kind:'collection',nameTranslations:{ko:'재료'},description:'재료',quantity:1,weightG:50};
+    if(currentMaterialIdentifier==='woven-cloth') Object.assign(currentMaterialEntry,{kind:'material',id:'production-batch:a',definitionId:currentMaterialIdentifier});
+    inspectBag({items:[],slots:{},bag:{items:[currentMaterialEntry],knownWeightG:50,capacityG:30000}},renderCurrentBag=>{
+      const visibleMessageKeys=renderCurrentBag().map(currentBagNode=>currentBagNode.props.children);
+      assert.equal(visibleMessageKeys.includes(guildSaleExpected ? 'workshop.compareUses' : 'workshop.materialUse'),openWorldOnly && !!usageMessageKey);
+      if(usageMessageKey)assert.equal(visibleMessageKeys.includes(usageMessageKey),openWorldOnly);
+      assert.equal(visibleMessageKeys.includes('workshop.saleAtGuild'),openWorldOnly && guildSaleExpected);
+    },{openWorldOnly});
+  }
+});
