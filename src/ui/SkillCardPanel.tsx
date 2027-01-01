@@ -142,7 +142,9 @@ export function SkillCardPanel({previewBookshop,gameSessionClient,currentFacilit
  useEffect(()=>{if(currentSelectedCard)cancelButton.current?.focus();},[currentSelectedCard]);
  const currentPlayerState=gameSessionClient.state;
  const accessDenied = currentCardNotice instanceof ApiError && currentCardNotice.code === BOOKSHOP_ACCESS_REQUIRED;
- const bookshop = previewBookshop && !currentFacilityIdentifier && currentCardInventory?.cards.length === 0
+ const emptyCardStorage = !currentFacilityIdentifier && currentCardInventory?.cards.length === 0;
+ const showEmptyStorage = emptyCardStorage && !currentRequestPending && !(currentCardNotice instanceof Error) && !confirmedCardChange.current;
+ const bookshop = previewBookshop && showEmptyStorage
    ? localBookshopEntrance(currentPlayerState?.map) : undefined;
  const guildEntrance = currentFacilityIdentifier && !currentUncertainRequest
    ? localGuildEntrance(currentPlayerState?.map?.buildings) : undefined;
@@ -204,7 +206,7 @@ export function SkillCardPanel({previewBookshop,gameSessionClient,currentFacilit
   {currentCardActionBlocked&&<p>{translateCardText('cards.fieldRequired')}</p>}
   {!currentCardActionBlocked&&!currentRequestPending&&!!currentCardInventory&&actionsAreDisabled&&<p>{translateCardText('cards.waitForConnection')}</p>}
   <div class="card-inventory-tools">
-   {!currentFacilityIdentifier && <strong>{currentCardInventory
+   {!currentFacilityIdentifier && <strong>{currentCardInventory && (!emptyCardStorage || showEmptyStorage)
      ? translateCardText('cards.count',{count:currentCardInventory.cards.length})
      : translateCardText('cards.storage')}</strong>}
    {currentFacilityIdentifier && onOpenCardStorage && <button type="button" class="secondary compact" aria-haspopup="dialog"
@@ -284,7 +286,7 @@ export function SkillCardPanel({previewBookshop,gameSessionClient,currentFacilit
     </>}
    </li>;
   })}</ul>}
-  {currentCardInventory&&!currentFacilityIdentifier&&!currentCardInventory.cards.length&&<div class="storage-empty">
+  {showEmptyStorage&&<div class="storage-empty">
    <strong>{translateCardText('cards.empty')}</strong>
    <p>{translateCardText('cards.find')}</p>
    {bookshop && previewBookshop && <button type="button" class="secondary compact" disabled={currentActionsDisabled}

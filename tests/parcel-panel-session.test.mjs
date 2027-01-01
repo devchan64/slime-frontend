@@ -52,3 +52,37 @@ test('계정 소포 목록은 계정·플레이어·세대 변경에서 폐기�
     currentSessionClient=>{currentSessionClient.state.me.mode='MENU';},
   ])assert.ok(await inspectParcelPanelSession(currentSessionMutation)>0);
 });
+
+test('소포 새로고침 오류와 이전 빈 목록을 함께 표시하지 않는다',async t=>{
+  const previous=globalThis.parcelPanelHarness;
+  t.after(()=>{globalThis.parcelPanelHarness=previous;});
+  const slots=[],effects=[];
+  let cursor=0,fail=false;
+  globalThis.parcelPanelHarness={
+    useState(initial){
+      const i=cursor++;
+      if(!(i in slots))slots[i]=initial;
+      return [slots[i],value=>{slots[i]=value;}];
+    },
+    useRef(initial){return slots[cursor++]??={current:initial};},
+    useEffect(effect){effects.push(effect);},
+  };
+  const client={tokens:{user_id:'owner'},state:{generation:1,me:{id:'hero'}},request:async()=>{
+    if(fail)throw new Error('조회 실패');
+    return {playerVersion:1,serverTime:100,nextCursor:null,entries:[]};
+  }};
+  function render(){
+    cursor=0;
+    return ParcelPanel({gameSessionClient:client,actionsAreDisabled:false});
+  }
+  render();
+  effects.splice(0).forEach(effect=>effect());
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(JSON.stringify(render()),/parcels\.empty/);
+  fail=true;
+  findPanelButton(render(),'parcels.refresh').props.onClick();
+  assert.doesNotMatch(JSON.stringify(render()),/parcels\.empty/);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(JSON.stringify(render()),/조회 실패/);
+  assert.doesNotMatch(JSON.stringify(render()),/parcels\.empty/);
+});

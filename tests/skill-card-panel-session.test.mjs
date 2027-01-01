@@ -480,3 +480,15 @@ test('빈 스킬카드 보관함은 현지 서점 한 곳만 선택하고 카드
   assert.equal(selected.length,1);
   assert.deepEqual(requests,[]);
 });
+
+test('카드 조회 실패 후에는 이전 0장과 빈 목록을 확정하지 않는다', async t=>{
+  const {render,client}=await mountCardShopPanel(t,[]);
+  const view=()=>JSON.stringify(render());
+  assert.match(view(),/cards\.empty/);
+  client.request=async()=>{throw new Error('조회 실패');};
+  findPanelButton(render(),'cards.refresh').props.onClick();
+  assert.doesNotMatch(view(),/cards\.(empty|count)/);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(view(),/조회 실패/);
+  assert.doesNotMatch(view(),/cards\.(empty|count)/);
+});

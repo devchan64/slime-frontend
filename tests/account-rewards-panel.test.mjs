@@ -341,3 +341,28 @@ test('이전 저장본의 복구 심사 이력이 있어도 새 리비전을 신
     assert.equal(currentSlotPanel.findSlotButton('app.snapshotRequest').props.disabled, true);
   } finally { currentSlotPanel.closeAccountPanel(); }
 });
+
+test('빈 대여 보상 새로고침 중이나 실패 시 이전 빈 상태를 숨긴다', async t=>{
+  let fail=false;
+  const panel=createPanelHarness({tokens:{user_id:'owner'},state:{generation:1,epoch:1,me:{id:'hero'}},
+    request:async()=>{
+      if(fail) throw new Error('조회 실패');
+      return {...sampleRewardPage(),entries:[],nextCursor:null};
+    }});
+  t.after(()=>panel.closeAccountPanel());
+  panel.renderAccountPanel();
+  await finishPendingPromises();
+  const view=()=>JSON.stringify(panel.renderAccountPanel());
+  const refresh=()=>findPanelButtons(panel.renderAccountPanel()).find(button=>button.props.children==='rewards.refresh').props.onClick();
+  assert.match(view(),/rewards\.empty/);
+  fail=true;
+  refresh();
+  assert.doesNotMatch(view(),/rewards\.empty/);
+  await finishPendingPromises();
+  assert.match(view(),/조회 실패/);
+  assert.doesNotMatch(view(),/rewards\.empty/);
+  fail=false;
+  refresh();
+  await finishPendingPromises();
+  assert.match(view(),/rewards\.empty/);
+});

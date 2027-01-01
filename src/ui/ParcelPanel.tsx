@@ -116,7 +116,7 @@ export function ParcelPanel({gameSessionClient,actionsAreDisabled}:{gameSessionC
  },[currentParcelListing]);
  useEffect(()=>{currentActiveReference.current=true;return()=>{currentActiveReference.current=false;};},[]);
  useEffect(()=>{if(!currentParcelListing)void loadParcelListing();},[actionsAreDisabled]);
- const emptyParcelStorage = currentParcelListing?.entries.length === 0;
+ const emptyParcelStorage = currentParcelListing?.entries.length === 0 && !currentRequestPending && !(currentParcelNotice instanceof Error);
  return <section class="guild-trade-panel" aria-label={translateParcelText('parcels.title')}>
   <div class="card-inventory-tools">
    <strong>{translateParcelText('parcels.title')}</strong>

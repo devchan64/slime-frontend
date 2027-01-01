@@ -166,7 +166,7 @@ export function AccountRewardsPanel({previewBookshop, gameSessionClient, actions
       : translateRewardText('rewards.claimSummary', {count: latestClaimSummary.claimedCount, quantity: latestClaimSummary.materialQuantity})}</p>}
     {requestedPageNumber === null && currentRewardNotice && <p role={currentRewardNotice instanceof Error ? 'alert' : 'status'}>{noticeText(currentRewardNotice, currentLocaleCode, translateRewardText)}</p>}
     {requestedPageNumber === null && isRewardLoading && <p role="status">{translateRewardText('rewards.loading')}</p>}
-    {storedRewardPage && !storedRewardPage.entries.length && <div class="storage-empty">
+    {!isRewardLoading && !(currentRewardNotice instanceof Error) && storedRewardPage?.entries.length === 0 && <div class="storage-empty">
       <strong>{translateRewardText('rewards.empty')}</strong>
       {emptyRewardStorage && <p>{translateRewardText('rewards.help')}</p>}
     </div>}
