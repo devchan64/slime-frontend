@@ -352,6 +352,7 @@ export type State = {
     position: Position;
     facing?: WorldFacing;
     disposition: string;
+    riskLabel?: 'CAUTION' | 'CHALLENGE';
     movement?: { mode: "STATIONARY" | "ROAM"; interval: number };
     state: string;
   })[];

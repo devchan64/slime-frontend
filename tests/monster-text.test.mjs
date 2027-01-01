@@ -65,3 +65,13 @@ test('필드에서는 변이 단서만, 전투에서는 특성과 경화 소모 
   assert.equal(battleMutation({worldMutation:'harden',hardeningSpent:true},t), 'battle.hardenSpent');
   assert.equal(fieldMonsterName({name:'슬라임'},t), '슬라임');
 });
+
+test('정찰 전 위험 표식은 변이 단서와 함께 한 번만 표시하고 미지원 코드는 생략한다', () => {
+  const translate = key => key;
+  const monster = {name:'거북', worldMutation:'harden', riskLabel:'CHALLENGE'};
+  const name = fieldMonsterName(monster, translate);
+  assert.equal(name, '거북 · field.hardenClue · field.riskChallenge');
+  assert.equal(fieldMonsterName({...monster, name}, translate), name);
+  assert.equal(fieldMonsterName({name:'거북', riskLabel:'CAUTION'}, translate), '거북 · field.riskCaution');
+  assert.equal(fieldMonsterName({name:'거북', riskLabel:'UNKNOWN'}, translate), '거북');
+});

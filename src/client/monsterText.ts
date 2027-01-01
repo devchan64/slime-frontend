@@ -33,12 +33,27 @@ const MUTATION_KEYS = {
   absorb: ['field.absorbClue', 'battle.absorb'],
 } as const;
 
-export function fieldMonsterName(monster: Appearance & {name?: string}, translate: (key: string) => string) {
+const FIELD_RISK_KEYS = {
+  CAUTION: 'field.riskCaution',
+  CHALLENGE: 'field.riskChallenge',
+} as const;
+
+export function fieldMonsterName(
+  monster: Appearance & {name?: string; riskLabel?: keyof typeof FIELD_RISK_KEYS},
+  translate: (key: string) => string,
+) {
   const name = baseFieldName(monster, translate);
-  const trait = monster.worldMutation;
-  if (!trait || !Object.hasOwn(MUTATION_KEYS, trait)) return name;
-  const clue = translate(MUTATION_KEYS[trait][0]);
-  return name.endsWith(clue) ? name : name + ' · ' + clue;
+  const {worldMutation, riskLabel} = monster;
+  const clues = [];
+  if (worldMutation && Object.hasOwn(MUTATION_KEYS, worldMutation)) {
+    clues.push(translate(MUTATION_KEYS[worldMutation][0]));
+  }
+  if (riskLabel && Object.hasOwn(FIELD_RISK_KEYS, riskLabel)) {
+    clues.push(translate(FIELD_RISK_KEYS[riskLabel]));
+  }
+  if (!clues.length) return name;
+  const suffix = ' · ' + clues.join(' · ');
+  return name.endsWith(suffix) ? name : name + suffix;
 }
 
 export function battleMutation(unit: Appearance & {hardeningSpent?:boolean}, translate: (key:string)=>string) {
