@@ -22,6 +22,7 @@ export const companionBattleCatalog = [
     ready:{meta:sheets["assets/characters/raon/animations/ready/ready-v1.animation.json"],clipId:"ready.down_right",source:{"bodyReference":{"frameId":"frame.0","headY":4},"referenceBodyHeight":250},url:new URL("../../../../slime-assets/assets/characters/raon/animations/ready/ready-v1.png",import.meta.url).href},
   },
   {actorId:"seon",direction:"down_right" as const,
+    attack:{meta:sheets["assets/characters/seon/animations/attack/attack-main.animation.json"],clipId:"attack.down_right",source:{"bodyReference":{"frameId":"frame.0","headY":82},"referenceBodyHeight":284},url:new URL("../../../../slime-assets/assets/characters/seon/animations/attack/attack-main.png",import.meta.url).href},
     ready:{meta:sheets["assets/characters/seon/animations/ready/ready-main.animation.json"],clipId:"ready.down_right",source:{"bodyReference":{"frameId":"frame.0","headY":35},"referenceBodyHeight":218},url:new URL("../../../../slime-assets/assets/characters/seon/animations/ready/ready-main.png",import.meta.url).href},
   },
   {actorId:"tesa",direction:"down_right" as const,
