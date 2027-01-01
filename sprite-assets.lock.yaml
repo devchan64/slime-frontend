@@ -2706,10 +2706,10 @@ files:
   sha256: 03ffdaa5bdc60ad8d169288d02e64c72fe10ed33982e519dfb6d5792b44bd677
 - path: assets/characters/saenyeok/animations/idle/idle-main.animation.json
   source_path: assets/characters/saenyeok/animations/idle/idle-main.animation.json
-  sha256: 0f6f0a2b68f4697c016f3c5e2970292cadf42a25caf3bc71cf9052d5150dd30b
+  sha256: 12c38859958ffe85a48fe5d3e67bc2c024da51a4d86028404b2a6c472814f43f
 - path: assets/characters/saenyeok/animations/idle/idle-main.png
   source_path: assets/characters/saenyeok/animations/idle/idle-main.png
-  sha256: 728eed48698742be8c1783308f4d3b49579a4f627169d6837d870335c1364a7c
+  sha256: e6435c603315728721d191319a4a9a856b6842739265497574af24553eecfb92
 - path: assets/characters/trace/animations/idle/idle-main.png
   source_path: assets/characters/trace/animations/idle/idle-main.png
   sha256: 323ee88b88c7c0b1c3d156a5ce12e7553eea7d481843f849832617c1097441ea
