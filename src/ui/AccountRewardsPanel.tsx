@@ -1,3 +1,4 @@
+import type {Position} from '../client/types';
 import {accountRewardPagePath, accountRewardClaimPath, CLAIM_ALL_REWARDS_PATH} from '../client/account-rewards.mjs';
 import {GAME_STATE_PATH} from '../client/travelContract';
 import {SkillCardPanel} from './SkillCardPanel';
@@ -19,7 +20,7 @@ const REWARD_CLAIMED_NOTICE = 'rewards.claimed';
 
 export type AccountStorageCategory = 'cards' | 'parcels' | 'rewards';
 
-export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, initialStorageCategory = 'cards'}: {gameSessionClient: Client; actionsAreDisabled: boolean; initialStorageCategory?: AccountStorageCategory}) {
+export function AccountRewardsPanel({previewBookshop, gameSessionClient, actionsAreDisabled, initialStorageCategory = 'cards'}: {previewBookshop?: (entrance: Position) => void; gameSessionClient: Client; actionsAreDisabled: boolean; initialStorageCategory?: AccountStorageCategory}) {
   const {t: translateRewardText, locale: currentLocaleCode} = useTranslation();
   const [selectedStorageCategory, setSelectedStorageCategory] = useState<AccountStorageCategory>(initialStorageCategory);
   const [rewardPageCursorHistory, setRewardPageCursorHistory] = useState<(string | undefined)[]>([undefined]);
@@ -145,7 +146,7 @@ export function AccountRewardsPanel({gameSessionClient, actionsAreDisabled, init
       <button class="secondary" aria-pressed={selectedStorageCategory === ACCOUNT_STORAGE_CATEGORY.rewards} aria-controls="account-storage-rewards" onClick={() => setSelectedStorageCategory(ACCOUNT_STORAGE_CATEGORY.rewards)}>{translateRewardText('rewards.loanRewards')}</button>
     </div>
     <div id="account-storage-cards" hidden={selectedStorageCategory !== ACCOUNT_STORAGE_CATEGORY.cards}>
-    <SkillCardPanel key={`${gameSessionClient.state?.me.id}:${gameSessionClient.state?.generation}:${gameSessionClient.state?.epoch}`} gameSessionClient={gameSessionClient} actionsAreDisabled={actionsAreDisabled || isRewardLoading || claimedRewardIdentifier!==null}/>
+    <SkillCardPanel previewBookshop={previewBookshop} key={`${gameSessionClient.state?.me.id}:${gameSessionClient.state?.generation}:${gameSessionClient.state?.epoch}`} gameSessionClient={gameSessionClient} actionsAreDisabled={actionsAreDisabled || isRewardLoading || claimedRewardIdentifier!==null}/>
     </div>
     <div id="account-storage-parcels" hidden={selectedStorageCategory !== ACCOUNT_STORAGE_CATEGORY.parcels}>
     <ParcelPanel gameSessionClient={gameSessionClient} actionsAreDisabled={actionsAreDisabled || isRewardLoading || claimedRewardIdentifier!==null}/>

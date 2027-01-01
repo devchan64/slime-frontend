@@ -3,7 +3,7 @@ import {ACCOUNT_CARDS_PATH, bookshopCardPaths} from '../client/account-inventory
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {ApiError, BOOKSHOP_ACCESS_REQUIRED, isCommandOutcomeUncertain} from '../client/response';
-import {localGuildEntrance} from './cityFacilityServices';
+import {localBookshopEntrance, localGuildEntrance} from './cityFacilityServices';
 import type {Position} from '../client/types';
 import {captureFacilitySessionContext,matchesFacilitySessionContext} from '../client/facilitySessionContext';
 import {hasOpenWorldService} from '../client/worldSeriesContract';
@@ -19,8 +19,9 @@ const DISSECTION_SKILL = 'monster_dissection';
 const CARD_REFRESH_FAILED = 'cards.refreshFailed';
 type PendingSkillCardCommand=PreparedSkillCardCommand & {epoch:number;payload:SkillCardRequestPayload};
 
-export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,onOpenCardStorage,onShowGuild,embeddedPanelEnabled}:{
+export function SkillCardPanel({previewBookshop,gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,onOpenCardStorage,onShowGuild,embeddedPanelEnabled}:{
  gameSessionClient:Client; currentFacilityIdentifier?:string; actionsAreDisabled:boolean;
+ previewBookshop?: (entrance:Position) => void;
  onOpenCardStorage?: () => void;
  onShowGuild?: (entrance:Position) => void;
  embeddedPanelEnabled?:boolean;
@@ -141,6 +142,8 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
  useEffect(()=>{if(currentSelectedCard)cancelButton.current?.focus();},[currentSelectedCard]);
  const currentPlayerState=gameSessionClient.state;
  const accessDenied = currentCardNotice instanceof ApiError && currentCardNotice.code === BOOKSHOP_ACCESS_REQUIRED;
+ const bookshop = previewBookshop && !currentFacilityIdentifier && currentCardInventory?.cards.length === 0
+   ? localBookshopEntrance(currentPlayerState?.map) : undefined;
  const guildEntrance = currentFacilityIdentifier && !currentUncertainRequest
    ? localGuildEntrance(currentPlayerState?.map?.buildings) : undefined;
  const owner = currentPlayerState?.me;
@@ -284,6 +287,12 @@ export function SkillCardPanel({gameSessionClient,currentFacilityIdentifier,acti
   {currentCardInventory&&!currentFacilityIdentifier&&!currentCardInventory.cards.length&&<div class="storage-empty">
    <strong>{translateCardText('cards.empty')}</strong>
    <p>{translateCardText('cards.find')}</p>
+   {bookshop && previewBookshop && <button type="button" class="secondary compact" disabled={currentActionsDisabled}
+     onClick={() => {
+       if (!currentPendingReference.current && allowsCardMutationRequest()) previewBookshop(bookshop);
+     }}>
+     {translateCardText('city.showFacilityEntrance',{name:translateCardText('city.bookshop')})}
+   </button>}
   </div>}
   {learnedSkills.length > 0 && <details class="storage-learned-skills">
    <summary>{translateCardText('cards.learnedSummary', {

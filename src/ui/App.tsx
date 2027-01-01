@@ -589,6 +589,7 @@ export function App() {
     resetCityPairSelection(!connected);
   },[connected,!!walking,state?.epoch,state?.me.id]);
   const pendingFieldFocus = useRef<Position | null>(null);
+  const menuFacilityFocus = useRef<Position | null>(null);
   const recoveringTown = useRef(false);
   useLayoutEffect(() => {
     if (!townRecoveryRequired) return;
@@ -684,6 +685,12 @@ export function App() {
 
         const selectedFieldFocus = pendingFieldFocus.current;
         pendingFieldFocus.current = null;
+        // 메뉴를 거치면 준비 전 임시 버튼이 사라지므로 필드가 준비된 뒤 입구 초점을 요청한다.
+        if (menuFacilityFocus.current === selectedFieldFocus && stateRef.current &&
+            !same(stateRef.current.me.position, selectedFieldFocus)) {
+          pendingGuildFocus.current = selectedFieldFocus;
+        }
+        menuFacilityFocus.current = null;
         renderer.current?.scene.selectCell(selectedFieldFocus, true);
       },
       onFailure(currentFailureMessage, currentFailureDetail) {
@@ -1091,6 +1098,7 @@ export function App() {
     if (inWorld && state && !same(entrance, state.me.position)) pendingGuildFocus.current = entrance;
     setDrawer(null);
     if (!inWorld) {
+      menuFacilityFocus.current = entrance;
       pendingFieldFocus.current = entrance;
       navigatePlayerPage(PLAYER_PAGE_HASH.world);
     }
@@ -1709,7 +1717,7 @@ export function App() {
               {(!resumeStoryHere || !activeStoryDestination || (activeFieldPosition && !fieldSelectionExpired)) && (
                 <FieldSelectionHelp onOpenEntrance={!disabled && !fieldSelectionExpired ? selectField : undefined} walking={walking} guidedRoute={guidedRoute} currentFieldState={state} selectedFieldPosition={fieldSelectionExpired ? null : activeFieldPosition} />
               )}
-              <FieldSelection onOpenCardStorage={() => openAccountStorageCategory()} guidedRoute={guidedRoute} stopButton={stopButton} encounterButton={encounterButton} exitButton={exitButton} pendingGuildFocus={pendingGuildFocus} exitDetails={exitDetails} chosenFieldTarget={trackedMonsterId ? FIELD_TARGET_PREFIX.monster + trackedMonsterId : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
+              <FieldSelection onOpenCardStorage={() => openAccountStorageCategory()} guidedRoute={guidedRoute} stopButton={stopButton} encounterButton={encounterButton} exitButton={exitButton} pendingGuildFocus={loading || loadingRequested ? undefined : pendingGuildFocus} exitDetails={exitDetails} chosenFieldTarget={trackedMonsterId ? FIELD_TARGET_PREFIX.monster + trackedMonsterId : selectedPickCandidate?.id} chosenTargetName={selectedPickCandidate?.name} state={state} selected={fieldSelectionExpired ? null : activeFieldPosition} disabled={disabled} gameSessionClient={client} now={(clock + serverOffset.current) / 1000}
                 disabledReason={renderFailed ? t('app.reconnectHelp') : !connected ? t('app.connectingHelp') : loading ? t('app.preparingMap') : t('app.processing')}
                 select={selectField} command={command} walking={walking} walk={requestedWalkingDestination => {if (guided===guidedWalk.current) void run(()=>walk(requestedWalkingDestination));}} encounter={id => void run(() => approachEncounter(id))}
                 stop={cancelWalking} />
@@ -1916,7 +1924,9 @@ export function App() {
               previewEntrance={state.me.mode === FIELD_MODE && !battle && !walking && !state.reservation ? previewFacilityEntrance : undefined}
               serverNow={(clock + serverOffset.current) / 1000} playerStateVersion={state.me.version} gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={currentCityIdentifier=>{setFocusStoryExit(false); setSelectedWorldDestination(currentCityIdentifier);setJournalDestinationOpen(true);setDrawer(WORLD_DRAWER_ID.worldMap);}} /></div>}
             {drawer === WORLD_DRAWER_ID.loans && <BorrowedLoansPanel key={JSON.stringify([client.tokens?.user_id,state.me.id,state.generation])} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
-            {drawer === WORLD_DRAWER_ID.rewards && <AccountRewardsPanel initialStorageCategory={initialStorageCategory} key={JSON.stringify([client.tokens?.user_id,state.me.id,state.generation])} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
+            {drawer === WORLD_DRAWER_ID.rewards && <AccountRewardsPanel
+              previewBookshop={state.me.mode === FIELD_MODE && !battle && !walking && !state.reservation ? previewFacilityEntrance : undefined}
+              initialStorageCategory={initialStorageCategory} key={JSON.stringify([client.tokens?.user_id,state.me.id,state.generation])} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
             {drawer === WORLD_DRAWER_ID.nearby && !battle && <FieldPanel gameSessionClient={client} state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} disabled={state.reservation ? reservationControlsDisabled : disabled} now={(clock + serverOffset.current) / 1000}
               select={(position, monsterId) => { selectField(position, monsterId); setDrawer(null); }} command={command} />}
             {drawer === WORLD_DRAWER_ID.party && !battle && (

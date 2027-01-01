@@ -13,13 +13,22 @@ export function localGuildEntrance(buildings: CityBuilding[] | undefined) {
   return guilds?.length === 1 ? guilds[0].entrance : undefined;
 }
 
+const BOOKSHOP_KIND = 'bookshop';
 const WORKSHOP_KIND = 'workshop';
 
 export function localWorkshopEntrance(map?: State['map']) {
+  return singleFacilityEntrance(map, WORKSHOP_KIND);
+}
+
+export function localBookshopEntrance(map?: State['map']) {
+  return singleFacilityEntrance(map, BOOKSHOP_KIND);
+}
+
+function singleFacilityEntrance(map: State['map'] | undefined, kind: typeof WORKSHOP_KIND | typeof BOOKSHOP_KIND) {
   if (!map?.safeTown) return;
-  const workshops = map.buildings?.filter(building => building.facilityKind === WORKSHOP_KIND && building.facilityId);
-  if (workshops?.length !== 1) return;
-  const point = workshops[0].entrance;
+  const facilities = map.buildings?.filter(building => building.facilityKind === kind && building.facilityId);
+  if (facilities?.length !== 1) return;
+  const point = facilities[0].entrance;
   if (point && Number.isSafeInteger(point.column) && Number.isSafeInteger(point.row) &&
       point.column >= 0 && point.column < map.columns && point.row >= 0 && point.row < map.rows) return point;
 }
@@ -29,7 +38,7 @@ export const CITY_FACILITY_SERVICES = {
     [PARTY_FACILITY_SERVICE.formation, 'city.formation'], [PARTY_FACILITY_SERVICE.recruitment, 'city.recruitment'],
     ['citizenship', 'city.citizenship'], ['trade', 'city.materialSale'],
   ],
-  bookshop: [['cards', 'cards.shop']],
+  [BOOKSHOP_KIND]: [['cards', 'cards.shop']],
   [WORKSHOP_KIND]: [['workshop', 'city.workshopServices']],
   market: [],
   inn: [],

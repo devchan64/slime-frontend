@@ -87,9 +87,9 @@ async function mountCardShopPanel(t, storedCards, {facility='iseulon-bookshop', 
       throw new TypeError('응답 유실');
     },
   };
-  function render(onShowGuild, onOpenCardStorage) {
+  function render(onShowGuild, onOpenCardStorage, previewBookshop) {
     cursor = 0;
-    return SkillCardPanel({gameSessionClient:client,onShowGuild,onOpenCardStorage, embeddedPanelEnabled:!storedCards, currentFacilityIdentifier:storedCards ? undefined : facility, actionsAreDisabled:false});
+    return SkillCardPanel({gameSessionClient:client,onShowGuild,onOpenCardStorage,previewBookshop, embeddedPanelEnabled:!storedCards, currentFacilityIdentifier:storedCards ? undefined : facility, actionsAreDisabled:false});
   }
   render();
   mount();
@@ -456,4 +456,27 @@ test('이야기 서점 최저가는 미보유 미습득 카드만 비교하고 �
  assert.doesNotMatch(JSON.stringify(view()),/cards.savingGuide/);
  assert.equal(findPanelButton(view(),'city.showFacilityEntrance'),null);
  assert.deepEqual(requests,[]);
+});
+
+test('빈 스킬카드 보관함은 현지 서점 한 곳만 선택하고 카드 명령을 보내지 않는다', async t => {
+  const {client,render,requests}=await mountCardShopPanel(t,[]);
+  const entrance={column:17,row:12};
+  const shop={facilityKind:'bookshop',facilityId:'books',entrance};
+  const selected=[];
+  const shortcut=()=>findPanelButton(render(undefined,undefined,point=>selected.push(point)),'city.showFacilityEntrance');
+  const map=client.state.map;
+  Object.assign(map,{columns:32,rows:32,buildings:[shop]});
+  assert.equal(shortcut(),null);
+  map.safeTown=true;
+  map.buildings=[shop,shop];
+  assert.equal(shortcut(),null);
+  map.buildings=[shop];
+  assert.deepEqual(selected,[]);
+  const button=shortcut();
+  button.props.onClick();
+  assert.deepEqual(selected,[entrance]);
+  client.state.epoch++;
+  button.props.onClick();
+  assert.equal(selected.length,1);
+  assert.deepEqual(requests,[]);
 });
