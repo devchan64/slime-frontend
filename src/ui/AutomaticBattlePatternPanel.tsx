@@ -25,13 +25,19 @@ function patternOrderNotice(rules: AutomaticBattleRule[]) {
   if (rules.every(rule => rule.action === BATTLE_ACTION_TYPE.endTurn)) {
     return {message: 'battle.patternEndOnly'} as const;
   }
+  const skills = rules.filter(rule => rule.action === BATTLE_ACTION_TYPE.skill);
+  const hasAttack = rules.some(rule => rule.action === BATTLE_ACTION_TYPE.attack);
+  // 반격과 달리 방어는 피해를 주지 않고 턴을 끝낸다. 접근을 추가해도 공격이 생기지 않는다.
+  if (!hasAttack && skills.length && skills.every(rule =>
+    rule.actionId === ATTACK_SKILL_ID.longswordGuard || rule.actionId === ATTACK_SKILL_ID.physicalGuard)) {
+    return {message: 'battle.patternGuardOnly'} as const;
+  }
   if (!rules.some(rule => rule.action === APPROACH_ACTION)) {
     return {message: 'battle.patternStationary'} as const;
   }
   // 사용자 패턴은 스킬 실행에 실패해도 일반 공격을 자동 보충하지 않는다.
-  if (!rules.some(rule => rule.action === BATTLE_ACTION_TYPE.attack)) {
-    const hasSkill = rules.some(rule => rule.action === BATTLE_ACTION_TYPE.skill);
-    return {message: hasSkill ? 'battle.patternSkillFallback' : 'battle.patternMoveOnly'} as const;
+  if (!hasAttack) {
+    return {message: skills.length ? 'battle.patternSkillFallback' : 'battle.patternMoveOnly'} as const;
   }
 }
 

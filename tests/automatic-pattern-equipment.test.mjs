@@ -92,3 +92,18 @@ test('접근만 하는 패턴과 스킬 실패 시 일반 공격이 없는 패�
   assert.match(stopped, /battle\.patternEarlyEnd/);
   assert.doesNotMatch(stopped, /battle\.patternSkillFallback/);
 });
+
+test('방어와 접근만 있는 패턴은 공격 부재를 먼저 알리고 반격과 구분한다', () => {
+  const guard = {condition:'ALWAYS', action:'SKILL', actionId:'longsword_guard'};
+  const warning = /battle\.patternGuardOnly/;
+  for (const id of ['longsword_guard','physical_guard']) {
+    const view = patternView('SKILL', id, [id]);
+    assert.match(view, warning);
+    assert.doesNotMatch(view, /battle\.patternStationary/);
+  }
+  assert.match(patternView('APPROACH', null, [], [guard]), warning);
+  assert.doesNotMatch(patternView('ATTACK', null, [], [guard]), warning);
+  assert.doesNotMatch(patternView('SKILL', 'longsword_parry', [], [guard]), warning);
+  assert.doesNotMatch(patternView('SKILL', 'cut', ['cut'], [guard]), warning);
+  assert.match(patternView('SKILL', guard.actionId, [], [{condition:'ALWAYS',action:'END_TURN'}]), /battle\.patternEarlyEnd/);
+});
