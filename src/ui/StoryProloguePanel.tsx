@@ -7,7 +7,7 @@ import {travelBackground} from './fieldStoryArt';
 import {ConfirmationButton} from './ConfirmationButton';
 import {OpeningImage} from './OpeningImage';
 import {GAME_API_PATH} from '../client/gameContract';
-import {SAENYEOK_SEASON} from '../client/worldSeriesContract';
+import {SAENYEOK_SEASON, TRACE_SEASON} from '../client/worldSeriesContract';
 import {FIELD_MODE} from '../client/travelContract';
 import {nextHpGain, recoveryGuide, secondsUntilHpRecovery} from './recoveryGuide';
 import {outsideStoryRegion, ReadingPlayback} from '@slime/engine/story';
@@ -377,8 +377,10 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
   const playerPlayback = sessionPlayback ?? localPlayback;
   // 선택·전투·이동 중에는 설정만 보관한다. 대사 화면에 진입해야 재생을 시작한다.
   let readingPlayback = scenePlayback.current;
-  if (step?.characterStory && !step.traceTravel) {
-    playerPlayback.current = storyPlayback(playerPlayback.current, currentPlayerData.id, step.characterStory);
+  // 기존 트레이스 응답은 편 ID 없이 필드 대본만 보내므로 읽기 화면과 같은 편으로 설정을 묶는다.
+  const playbackStory = step?.characterStory ?? (step?.traceLines ? TRACE_SEASON : undefined);
+  if (playbackStory && !step?.traceTravel) {
+    playerPlayback.current = storyPlayback(playerPlayback.current, currentPlayerData.id, playbackStory);
     readingPlayback = playerPlayback.current;
   } else if (garamDialogue) {
     playerPlayback.current = storyPlayback(playerPlayback.current, currentPlayerData.id);

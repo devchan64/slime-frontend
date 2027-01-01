@@ -2555,3 +2555,25 @@ test('새녘 전투 준비에서 감소한 HP를 한영 공통으로 표시하�
     delete playbackHooks.storyLocale;
   }
 });
+
+test('편 ID가 없는 트레이스 대본도 장면 전환 후 자동 2배속을 유지한다',()=>{
+  const sessionPlayback={current:undefined};
+  function render(sceneId,characterStory){
+    const step={sceneId,characterStory,requestId:sceneId,status:'WAIT_INPUT',op:'say',
+      traceLines:[{actor:'화자',text:'첫 줄'}],traceJourney:{choices:[],total:12,completed:6}};
+    const panel=StoryProloguePanel({sessionPlayback,currentFieldMap:{id:'meadow'},
+      currentPlayerData:{id:'hero',mode:'FIELD',position:{column:1,row:1},storyPrologue:step},
+      actionsAreDisabled:false});
+    return findStoryNode(panel,node=>node.props?.step===step && 'readingKey' in node.props).props.playback;
+  }
+  const first=render('01.07');
+  assert.ok(first);
+  first.cycleSpeed();
+  first.cycleSpeed();
+  first.setAutomatic(true);
+  const next=render('01.08');
+  assert.equal(next.automatic,true);
+  assert.equal(next.speed,2);
+  assert.equal(render('01.09','trace'),next);
+  assert.equal(render('01.09','saenyeok').automatic,false);
+});
