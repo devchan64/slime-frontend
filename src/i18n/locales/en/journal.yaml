@@ -260,6 +260,8 @@ expeditionFormation: "Tessa stays behind. Raon and Mire join separately from you
 confirmExpeditionParty: "Confirm the expedition with Raon and Mire"
 traceReview: "Scene review · story progress and rewards are not saved."
 traceEnding: "Trace · The End"
+saenyeokSpringInvestigation: "Investigation at the spring"
+journeyFieldLocation: "Field location · {place}"
 traceRecord: "Journey"
 traceCount: "{done} / {total} scenes · Captures {catches}"
 interviewSpring: "Spring"

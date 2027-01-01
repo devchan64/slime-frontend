@@ -1,3 +1,4 @@
+import {journeyLocation} from '../client/saenyeokJourney';
 import {lastWalkEstimate} from './saenyeokLastWalk';
 import {firstNightSchedule} from '../client/saenyeokInterviews';
 import {storyPlayback} from './storyPlayback';
@@ -453,6 +454,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
   const traceMapChange = step?.traceTravel && step.region && step.region.position.mapId !== currentFieldMap.id;
   const traceDestination = step?.tracePlace?.split(' (')[0] ?? '';
   if (step?.traceLines) {
+    const location = journeyLocation(step, t);
     const walkEstimate = lastWalkEstimate(step, currentFieldMap, currentPlayerData);
     const record = <>
       {step.traceJourney && <section class="trace-record">
@@ -469,7 +471,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
       </section>}
       {step.traceCards?.length && openEscortCards ? <button class="secondary" disabled={sceneActionsDisabled}
         onClick={openEscortCards}>{t('journal.traceCards')} · {step.traceCards.join(' / ')}</button> : null}
-      {step.tracePlace && <p><strong>{step.tracePlace}</strong> {step.traceAction}</p>}
+      {step.tracePlace && <p><strong>{location.field}</strong> {step.traceAction}</p>}
       {renderStoryCompanions(step, t, locale)}
       {!!step.traceSamples?.length && <details>
         <summary>{step.characterStory ? t('app.storyNotebook') : t('journal.traceSamples')} · {step.traceSamples.length}</summary>
@@ -496,7 +498,7 @@ export function StoryProloguePanel({sessionPlayback, sessionDialogue, serverNow,
     }
     return renderStoryReader({
       readingKey, chapter:<>{hero} · {step.traceChapter}</>, number:step.sceneId, title:currentSceneProgress?.title,
-      resources:<details><summary>{t('journal.traceRecord')}{step.tracePlace && <> · {step.tracePlace}</>}</summary>{record}</details>,
+      resources:<details><summary>{t('journal.traceRecord')}{location.summary && <> · {location.summary}</>}</summary>{record}</details>,
       content:<>
         {schedule && <p role="status"><strong>{t('journal.interviewNight')}</strong><br/>{schedule}</p>}
         {step.traceReview && <p role="status">{t('journal.traceReview')}</p>}
