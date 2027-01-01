@@ -132,8 +132,7 @@ export function MainEventJournal({serverNow,playerStateVersion,gameSessionClient
         </>}
       {currentJournalEntry.status===QUEST_STATUS.accepted&&<DeliveryEntrance map={gameSessionClient.state?.map} receiver={currentJournalEntry.receiver}/>}
       {currentJournalEntry.status===QUEST_STATUS.accepted && <JournalEntranceButton position={gameSessionClient.state?.me.position} map={gameSessionClient.state?.map}
-        receiver={currentJournalEntry.receiver} disabled={actionsAreDisabled||journalRequestPending} preview={previewEntrance}/>}
-      {currentJournalEntry.status===QUEST_STATUS.accepted&&onShowDestinationCity&&<button class="secondary compact" disabled={actionsAreDisabled} onClick={()=>onShowDestinationCity(currentJournalEntry.receiver.cityId)}>{translateJournalText('journal.showDestination')}</button>}
+        receiver={currentJournalEntry.receiver} disabled={actionsAreDisabled||journalRequestPending} preview={previewEntrance} onShowDestinationCity={onShowDestinationCity}/>}
       {currentJournalEntry.items.map(currentMaterialItem=><p key={currentMaterialItem.itemId}>
         {currentJournalEntry.status===QUEST_STATUS.accepted && <strong>{questMaterialBalance(currentMaterialItem,translateJournalText)} · </strong>}{translateJournalText(questMaterialKey(currentJournalEntry.status),{name:currentMaterialItem.nameTranslations[currentJournalLocale],owned:currentMaterialItem.owned,required:currentMaterialItem.required})}
       </p>)}

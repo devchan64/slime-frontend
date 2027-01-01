@@ -8,7 +8,7 @@ const bundle = await build({
   plugins:[{name:'translations',setup(builder) {
     builder.onResolve({filter:/^\.\.\/i18n$/}, () => ({path:'i18n',namespace:'stub'}));
     builder.onLoad({filter:/.*/,namespace:'stub'}, () => ({
-      contents:'export const useTranslation=()=>({locale:"ko",t:(key,values)=>key+" "+values.name});',
+      contents:'export const useTranslation=()=>({locale:"ko",t:(key,values)=>values?key+" "+values.name:key});',
     }));
   }}],
 });
@@ -45,4 +45,22 @@ test('다른 도시·시설, 중복 배치, 지도 밖, 필드 선택 불가 상
     {receiver:{...receiver,facilityId:'other'}},{receiver:{...receiver,id:'other'}},
     {map:{...map,buildings:[shop,shop]}},{map:{...map,columns:17}},{preview:undefined},
   ]) assert.equal(JournalEntranceButton({...props,...change}),null);
+});
+
+test('납품처 입구를 확정하면 현지 안내만 표시하고 그 외에는 도시 보기를 유지한다',()=>{
+  for (const npc of [receiver,{cityId:'town',facilityId:'shop',npcId:'reader'}]) {
+    const selected=[];
+    const props={map,receiver:npc,preview:point=>selected.push(point),onShowDestinationCity:id=>selected.push(id)};
+    const local=JournalEntranceButton(props);
+    assert.equal(local.props.children,'city.showFacilityEntrance 서점');
+    local.props.onClick();
+    assert.deepEqual(selected,[entrance]);
+    for(const change of [{map:{...map,id:'other'}},{map:{...map,buildings:[shop,shop]}},{preview:undefined}]){
+      const fallback=JournalEntranceButton({...props,...change});
+      assert.equal(fallback.props.children,'journal.showDestination');
+      assert.equal(JournalEntranceButton({...props,...change,disabled:true}).props.disabled,true);
+      fallback.props.onClick();
+    }
+    assert.deepEqual(selected,[entrance,'town','town','town']);
+  }
 });
