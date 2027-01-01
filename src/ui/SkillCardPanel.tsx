@@ -20,8 +20,9 @@ const DISSECTION_SKILL = 'monster_dissection';
 const CARD_REFRESH_FAILED = 'cards.refreshFailed';
 type PendingSkillCardCommand=PreparedSkillCardCommand & {epoch:number;payload:SkillCardRequestPayload};
 
-export function SkillCardPanel({onViewSkills,previewBookshop,gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,onOpenCardStorage,onShowGuild,embeddedPanelEnabled}:{
+export function SkillCardPanel({pendingSkillReturn,onViewSkills,previewBookshop,gameSessionClient,currentFacilityIdentifier,actionsAreDisabled,onOpenCardStorage,onShowGuild,embeddedPanelEnabled}:{
  gameSessionClient:Client; currentFacilityIdentifier?:string; actionsAreDisabled:boolean;
+ pendingSkillReturn?: {current:string|null};
  onViewSkills?: () => void;
  previewBookshop?: (entrance:Position) => void;
  onOpenCardStorage?: () => void;
@@ -308,6 +309,16 @@ export function SkillCardPanel({onViewSkills,previewBookshop,gameSessionClient,c
    })}</summary>
    <p>{translateCardText('cards.usedHint')}</p>
    {onViewSkills && <button type="button" class="secondary compact" disabled={currentActionsDisabled}
+     ref={button=>{
+       // 카드 목록 조회 후 최초 복귀 때만 펼친다. 이후 직접 접은 상태는 유지한다.
+       if (!button || !pendingSkillReturn?.current || currentActionsDisabled) return;
+       const returningPlayer = pendingSkillReturn.current;
+       pendingSkillReturn.current = null;
+       if (returningPlayer !== owner?.id || !matchesCardSessionContext()) return;
+       const details = button.closest('details');
+       if (details) details.open = true;
+       button.focus();
+     }}
      onClick={()=>{
        if (!currentPendingReference.current && allowsCardMutationRequest()) onViewSkills();
      }}>{translateCardText('cards.viewSkills')}</button>}

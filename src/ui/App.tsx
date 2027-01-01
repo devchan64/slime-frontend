@@ -309,8 +309,10 @@ export function App() {
   const journalBagView = useRef<BagMaterialView | undefined>(undefined);
   const journalStoryRequest = useRef<string | undefined>(undefined);
   const escortStorage = useRef<string | undefined>(undefined);
+  const pendingSkillReturn = useRef<string | null>(null);
   const [initialStorageCategory, setInitialStorageCategory] = useState<AccountStorageCategory>('cards');
-  function openAccountStorageCategory(selectedStorageCategory: AccountStorageCategory = 'cards') {
+  function openAccountStorageCategory(selectedStorageCategory: AccountStorageCategory = 'cards', returningPlayer: string | null = null) {
+    pendingSkillReturn.current = returningPlayer;
     setInitialStorageCategory(selectedStorageCategory);
     setDrawer(WORLD_DRAWER_ID.rewards);
   }
@@ -1808,7 +1810,7 @@ export function App() {
             ))}
             onClose={() => {
               if (drawer === WORLD_DRAWER_ID.storageSkills) {
-                openAccountStorageCategory();
+                openAccountStorageCategory(undefined, pendingSkillReturn.current);
                 return;
               }
               const returnFromGrowth = drawer === WORLD_DRAWER_ID.storyGrowth && (isStoryBattlePreparation(state.me) || activeGaramStep?.fieldPractice);
@@ -1955,8 +1957,12 @@ export function App() {
               serverNow={(clock + serverOffset.current) / 1000} playerStateVersion={state.me.version} gameSessionClient={client} actionsAreDisabled={busy || !connected} onShowDestinationCity={currentCityIdentifier=>{setFocusStoryExit(false); setSelectedWorldDestination(currentCityIdentifier);setJournalDestinationOpen(true);setDrawer(WORLD_DRAWER_ID.worldMap);}} /></div>}
             {drawer === WORLD_DRAWER_ID.loans && <BorrowedLoansPanel key={JSON.stringify([client.tokens?.user_id,state.me.id,state.generation])} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
             {drawer === WORLD_DRAWER_ID.rewards && <AccountRewardsPanel
+              pendingSkillReturn={pendingSkillReturn}
               onViewSkills={(inWorld || menuPage) && state.me.mode === FIELD_MODE && !battle && !walking && !state.reservation
-                ? () => setDrawer(WORLD_DRAWER_ID.storageSkills) : undefined}
+                ? () => {
+                  pendingSkillReturn.current = state.me.id;
+                  setDrawer(WORLD_DRAWER_ID.storageSkills);
+                } : undefined}
               previewBookshop={state.me.mode === FIELD_MODE && !battle && !walking && !state.reservation ? previewFacilityEntrance : undefined}
               initialStorageCategory={initialStorageCategory} key={JSON.stringify([client.tokens?.user_id,state.me.id,state.generation])} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
             {drawer === WORLD_DRAWER_ID.nearby && !battle && <FieldPanel previewExit={previewFieldExit} previewFacility={previewFacilityEntrance} gameSessionClient={client} state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} disabled={state.reservation ? reservationControlsDisabled : disabled} now={(clock + serverOffset.current) / 1000}

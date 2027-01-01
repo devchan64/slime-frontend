@@ -87,9 +87,9 @@ async function mountCardShopPanel(t, storedCards, {facility='iseulon-bookshop', 
       throw new TypeError('응답 유실');
     },
   };
-  function render(onShowGuild, onOpenCardStorage, previewBookshop, onViewSkills) {
+  function render(onShowGuild, onOpenCardStorage, previewBookshop, onViewSkills, pendingSkillReturn) {
     cursor = 0;
-    return SkillCardPanel({gameSessionClient:client,onShowGuild,onOpenCardStorage,previewBookshop,onViewSkills, embeddedPanelEnabled:!storedCards, currentFacilityIdentifier:storedCards ? undefined : facility, actionsAreDisabled:false});
+    return SkillCardPanel({gameSessionClient:client,onShowGuild,onOpenCardStorage,previewBookshop,onViewSkills,pendingSkillReturn, embeddedPanelEnabled:!storedCards, currentFacilityIdentifier:storedCards ? undefined : facility, actionsAreDisabled:false});
   }
   render();
   mount();
@@ -126,6 +126,27 @@ test('보관함의 스킬 바로가기는 배운 스킬이 있을 때만 표시�
   button.props.onClick();
   assert.equal(opened,1);
   assert.deepEqual(requests,[]);
+});
+
+test('스킬 화면 복귀 시 같은 캐릭터의 습득 목록만 한 번 펼쳐 초점을 복원한다',async t=>{
+  const {client,render}=await mountCardShopPanel(t,[]);
+  client.state.me.skills={literacy:0};
+  const pending={current:'other'};
+  const trigger=()=>findPanelButton(render(undefined,undefined,undefined,()=>{},pending),'cards.viewSkills');
+  const details={open:false};
+  let focused=0;
+  const button={closest:()=>details,focus:()=>focused++};
+  trigger().ref(button);
+  assert.equal(details.open,false);
+  assert.equal(focused,0);
+  pending.current=client.state.me.id;
+  trigger().ref(button);
+  assert.equal(details.open,true);
+  assert.equal(focused,1);
+  details.open=false;
+  trigger().ref(button);
+  assert.equal(details.open,false);
+  assert.equal(focused,1);
 });
 
 test('빈 보관함에서 현재 캐릭터의 0레벨 스킬도 확인하고 서점에는 표시하지 않는다', async t => {
