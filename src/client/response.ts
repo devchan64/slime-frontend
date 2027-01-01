@@ -1,3 +1,5 @@
+import {workshopFacilityPath} from './workshop-paths.mjs';
+import {WORKSHOP_CONTRACT_KIND} from './workshop-kinds.mjs';
 import {GAME_ERROR_CODE} from './gameContract';
 import {SUPPORTED_INTERFACE_LOCALE as API_MESSAGE_LANGUAGE} from '../i18n/supportedLocales';
 export {API_MESSAGE_LANGUAGE};
@@ -10,6 +12,21 @@ export const WORLD_UNAVAILABLE = "WORLD_UNAVAILABLE";
 const worldUnavailableMessages = {
   ko: "월드 정보를 불러올 수 없습니다. 잠시 후 다시 시도하세요. 계속되면 운영자에게 알려 주세요.",
   en: "World data is unavailable. Try again shortly. If this continues, contact the operator.",
+};
+const WORKSHOP_QUOTE_SUFFIX = '/quote';
+const QUOTE_KIND_PARAMETER = 'kind';
+// 구 서버는 오류 코드 없이 detail만 반환한다. 수리 견적 요청으로 범위를 제한한다.
+function legacyRepairRejection(response: Response, error: Record<string, unknown>) {
+  if (error.code !== undefined || typeof error.detail !== 'string' || !response.url) return false;
+  const requestedQuoteUrl = new URL(response.url);
+  return requestedQuoteUrl.pathname.startsWith(workshopFacilityPath('')) &&
+    requestedQuoteUrl.pathname.endsWith(WORKSHOP_QUOTE_SUFFIX) &&
+    requestedQuoteUrl.searchParams.get(QUOTE_KIND_PARAMETER) === WORKSHOP_CONTRACT_KIND.repair;
+}
+const INVALID_REPAIR = 'INVALID_REPAIR';
+const repairFailureMessages = {
+  ko: '해제한 장비의 수리 가능 여부를 확인하세요. 예약되지 않고 내구도가 2 이상 닳은 장비만 수리할 수 있습니다.',
+  en: 'Check the unequipped item. It must be unreserved and missing at least 2 durability points.',
 };
 const STORY_ANSWER_MISMATCH = "STORY_ANSWER_MISMATCH";
 const storyAnswerMessages = {
@@ -105,6 +122,9 @@ export async function readApiResponse(response: Response, locale: ApiLocale = AP
   catch { throw invalidResponse(); }
   if (!response.ok) {
     const error = data as Record<string, unknown>;
+    if (!message && response.status === 409 && (error.code === INVALID_REPAIR || legacyRepairRejection(response,error))) {
+      throw new ApiError(INVALID_REPAIR, repairFailureMessages[locale], response.status, repairFailureMessages);
+    }
     if (error.code === WORLD_UNAVAILABLE && !message) {
       throw new WorldUnavailableError(response.status, locale);
     }

@@ -5,7 +5,7 @@ import {useTranslation} from '../i18n';
 import {ConfirmationButton} from './ConfirmationButton';
 
 type Board = NonNullable<NonNullable<State['me']['worldGuild']>['delivery']>;
-type Props = {board:Board; disabled:boolean; command:(path:string,body:Record<string,unknown>)=>void};
+type Props = {board:Board; disabled:boolean; blockReason?:string; command:(path:string,body:Record<string,unknown>)=>void};
 const qualities = {intact:PRESERVATION_LABEL.intact, normal:PRESERVATION_LABEL.normal} as const;
 type Quality = keyof typeof qualities;
 
@@ -14,13 +14,14 @@ export function deliveryOrder(board:Board, materialId:string, preservation:Quali
   return {day,worldId,worldSeasonId,materialId,preservation};
 }
 
-export function WorldDelivery({board,disabled,command}:Props) {
+export function WorldDelivery({board,disabled,blockReason,command}:Props) {
   const {t,locale} = useTranslation();
   if (!board.active) return null;
   return <section>
     <h3>{t('guild.delivery')} · {board.day}</h3>
     <p>{t('guild.deliveryRule')}</p>
     <p>{t('guild.deliveryProgress',{count:board.completedDays,goal:board.weeklyGoal})}</p>
+    {!board.delivered && disabled && blockReason && <p role="status">{t(blockReason)}</p>}
     {board.delivered ? <strong>{t('guild.deliveryDone')}</strong>
       : !board.opened ? <button disabled={disabled} onClick={()=>command(GAME_API_PATH.deliveryOpen,{})}>
         {t('guild.deliveryOpen')}</button>
@@ -30,7 +31,8 @@ export function WorldDelivery({board,disabled,command}:Props) {
         {(Object.keys(qualities) as Quality[]).map(quality=>{
           const cost = board.costs[quality];
           const count = item.available[quality];
-          const label = t('guild.deliveryAmount',{quality:t(qualities[quality]),cost,count});
+          const amountLabel = t('guild.deliveryAmount',{quality:t(qualities[quality]),cost,count});
+          const label = count < cost ? amountLabel + ' · ' + t('guild.deliveryShort',{missing:cost-count}) : amountLabel;
           // 열어 둔 확인창이 다음 날이나 변경된 재고의 납품으로 이어지지 않도록 한다.
           const pendingDeliveryOrder = deliveryOrder(board,item.materialId,quality);
           const deliveryConfirmationKey = JSON.stringify([pendingDeliveryOrder,cost,count]);

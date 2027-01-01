@@ -53,7 +53,10 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
         setReportPending(false);
       }
     }
-    const locked = actionsAreDisabled || !facilityInteractionAvailable || !citizen || reportPending;
+    const deliveryBlockReason = !citizen ? 'guild.deliveryCitizen' :
+      !facilityInteractionAvailable ? 'guild.deliveryEntrance' :
+      reportPending ? 'guild.deliveryPending' : actionsAreDisabled ? 'guild.deliveryWait' : undefined;
+    const locked = !!deliveryBlockReason;
     currentServiceEntries.push({
       serviceIdentifier:GUILD_ACTIVITY, serviceLabel:translateBuildingText('guild.activity'),
       serviceAvailable:true, serviceContent:<>
@@ -61,8 +64,8 @@ export function BuildingFacilityNavigation({currentBuildingDefinition,gameSessio
           reportRegion={mapId=>guildCommand(GAME_API_PATH.regionReport,{mapId})}
           configure={(preferences,showTitle)=>guildCommand(GAME_API_PATH.guildSettings,{preferences,showTitle})}
           disabled={locked}/>
-        {guild.delivery && <WorldDelivery board={guild.delivery} disabled={locked} command={guildCommand}/>}
-        {!citizen && <p>{translateBuildingText('city.formationCitizenship')}</p>}
+        {guild.delivery && <WorldDelivery board={guild.delivery} disabled={locked} blockReason={deliveryBlockReason} command={guildCommand}/>}
+        {!citizen && !guild.delivery?.active && <p>{translateBuildingText('guild.deliveryCitizen')}</p>}
         {reportFailed && <p role="alert">{translateBuildingText('guild.reportFailed')}</p>}
       </>,
     });

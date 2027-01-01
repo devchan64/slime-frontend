@@ -45,7 +45,6 @@ dissectionNext: "카드를 쓰면 해부 0레벨을 배웁니다. 플레이어 �
 dissectionSp: "SP가 부족하면 업적 → 오픈월드에서 일일 로그인 보상 수령 여부를 확인하세요."
 storeOnly: "문해 {count}레벨 부족 · 보관 후 문해를 올려 사용하세요."
 balance: "보유 {coins} P → 구매 후 {balance} P"
-incomeGuide: "길드의 ‘재료 판매’에서 매입가를 확인하세요. 야외에서 해당 몬스터를 첫 처치한 뒤 ‘FP 대체 사냥’ 목록에서 가능한 대상을 확인하세요. 한 번에 최소 1 FP가 필요합니다. 구버전 0 FP 견적은 선택할 수 없습니다. 재료가 나오지 않아도 표시된 FP를 쓰므로 귀환할 FP를 남겨 두세요."
 shortfall: "보유 {coins} P · {count} P 부족"
 firstLesson: 문해 첫 수업
 lessonKnown: "문해 {level}레벨을 배웠습니다. 기술 성장에서 SP를 사용해 레벨을 올릴 수 있습니다."
@@ -53,5 +52,5 @@ lessonDescription: 시민권이나 카드 없이 문해 0레벨을 배웁니다.
 learnFree: 무료로 배우기
 lessonFailed: 수업 결과를 확인하지 못했습니다. 서점 입구에서 다시 확인하세요.
 
-savingGuide: "새로 살 수 있는 카드의 최저가는 {price} P입니다. {shortfall} P가 더 필요합니다. 길드의 ‘재료 판매’에서 목표 금액에 맞춰 판매량을 계산할 수 있습니다."
+savingGuide: "새로 살 수 있는 카드의 최저가는 {price} P입니다. {shortfall} P가 더 필요합니다."
 viewSkills: '스킬 성장·액션 장착 보기'

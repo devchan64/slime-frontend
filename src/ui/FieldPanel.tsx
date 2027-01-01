@@ -270,7 +270,7 @@ function retainShortcutSlots<T extends {id:string}>(nearest:T[], mapId:string, s
 
 export function useFieldShortcutButtons({ state, selected, select, disabled, selectedMonsterId }: ShortcutProps, slots:ShortcutSlots = {ids:[]}) {
   const { t, locale } = useTranslation();
-  const map = localizedFieldMap(state.map, locale);
+  const map = localizedFieldMap(state.map, locale, t);
   const currentStoryProgress = state.me.storyPrologue;
   const activeGaramStep = garamStep(currentStoryProgress);
   const shortcutObjective = activeGaramStep
@@ -364,7 +364,7 @@ export function FieldSelection({ exitFailure, nearbyMonsterSummary, facilityArri
   walking: Walking | null; walk: (requestedWalkingDestination?: Position) => void; stop?: () => void; encounter?: (monsterId: string) => void; disabledReason?: string;
 }) {
   const { t, locale } = useTranslation();
-  state = {...state, map: localizedFieldMap(state.map, locale)};
+  state = {...state, map: localizedFieldMap(state.map, locale, t)};
   const debt = state.me.fp !== undefined && state.me.fp < 0;
   const healthMovementLocked = state.me.healthRecoveryPending === true;
   function clearTarget() {
@@ -639,7 +639,7 @@ export function FieldPanel({ gameSessionClient, state, selected, disabled, now, 
   previewFacility?: (entrance: Position) => void;
 }) {
   const { t, locale } = useTranslation();
-  state = {...state, map: localizedFieldMap(state.map, locale)};
+  state = {...state, map: localizedFieldMap(state.map, locale, t)};
   const monsters = state.monsters.filter(m => m.state !== MONSTER_COOLDOWN_STATE).sort((a, b) => fieldDistance(state.me.position, a.position) - fieldDistance(state.me.position, b.position) || a.id.localeCompare(b.id));
   // 도시에서는 표시할 도보 경로를 한 번만 구해 정렬에도 쓴다. 야외와 동률은 기존 격자 거리 순이다.
   const nearbyExits = state.map.connections.map(gate => {
@@ -795,7 +795,7 @@ export function FieldPanel({ gameSessionClient, state, selected, disabled, now, 
 export function FieldLocationHelp({ walking, guidedRoute, state: currentFieldState, selected: selectedFieldPosition }: Pick<Props, "state" | "selected" | "guidedRoute"> & { walking?: Walking | null }) {
   const { t: translateFieldMessage, locale: currentDisplayLocale } = useTranslation();
   if (!selectedFieldPosition) return null;
-  const currentLocalizedMap = localizedFieldMap(currentFieldState.map, currentDisplayLocale);
+  const currentLocalizedMap = localizedFieldMap(currentFieldState.map, currentDisplayLocale, translateFieldMessage);
   const selectedCityBuilding = findCityBuilding(currentLocalizedMap.buildings, selectedFieldPosition);
   // 이동 중에는 확정한 우회 경로를 따른다. 매 화면 갱신마다 새 최단 경로를 찾지 않는다.
   const routeEnd = walking?.route?.at(-1);

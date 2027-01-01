@@ -45,7 +45,6 @@ dissectionNext: "Use the card to learn Dissection at level 0. Check the SP cost 
 dissectionSp: "Short on SP? Check your daily login reward status in Achievements → Open World."
 storeOnly: "Need {count} more Literacy. Store the card and raise Literacy before use."
 balance: "Balance {coins} P → {balance} P after purchase"
-incomeGuide: "Check prices under Sell materials at the guild. After your first kill of a species in the field, check the FP substitute hunt list for available targets. Each encounter costs at least 1 FP. Older 0 FP quotes cannot be selected. Hunts cost the listed FP even if nothing drops. Save FP for the trip back."
 shortfall: "Balance {coins} P · Short by {count} P"
 firstLesson: First literacy lesson
 lessonKnown: "You know Literacy at level {level}. Spend SP in skill growth to raise it."
@@ -53,5 +52,5 @@ lessonDescription: Learn Literacy at level 0 without citizenship or a card. This
 learnFree: Learn for free
 lessonFailed: Could not confirm the lesson. Check again at the bookshop entrance.
 
-savingGuide: "The cheapest unlearned card you don’t own costs {price} P. You need {shortfall} P more. Use Sell materials at the guild to calculate how much to sell."
+savingGuide: "The cheapest unlearned card you don’t own costs {price} P. You need {shortfall} P more."
 viewSkills: 'View skill growth and action slots'

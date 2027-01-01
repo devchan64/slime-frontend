@@ -281,16 +281,15 @@ test('문해가 필요 없는 이야기 카드는 첫 수업이나 SP 안내 없
 for (const [locale,shortfall,terms] of [
   ['ko','76 P 부족',['재료 판매','매입가','FP 대체 사냥']],
   ['en','Short by 76 P',['Sell materials','prices','FP substitute hunt']],
-]) test(`오픈월드 서점 부족액과 조건부 수입 안내 · ${locale}`, async t => {
+]) test(`오픈월드 서점 부족액과 사냥 안내 분리 · ${locale}`, async t => {
   const messages = parse(readFileSync(`src/i18n/locales/${locale}/cards.yaml`, 'utf8'));
   const translate = (key, values={}) => (messages[key.split('.')[1]] ?? key)
     .replace(/\{(\w+)\}/g, (_, name) => String(values[name]));
-  for (const term of terms) assert.ok(messages.incomeGuide.includes(term));
   const hunts = parse(readFileSync(`src/i18n/locales/${locale}/hunts.yaml`, 'utf8'));
   const conditions = locale === 'ko'
     ? ['첫 처치', '최소 1 FP', '구버전 0 FP', '나오지 않아도', '귀환']
     : ['first kill', 'at least 1 FP', 'Older 0 FP', 'nothing drops', 'trip back'];
-  for (const guide of [messages.incomeGuide, hunts.substituteHelp]) {
+  for (const guide of [hunts.substituteHelp]) {
     for (const condition of conditions) assert.ok(guide.includes(condition), condition);
   }
   for (const facility of ['iseulon-bookshop','starwell-bookshop']) {
@@ -298,11 +297,11 @@ for (const [locale,shortfall,terms] of [
     const me = client.state.me;
     me.coins = 4;
     const view = () => JSON.stringify(render());
-    assert.ok(!view().includes(messages.incomeGuide));
+    assert.ok(view().includes(shortfall));
     Object.assign(me,{openWorldOnly:true,playMode:'WORLD_STORY',worldSeries:{serviceStatus:'OPEN'}});
     assert.ok(view().includes(shortfall));
-    assert.ok(view().includes(messages.incomeGuide));
-    for (me.coins of [80,81]) assert.ok(!view().includes(messages.incomeGuide));
+    for (const term of terms) assert.ok(!view().includes(term),term);
+    for (me.coins of [80,81]) assert.ok(!view().includes(shortfall));
     assert.equal(requests.length,0);
   }
 });

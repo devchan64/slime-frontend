@@ -109,7 +109,7 @@ export function SeasonPoints({client,disabled}:{client:Client;disabled:boolean})
   return <>
     <button class="secondary" disabled={disabled||pending} aria-expanded={!!history}
       onClick={()=>void toggle()}>{t('player.seasonStatement')}</button>
-    {eligible && <button disabled={disabled||pending} aria-expanded={!!shop}
+    {eligible && <button class="secondary" disabled={disabled||pending} aria-expanded={!!shop}
       onClick={()=>void loadShop()}>{t('player.shopOpen')}</button>}
     {eligible && shopRequestNotice && <p role="alert">{t(shopRequestNotice)}</p>}
     {eligible && shop && <SeasonOffers shop={shop} locale={locale} t={t} locked={disabled||pending}

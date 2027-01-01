@@ -1,3 +1,4 @@
+import {localizedCityResident} from '../client/mapText';
 import {hasLocalCitizenship} from '../client/citizenship-summary-validation.mjs';
 import {deliveryPlace} from '../client/delivery-place.mjs';
 import {GUILD_FACILITY_KIND,localGuildEntrance} from './cityFacilityServices';
@@ -210,7 +211,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
       onClick={()=>{clearDeliveryConfirmation();setDialoguePanelOpened(!dialoguePanelOpened);}}>{translateDialogueText(currentQuestCategory===QUEST_JOURNAL_CATEGORY.timed?'timedquests.talk':'npc.talk',{name:currentNpcName})}</button>}
     {dialoguePanelOpened&&<div>
       <div class="npc-dialogue-heading">
-        <div><h3>{currentDialoguePage?.npc?.name??translateDialogueText('npc.title')}</h3>
+        <div><h3>{localizedCityResident(currentNpcIdentifier,currentDialoguePage?.npc?.name ?? currentNpcName,currentDialogueLocale)}</h3>
           {currentDialoguePage&&<p>{translateDialogueText('npc.capacity',{count:currentDialoguePage.acceptedCount,max:currentDialoguePage.maximumAcceptedCount})}</p>}</div>
         <button class="secondary compact" disabled={actionsAreDisabled||dialogueRequestPending} onClick={()=>void loadNpcDialogue('',true)}>{translateDialogueText('journal.refresh')}</button></div>
       {currentDialogueNotice&&<p role="alert">{noticeText(currentDialogueNotice,currentDialogueLocale,translateDialogueText)}</p>}

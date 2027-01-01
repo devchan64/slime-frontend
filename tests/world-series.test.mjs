@@ -158,6 +158,7 @@ test('길드 활동에서 정식 등급, 달성일, 주간 마감과 지급 여�
   assert.match(regional(), /호수.*조사 제출/);
   assert.match(regional(), /조사 완료 0종 · 지역 1곳/);
   guild.regions[0].reportedAt = 1798988300;
+  assert.match(regional(), /미보고 0곳 · 전체 1곳/);
   assert.match(regional(), /호수.*보고 완료/);
   assert.doesNotMatch(regional(), /조사 제출/);
   guild.benefits = {preferences:["local"],limit:3,showTitle:true,canShowTitle:true,regions:[{mapId:"lake",mapNames:{ko:"호수"},completed:2,points:7}]};

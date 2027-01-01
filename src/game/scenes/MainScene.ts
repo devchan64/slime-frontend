@@ -2620,7 +2620,7 @@ export class MainScene extends Phaser.Scene {
     const currentBuildingRecords = currentSceneState.battle ? [] : currentSceneState.map.buildings ?? [];
     // 선택 강조는 동적 레이어에서 처리한다. 건물과 그림자는 선택이 바뀌어도 유지한다.
     const currentLayerSignature = createRenderContentSignature([this.terrainSignature, currentSceneState.map.id,
-      currentBuildingRecords, this.annotationDepth()]);
+      currentBuildingRecords, this.annotationDepth(), getLocale()]);
     if (currentLayerSignature === this.buildingLayerSignature) return;
     for (const currentBuildingObject of this.buildingLayerObjects) currentBuildingObject.destroy();
     this.buildingLayerObjects.clear();

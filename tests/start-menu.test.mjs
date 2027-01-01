@@ -400,11 +400,14 @@ test('시즌 상점은 거절·응답 유실·구매 후 조회 실패를 구분
     };
     const currentOfferPanel = () => renderSeasonShop().props.children.find(currentChildNode=>currentChildNode?.props?.shop);
     const waitForResponse = () => new Promise(resolveShopRequest=>setImmediate(resolveShopRequest));
+    assert.equal(buttons(renderSeasonShop())[1].class,"secondary");
+    assert.equal(buttons(renderSeasonShop())[1]["aria-expanded"],false);
     buttons(renderSeasonShop())[1].onClick();
     await waitForResponse();
     buttons(renderSeasonShop())[0].onClick();
     await waitForResponse();
     assert.equal(buttons(renderSeasonShop())[0]['aria-expanded'],true);
+    assert.equal(buttons(renderSeasonShop())[1]["aria-expanded"],true);
     currentOfferPanel().props.choose(selectedCoinOffer);
     currentOfferPanel().props.buy();
     await waitForResponse();

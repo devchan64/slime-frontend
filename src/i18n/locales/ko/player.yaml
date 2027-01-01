@@ -125,7 +125,7 @@ storyError: 캐릭터를 선택할 수 없습니다. 파티와 전투를 종료�
 
 traceStart: "물매듭에서 신체활동 1레벨로 시작합니다. 별명과 진행 기록은 가람편과 별도로 저장됩니다."
 actionToolRequirement: "액세서리 칸에 사용 가능한 {name} 장착 필요"
-seasonPeriod: "시즌 {start} ~ {end} (한국 시간)"
+seasonPeriod: "{start} ~ {end} (한국 시간)"
 seasonFortnight: "시즌 종료까지 2주 이내입니다."
 seasonWeek: "시즌 종료까지 1주 이내입니다."
 seasonDayBoundary: "24시간 뒤 시즌이 끝납니다. 진행 중인 전투는 종료 시 자동 진행됩니다."

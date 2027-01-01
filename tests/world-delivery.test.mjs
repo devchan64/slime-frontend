@@ -27,6 +27,9 @@ test('납품 요청은 확인한 날짜와 시즌, 품목과 품질을 고정한
     return collectConfirmationButtons(WorldDelivery({board:{...availableDeliveryBoard,...currentBoardChanges},
       command:(deliveryRequestPath,deliveryRequestBody)=>sentDeliveryOrders.push([deliveryRequestPath,deliveryRequestBody])}));
   }
+  const blockedDeliveryView = WorldDelivery({board:availableDeliveryBoard,disabled:true,blockReason:'guild.deliveryCitizen'});
+  assert.match(JSON.stringify(blockedDeliveryView),/guild.deliveryCitizen/);
+  assert.ok(collectConfirmationButtons(blockedDeliveryView).every(button=>button.props.disabled));
   const [intactDeliveryButton,normalDeliveryButton] = renderDeliveryButtons();
   assert.notEqual(intactDeliveryButton.key,normalDeliveryButton.key);
   assert.equal(renderDeliveryButtons()[1].key,normalDeliveryButton.key);

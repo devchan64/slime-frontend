@@ -1225,25 +1225,11 @@ button.secondary.battle-end-option:disabled { opacity:1; background:#203536; col
 .app-shell > header > button { height: var(--header-control-height); min-height: var(--header-control-height); margin: 0; padding: 6px 10px; line-height: 1.2; }
 .app-shell > header > button { flex-shrink: 0; white-space: nowrap; }
 .app-shell > header .connection { white-space: nowrap; }
-/* 네이티브 선택 동작은 유지하고 화살표가 다음 줄로 밀리지 않도록 공간을 분리한다. */
-.app-shell > header .language-select { position: relative; }
 .app-shell > header .language-select select {
-  appearance: none;
   min-width: 80px;
-  padding-inline: 8px 22px;
+  width: max-content;
+  padding-inline: 8px;
   white-space: nowrap;
-}
-.app-shell > header .language-select::after {
-  content: "";
-  position: absolute;
-  inset-inline-end: 9px;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: translateY(-70%) rotate(45deg);
-  pointer-events: none;
 }
 @media (max-width: 520px) {
   .app-shell > header { gap: 8px; padding-inline: 8px; }
@@ -3006,4 +2992,16 @@ button.music-mute[aria-pressed="true"] { color: var(--brand-primary); border-col
 .app-shell > header > button.music-mute { width: var(--header-control-height); padding: 0; }
 @media (max-width: 480px) {
   .app-shell > header:has(.music-mute) { flex-wrap: wrap; gap: 6px; }
+}
+
+.world-start-menu {
+  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+}
+.world-start-menu > .card > button:last-child {
+  scroll-margin-bottom: calc(64px + env(safe-area-inset-bottom));
+}
+.world-roster-tools button.secondary[aria-expanded="true"] {
+  background: var(--brand-primary);
+  color: #08252a;
+  border-color: var(--brand-primary);
 }

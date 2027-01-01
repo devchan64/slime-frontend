@@ -240,3 +240,12 @@ test('소진 장비는 공방 수리 가능 여부에 따라 해제와 교체를
   assert.equal(brokenEquipmentHint({...sword, reserved:true}), undefined);
   assert.equal(brokenEquipmentHint({...sword, currentDurability:1}), undefined);
 });
+
+test('수리 후 내구도가 늘어나는 장비만 공방에 표시한다', async()=>{
+  for (const currentDurability of [18,19,20]) {
+    const inventoryResponse = createEquipmentResponse();
+    Object.assign(inventoryResponse.items[0], {currentDurability,maxDurability:20});
+    const repairCandidates = await loadRepairCandidates({request:async()=>inventoryResponse},()=>true,2);
+    assert.equal(repairCandidates.length,currentDurability===18?1:0);
+  }
+});

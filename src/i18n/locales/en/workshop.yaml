@@ -6,7 +6,7 @@ pending: Checking workshop information.
 item: Item
 choose: Select an item
 noItems: No eligible items.
-noRepairItems: No equipment available for repair. Unequip damaged gear first. Reserved gear and items with maximum durability of 1 or less cannot be repaired.
+noRepairItems: Repair reduces maximum durability by 1. Only unequipped, unreserved gear missing at least 2 durability points qualifies.
 closeQuote: Close quote
 quote: Review quote
 price: 'Cost {cost} P · Duration {duration}'

@@ -38,3 +38,9 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+.workshop-panel select {
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding-inline-end: 1.75rem;
+}

@@ -646,7 +646,7 @@ export function App() {
 
   function applyWorldSceneSnapshot(currentSceneSnapshot: State, currentSceneLocale: ReturnType<typeof getLocale>) {
     if (!renderer.current) return;
-    const localizedSceneMap = localizedFieldMap(currentSceneSnapshot.map, currentSceneLocale);
+    const localizedSceneMap = localizedFieldMap(currentSceneSnapshot.map, currentSceneLocale, t);
     renderer.current.scene.setState(
       localizedMonsters({...currentSceneSnapshot, map: localizedSceneMap}, currentSceneLocale, t),
       observedStoryReturn(pendingStoryReturn.current, currentSceneSnapshot),

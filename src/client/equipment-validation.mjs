@@ -1,9 +1,11 @@
 const EQUIP_ACTION_POINTS = 'equipActionPoints';
 const EQUIPMENT_PREVIEW_FIELDS = [EQUIP_ACTION_POINTS, 'unequipActionPoints'];
 
+// 수리 후 최대 내구도가 현재 내구도보다 높아야 한다. 최종 판정은 공방 견적이 담당한다.
+const REPAIR_MAXIMUM_LOSS = 1;
 export function isRepairCandidate(currentEquipmentItem) {
   return !currentEquipmentItem.equippedSlot && !currentEquipmentItem.reserved
-    && currentEquipmentItem.maxDurability > 1 && currentEquipmentItem.currentDurability < currentEquipmentItem.maxDurability;
+    && currentEquipmentItem.maxDurability > 1 && currentEquipmentItem.currentDurability < currentEquipmentItem.maxDurability - REPAIR_MAXIMUM_LOSS;
 }
 
 export const ACCESSORY_SLOTS = ['accessory_1', 'accessory_2', 'accessory_3', 'accessory_4'];

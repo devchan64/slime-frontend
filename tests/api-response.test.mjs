@@ -105,3 +105,18 @@ test('도시 가격 집계 오류만 다음 집계 시각을 안내한다', asyn
     }
   }
 });
+
+test('수리 거절은 한영으로 내구도 조건을 안내한다',async()=>{
+  for(const locale of ['ko','en']){
+    await assert.rejects(readApiResponse(json(JSON.stringify({code:'INVALID_REPAIR',detail:'해제한 장비의 수리 가능 여부를 확인하세요.'}),409),locale),
+      error=>error.code==='INVALID_REPAIR' && error.message.includes(locale==='ko'?'2 이상':'at least 2'));
+  }
+});
+
+test('코드 없는 409 안내는 수리 견적에만 적용한다', async()=>{
+  for(const kind of ['repair','craft']){
+    const response=json('{"detail":"해제한 장비의 수리 가능 여부를 확인하세요."}',409);
+    Object.defineProperty(response,'url',{value:'http://localhost/v1/game/workshops/town/quote?kind='+kind});
+    await assert.rejects(readApiResponse(response),error=>error.code===(kind==='repair'?'INVALID_REPAIR':'REQUEST_FAILED'));
+  }
+});

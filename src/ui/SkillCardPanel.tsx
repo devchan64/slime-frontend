@@ -182,10 +182,6 @@ export function SkillCardPanel({pendingSkillReturn,onViewSkills,previewBookshop,
    : currentCardInventory?.cards.some(card => !card.learned && card.literacyRequired > card.currentLiteracy);
  const isOpenWorld = player?.openWorldOnly && hasOpenWorldService(player);
  const showLiteracyGuide = isOpenWorld && needsLiteracy;
- // 서점 목록에는 첫 처치 기록과 길드 매각 가능 수량이 없어 수입 경로는 조건부로만 안내한다.
- const showIncomeGuide = isOpenWorld && currentFacilityIdentifier && currentCardInventory?.catalog?.some(
-   card => !card.learned && !card.owned && card.priceP > availableCoins
- );
  const currentCardActionBlocked=currentPlayerState?.me.mode!==FIELD_MODE||!!currentPlayerState.me.battleId||!!currentPlayerState.battle||!!currentPlayerState.reservation;
  const currentActionsDisabled=!allowsCardMutationRequest()||currentRequestPending||currentUncertainRequest;
  const season = player?.worldSeason;
@@ -218,7 +214,6 @@ export function SkillCardPanel({pendingSkillReturn,onViewSkills,previewBookshop,
    <p>{translateCardText('cards.savingGuide',{price:lowestPrice, shortfall:lowestPrice-availableCoins})}</p>
    {guildShortcut}
   </div>}
-  {showIncomeGuide && <p>{translateCardText('cards.incomeGuide')}</p>}
   {showLiteracyGuide && <p class="shop-warning">
    {literacyLevel == null && <>{translateCardText('cards.literacyStart')} </>}
    {translateCardText('cards.literacyGrowth')}

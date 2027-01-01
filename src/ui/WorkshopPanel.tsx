@@ -311,6 +311,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
       {quantityValid && missingMaterials > 0 && <p class="is-warning" role="status">
         {translateWorkshopText('workshop.missingPreview', {count:missingMaterials})}
       </p>}
+      {currentContractKind === REPAIR_CONTRACT_KIND && currentSelectionOptions.length > 0 && <small>{translateWorkshopText('workshop.noRepairItems')}</small>}
       {selectionNotice && <p>{translateWorkshopText(selectionNotice)}</p>}
       <button ref={quoteButton} class="secondary compact" disabled={currentControlsDisabled||!currentBatchSelectionValid||!currentMaterialSelectionValid||!currentTargetIdentifier||!quantityValid} onClick={()=>void requestWorkshopQuote()}>{translateWorkshopText('workshop.quote')}</button>
       {currentQuoteResponse&&<div class="workshop-quote">
