@@ -2,7 +2,7 @@ import type { State } from "../client/types";
 import { readPlayerGrowthCost } from "./growthCost";
 const SKILL_POINT_LABEL = 'SP';
 
-type GrowthPoints = Pick<State["me"], "attributes" | "skills" | "growthQuotes" | "attributeGrowthBaselines" | "skillGrowthBaselines"> & {
+type GrowthPoints = Pick<State["me"], "attributes" | "skills" | "skillGrowthShortfalls" | "growthQuotes" | "attributeGrowthBaselines" | "skillGrowthBaselines"> & {
   cp: number;
   sp?: number;
 };
@@ -11,7 +11,7 @@ type GrowthPoints = Pick<State["me"], "attributes" | "skills" | "growthQuotes" |
 export function unallocatedPoints(currentPlayerState: GrowthPoints): string {
   const { cp, sp, attributes, skills } = currentPlayerState;
   const cpCost = readPlayerGrowthCost(currentPlayerState).cost;
-  const spCost = Math.min(...Object.keys(skills).map(selectedSkillId => readPlayerGrowthCost(currentPlayerState, selectedSkillId).cost));
+  const spCost = Math.min(...Object.keys(skills).filter(id => !currentPlayerState.skillGrowthShortfalls?.[id]?.length).map(selectedSkillId => readPlayerGrowthCost(currentPlayerState, selectedSkillId).cost));
   const balances = [
     ["CP", cp, Object.keys(attributes).length > 0, cpCost],
     [SKILL_POINT_LABEL, sp, Object.keys(skills).length > 0, spCost],

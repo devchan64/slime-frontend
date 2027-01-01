@@ -61,3 +61,10 @@ test('출발 전 안내는 현재 서버의 능력치와 스킬 비용으로 잔
   });
   assert.equal(unallocatedPoints(currentPlayerState), '1 SP');
 });
+
+test('성장 조건이 부족한 스킬만 있으면 SP 배분을 안내하지 않는다', () => {
+  const me = state({cp: 0, sp: 10, skillGrowthShortfalls: {physical_activity: [{id: 'body', current: 1, required: 2}]}});
+  assert.equal(unallocatedPoints(me), '');
+  me.skillGrowthShortfalls.physical_activity = [];
+  assert.equal(unallocatedPoints(me), '10 SP');
+});

@@ -1,4 +1,4 @@
-import {formatSkillRangeText, SKILL_EFFECT_TYPE, escortMessages, skillDefenseModifier, trainedActionPower, type EscortEffect, type SkillActionProgression as SkillActionDefinition} from '../client/skillText';
+import {selfActionMessage, CHARGE_ACTION, formatSkillRangeText, SKILL_EFFECT_TYPE, escortMessages, skillDefenseModifier, trainedActionPower, type EscortEffect, type SkillActionProgression as SkillActionDefinition} from '../client/skillText';
 import {useTranslation} from '../i18n';
 import {ATTACK_SKILL_ID} from '../client/gameContract';
 export function SkillDefenseNotice({currentSkillAction}: {
@@ -21,7 +21,14 @@ export function SkillActionProgression({currentSkillActions,currentSkillLevel}:{
       <p><strong>{currentActionDefinition.name}</strong>
         {' · '}{translateActionProgression(currentSkillLevel>=currentActionDefinition.requiredLevel
           ?'player.actionUnlocked':'player.actionUnlockLevel',{level:currentActionDefinition.requiredLevel})}</p>
-      <p>{currentActionDefinition.effect === SKILL_EFFECT_TYPE.skillGuard
+      {currentActionDefinition.actionId === CHARGE_ACTION && <p>{translateActionProgression('battle.chargeEffect')}</p>}
+      <p>{selfActionMessage(currentActionDefinition.effect)
+        ? currentActionDefinition.apCost + ' AP · ' + translateActionProgression(selfActionMessage(currentActionDefinition.effect)!)
+        : currentActionDefinition.effect === SKILL_EFFECT_TYPE.barrier || currentActionDefinition.effect === SKILL_EFFECT_TYPE.weakness
+        ? currentActionDefinition.apCost + ' AP · ' + translateActionProgression(
+          currentActionDefinition.effect === SKILL_EFFECT_TYPE.barrier ? 'battle.barrierEffect' : 'battle.weaknessEffect',
+          {amount:currentActionDefinition.powerBasisPoints / 10000})
+        : currentActionDefinition.effect === SKILL_EFFECT_TYPE.skillGuard
         ? translateActionProgression('battle.guardSkillPower', {cost: currentActionDefinition.apCost, percent: trainedActionPower(currentActionDefinition, currentSkillLevel) / 100})
         : currentActionDefinition.effect && currentActionDefinition.effect in escortMessages
         ? currentActionDefinition.apCost + ' AP · ' + translateActionProgression(escortMessages[currentActionDefinition.effect as EscortEffect])
@@ -34,7 +41,7 @@ export function SkillActionProgression({currentSkillActions,currentSkillLevel}:{
         name: currentActionDefinition.requiredToolNames[locale],
       })}</p>}
       {currentActionDefinition.minimumRange !== undefined && currentActionDefinition.maximumRange !== undefined &&
-        currentActionDefinition.effect !== SKILL_EFFECT_TYPE.skillGuard &&
+        currentActionDefinition.effect !== SKILL_EFFECT_TYPE.skillGuard && !selfActionMessage(currentActionDefinition.effect) &&
         <p>{formatSkillRangeText(currentActionDefinition.minimumRange, currentActionDefinition.maximumRange, translateActionProgression)}</p>}
       {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordPushKick&&<p>{translateActionProgression('player.actionPushKick')}</p>}
       {currentActionDefinition.actionId===ATTACK_SKILL_ID.longswordHarassingCut&&<p>{translateActionProgression('player.actionHarassingCut')}</p>}

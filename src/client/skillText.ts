@@ -7,13 +7,23 @@ export const escortMessages = {
 } as const;
 export type SkillText = { name: string; description: string };
 export const SKILL_EFFECT_TYPE = {
+  crouch: 'crouch',
+  retreat: 'retreat',
   skillGuard: 'skill_guard',
   swordReaction: 'sword_reaction',
   physicalDamage: 'physical_damage',
   physicalDrain: 'physical_drain',
   magicDamage: 'magic_damage',
   healing: 'healing',
+  barrier: 'magicBarrier',
+  weakness: 'magicWeakness',
 } as const;
+export const CHARGE_ACTION = 'short_charge';
+export function selfActionMessage(effect?: string) {
+  if (effect === SKILL_EFFECT_TYPE.crouch) return 'battle.crouchEffect';
+  if (effect === SKILL_EFFECT_TYPE.retreat) return 'battle.retreatEffect';
+  return undefined;
+}
 type SkillEffect = typeof SKILL_EFFECT_TYPE[keyof typeof SKILL_EFFECT_TYPE] | EscortEffect;
 const supportedEffects = new Set<string>([...Object.values(SKILL_EFFECT_TYPE), ...Object.keys(escortMessages)]);
 
@@ -68,7 +78,7 @@ export type SkillDefinition = SkillText & {
 };
 
 function hasValidSkillRange({effect, minimumRange, maximumRange}: SkillActionProgression) {
-  if (effect === SKILL_EFFECT_TYPE.skillGuard) return minimumRange === 0 && maximumRange === 0;
+  if (effect === SKILL_EFFECT_TYPE.skillGuard || selfActionMessage(effect)) return minimumRange === 0 && maximumRange === 0;
   return minimumRange !== undefined && maximumRange !== undefined
     && Number.isSafeInteger(minimumRange) && Number.isSafeInteger(maximumRange)
     && minimumRange >= 0 && maximumRange >= 1 && minimumRange <= maximumRange;

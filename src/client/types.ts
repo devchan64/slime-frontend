@@ -60,6 +60,8 @@ export type Unit = Appearance & {
   maxAp?: number;
   nextTurnAp?: number;
   guard: boolean;
+  magicBarrier?: number;
+  magicWeakness?: number;
   protectingId?: string;
   protectedById?: string;
 } & ({ side: "ally"; attack: number; defense: number; speed?: number; move?: number; range: number[] }
@@ -115,7 +117,7 @@ export type Battle = {
     basicAttackApCost?: number;
     attackBlocker?: import('./battleAttacks').AttackBlocker | null;
     attackRange?: Position[];
-    skillActions?: {unavailableReason?: keyof typeof import('./battleAttacks').skillBlockerMessages; restTurns?: number; effect?: string; defenseBasisPoints?: number; attackRange?: Position[]; actionId: string; skillId: string; name: string; apCost: number; targets: {targetId: string; secondTargetIds?: string[]; affectedCells?: Position[]; affectedTargetIds?: string[]; escortEffect?: import('./skillText').EscortEffect; actualTargetId?: string; damage: number; minimumDamage?: number; healing?: number; effectiveHealingHundredths?: number; drainHealing?: number}[]}[];
+    skillActions?: {unavailableReason?: keyof typeof import('./battleAttacks').skillBlockerMessages; restTurns?: number; effect?: string; defenseBasisPoints?: number; attackRange?: Position[]; actionId: string; skillId: string; name: string; apCost: number; targets: {targetId: string; magicBarrier?: number; magicWeakness?: number; secondTargetIds?: string[]; affectedCells?: Position[]; affectedTargetIds?: string[]; escortEffect?: import('./skillText').EscortEffect; actualTargetId?: string; damage: number; minimumDamage?: number; healing?: number; effectiveHealingHundredths?: number; drainHealing?: number}[]}[];
     moves: { apReserve?: import('./movementReserve').MovementReserve; position: Position; path: Position[]; cost: number; maxReachableSteps?: number; apCost?: number; apAfter?: number; conditionalAttacks?: {targetId:string;actualTargetId?:string;damage:number;minimumDamage?:number;apCost?:number}[]; minimumApCost?: number; expectedApCost?: number; maximumApCost?: number; attackRange: Position[]; attacks: { targetId: string; actualTargetId?: string; damage: number; minimumDamage?: number; apCost?: number }[] }[];
     attacks: { targetId: string; secondTargetIds?: string[]; actualTargetId?: string; damage: number; minimumDamage?: number; apCost?: number }[];
   };
@@ -283,6 +285,7 @@ export type State = {
     skills: Record<string, number>;
     attributeGrowthBaselines?: Record<string, number>;
     skillGrowthBaselines?: Record<string, number>;
+    skillGrowthShortfalls?: Record<string, {id: string; current: number; required: number; names: Record<"ko" | "en", string> | null}[]>;
     growthQuotes?: {attributes: PlayerGrowthQuote; skills: Record<string, PlayerGrowthQuote>};
     battleSkillLoadout?: string[];
     battleActionLoadout?: string[];

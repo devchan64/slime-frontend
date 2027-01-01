@@ -86,3 +86,13 @@ for (const [locale,expected] of [['ko',['사거리 1칸','사거리 2칸','사�
     assert.deepEqual([[1,1],[2,2],[1,3]].map(([min,max])=>formatSkillRangeText(min,max,translateSkillRange)),expected);
   });
 }
+
+test('웅크리기와 이탈은 자신을 대상으로 하는 사거리 0 동작이다', () => {
+  for (const effect of ['crouch', 'retreat']) {
+    const action = {actionId:effect, name:effect, effect, requiredLevel:1, apCost:2,
+      minimumRange:0, maximumRange:0, requiredEquipment:null, powerBasisPoints:1,
+      drainBasisPoints:0, requiresFeedingAnatomy:false};
+    assert.doesNotThrow(() => localizedSkill({...base,actions:[action]},'ko'));
+    assert.throws(() => localizedSkill({...base,actions:[{...action,maximumRange:1}]},'ko'));
+  }
+});

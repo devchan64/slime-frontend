@@ -205,3 +205,4 @@ worldBonusGuide: "Starting bonuses from story progress"
 afterGrowth: "{remaining} {currency} left after upgrade"
 
 seasonGoalGuide: "Ways to earn season points"
+growthRequirement: "Requires {name} {required} (current {current})"

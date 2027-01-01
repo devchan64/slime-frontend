@@ -4,13 +4,15 @@ const HUNDREDTHS_PER_HEALTH_POINT = 100;
 const EXPECTED_HEALING_MESSAGE = 'battle.expectedHealing';
 
 /** 서버가 계산한 실효과만 표시하며 클라이언트에서 피해를 재계산하지 않는다. */
-export function formatSkillEffectPreview(currentTargetPreview: {escortEffect?:EscortEffect;damage?:number;minimumDamage?:number;healing?:number;effectiveHealingHundredths?:number;drainHealing?:number},
+export function formatSkillEffectPreview(currentTargetPreview: {magicBarrier?:number;magicWeakness?:number;escortEffect?:EscortEffect;damage?:number;minimumDamage?:number;healing?:number;effectiveHealingHundredths?:number;drainHealing?:number},
   translateEffectMessage: (currentMessageKey:string,currentMessageValues:Record<string,number|string>)=>string):string {
-  const {damage, healing, effectiveHealingHundredths, drainHealing, escortEffect} = currentTargetPreview;
-  for (const currentEffectValue of [damage, healing, effectiveHealingHundredths, drainHealing]) {
+  const {magicBarrier, magicWeakness, damage, healing, effectiveHealingHundredths, drainHealing, escortEffect} = currentTargetPreview;
+  for (const currentEffectValue of [magicBarrier, magicWeakness, damage, healing, effectiveHealingHundredths, drainHealing]) {
     if (currentEffectValue !== undefined && (!Number.isSafeInteger(currentEffectValue) || currentEffectValue < 0))
       throw new Error('스킬 예상 효과는 0 이상의 정수여야 합니다.');
   }
+  if (magicBarrier !== undefined) return translateEffectMessage('battle.barrierEffect', {amount:magicBarrier});
+  if (magicWeakness !== undefined) return translateEffectMessage('battle.weaknessEffect', {amount:magicWeakness});
   if (escortEffect) return translateEffectMessage(escortMessages[escortEffect], {});
   if (effectiveHealingHundredths !== undefined)
     return translateEffectMessage(EXPECTED_HEALING_MESSAGE, {healing: effectiveHealingHundredths / HUNDREDTHS_PER_HEALTH_POINT});

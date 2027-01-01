@@ -14,7 +14,7 @@ import {isHealthDepleted} from '../client/health-state.mjs';
 import {formatSkillEffectPreview,formatDamageRange} from '../client/skillEffectText';
 import {BorrowedExclusionNotice} from './BorrowedParticipation';
 import { watchTurnIdle } from "./turnIdleNotice";
-import { localizedSkill, escortMessages, escortActionLabels } from "../client/skillText";
+import { localizedSkill, selfActionMessage, CHARGE_ACTION, escortMessages, escortActionLabels } from "../client/skillText";
 import type { State } from "../client/types";
 import { actionPoints, battleActionCosts, turnEndForecast } from "./battleActionPoints";
 import { localizedBattle } from '../client/monsterText';
@@ -659,7 +659,9 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
         <span>{u.side === BATTLE_UNIT_SIDE.ally ? t('battle.ally') : t('battle.enemy')} · {attackTargetName(u)}</span>
         {u.protectingId && <span>{t('battle.protecting',{name:name(u.protectingId)})}</span>}
         {u.protectedById && <span>{t('battle.protectedBy',{name:name(u.protectedById)})}</span>}
-        <span>{healthLabel(u)}{u.worldMutation && ` · ${battleMutation(u,t)}`}{u.stance && ` · ${t(STANCE_LABELS[u.stance])}`}{u.guard ? ` · ${t('battle.guard')}` : ""}</span>
+        <span>{healthLabel(u)}
+          {u.magicBarrier && ' · ' + t('battle.barrierStatus',{amount:u.magicBarrier})}
+          {u.magicWeakness && ' · ' + t('battle.weaknessStatus',{amount:u.magicWeakness})}{u.worldMutation && ` · ${battleMutation(u,t)}`}{u.stance && ` · ${t(STANCE_LABELS[u.stance])}`}{u.guard ? ` · ${t('battle.guard')}` : ""}</span>
       </button>)}
     </div>
     </section>
@@ -746,6 +748,8 @@ function BattleSkillActionPanel({targetName, actionSlots, selectedActionIdentifi
     ? actionSlots.flatMap(id => options.filter(action => action.actionId === id && !LONGSWORD_SKILL_IDS.includes(action.skillId)))
     : options.filter(action => action.skillId === selectedSkillIdentifier);
   const skillPreview = (entry: typeof currentSkillActions[number]['targets'][number]) => {
+    const message = selfActionMessage(selectedActionEntry?.effect);
+    if (message) return t(message);
     const recipient = currentBattleState.units.find(unit => unit.id === interceptorId(entry));
     return (recipient ? t('battle.interceptedBy',{name:targetName(recipient)}) + ' · ' : '') + formatSkillEffectPreview(entry,t);
   };
@@ -766,6 +770,7 @@ function BattleSkillActionPanel({targetName, actionSlots, selectedActionIdentifi
         {currentActionEntry.unavailableReason && ' · ' + t(skillBlockerMessage(currentActionEntry.unavailableReason))}</button>)}</div>
     {currentSkillActions.length > 0 && currentSkillActions.every(currentActionEntry => !currentActionEntry.targets.length && !currentActionEntry.unavailableReason) && <p role="status">{t('battle.skillUnavailable')}</p>}
     {selectedActionEntry?.actionId===ATTACK_SKILL_ID.longswordHarassingCut && <p>{t('player.actionHarassingCut')}</p>}
+    {selectedActionEntry?.actionId === CHARGE_ACTION && <p>{t('battle.chargeEffect')}</p>}
     <SkillDefenseNotice currentSkillAction={selectedActionEntry} />
     {selectedActionEntry && <section class="attack-targets" aria-label={t('battle.targetSelection')}>
       <div class="battle-target-heading"><h4>{t('battle.targetCount', {count: selectedActionEntry.targets.length})}</h4>

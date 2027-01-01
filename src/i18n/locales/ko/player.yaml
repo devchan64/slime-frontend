@@ -205,3 +205,4 @@ worldBonusGuide: "스토리 진행에 따른 시작 보너스"
 afterGrowth: "성장 후 {remaining} {currency} 남음"
 
 seasonGoalGuide: "시즌 포인트를 모으는 활동"
+growthRequirement: "{name} {required} 필요 (현재 {current})"

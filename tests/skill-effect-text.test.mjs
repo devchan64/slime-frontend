@@ -24,3 +24,8 @@ test('호위 전술은 0 피해 대신 지원 효과를 표시한다',()=>{
   assert.equal(formatSkillEffectPreview({damage:0,escortEffect},translateEffectMessage),'battle.'+message+':');
  }
 });
+test('강화와 약화의 감소량은 피해 0에 우선한다',()=>{
+  assert.equal(formatSkillEffectPreview({damage:0,magicBarrier:3},translateEffectMessage),'battle.barrierEffect:3');
+  assert.equal(formatSkillEffectPreview({damage:0,magicWeakness:7},translateEffectMessage),'battle.weaknessEffect:7');
+  assert.throws(()=>formatSkillEffectPreview({magicBarrier:-1},translateEffectMessage));
+});

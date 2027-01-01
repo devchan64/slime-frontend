@@ -135,6 +135,12 @@ export function PlayerSettings({ previewWorkshop, me, disabled, command, expande
       <div class="attribute-list">{entries.map(({ id, name, icon, description }) => {
         const level = levels[id];
         const growth = category === SKILL_GROWTH_CATEGORY ? readPlayerGrowthCost(me, id) : attributeGrowth;
+        const unmet = category === SKILL_GROWTH_CATEGORY ? me.skillGrowthShortfalls?.[id] ?? [] : [];
+        const prerequisites = unmet.map(item => {
+          const attribute = ATTRIBUTES.find(entry => entry.id === item.id);
+          const label = attribute ? t(`player.${attribute.id}Name`) : item.names?.[locale] ?? item.id;
+          return t("player.growthRequirement", {name: label, current: item.current, required: item.required});
+        }).join(" · ");
         const missing = growthShortfall(growth.label, balance);
         const costLabel = missing === undefined ? t("player.connectionRequired")
           : missing > 0n ? t("player.insufficient", { currency, cost: growth.label, missing: missing.toString() })
@@ -142,7 +148,7 @@ export function PlayerSettings({ previewWorkshop, me, disabled, command, expande
         const remainingPoints = balanceAfterGrowth(growth.label, balance);
         const balancePreview = remainingPoints === undefined ? "" : t("player.afterGrowth", { remaining: remainingPoints, currency });
         const raiseLabel = t("player.raiseLabel", { name, level, next: level + 1, cost: growth.label, currency });
-        const unavailableReason = missing === undefined ? costLabel
+        const unavailableReason = prerequisites ? [prerequisites, costLabel].join(" · ") : missing === undefined ? costLabel
           : missing > 0n ? t("player.shortfall", { currency, missing: missing.toString() }) : "";
         const skillStyle = category === SKILL_GROWTH_CATEGORY ? skillIconStyles.get(id) : undefined;
         return <div class={`attribute-card attribute-${id}${category === SKILL_GROWTH_CATEGORY && me.skillDefinitions?.[id]?.actions?.length ? ' has-skill-actions' : ''}`} key={id}>
@@ -150,8 +156,8 @@ export function PlayerSettings({ previewWorkshop, me, disabled, command, expande
             {category === ATTRIBUTE_GROWTH_CATEGORY ? <span class="attribute-art" />
               : skillStyle ? <span class="skill-art" style={skillStyle} /> : icon}
           </span>
-          <div class="attribute-info"><div><strong>{name}</strong><span>Lv. {level}{category === SKILL_GROWTH_CATEGORY && level === 0 ? t("player.noEffect") : ""}</span></div><p>{description}</p>{balancePreview && <p>{balancePreview}</p>}</div>
-          <button disabled={disabled || locked || missing !== 0n}
+          <div class="attribute-info"><div><strong>{name}</strong><span>Lv. {level}{category === SKILL_GROWTH_CATEGORY && level === 0 ? t("player.noEffect") : ""}</span></div><p>{description}</p>{prerequisites ? <p class="growth-warning">{prerequisites}</p> : balancePreview && <p>{balancePreview}</p>}</div>
+          <button disabled={disabled || locked || unmet.length > 0 || missing !== 0n}
             onClick={() => command(`/v2/players/me/${category}`, category === SKILL_GROWTH_CATEGORY ? { skill: id } : { attribute: id })}
             aria-label={unavailableReason ? `${raiseLabel} · ${unavailableReason}` : [raiseLabel, balancePreview].filter(Boolean).join(" · ")}>
             <strong>{t("player.raise")}</strong><span>{costLabel}</span>
