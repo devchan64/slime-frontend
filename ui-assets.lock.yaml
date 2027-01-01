@@ -373,3 +373,9 @@ files:
 - path: assets/ui/bag-icons/active/starlight-scope-main.png
   source_path: assets/ui/bag-icons/active/starlight-scope-main.png
   sha256: c14053601594351ac3c56b74e361600a1f4560ad7730d35c50b1780daec9c802
+- path: assets/ui/player/attributes-main.png
+  source_path: assets/ui/player/attributes-main.png
+  sha256: dbe29aeb8328cc295edf399ee18561b6e55a9ba0e0d1627ec08383bd4a057ea7
+- path: assets/ui/player/skills-main.png
+  source_path: assets/ui/player/skills-main.png
+  sha256: 6901ff5645f516f2a3c06e4f280da01ea8be0bac4bc58e3dcd7e6faef4456b8a

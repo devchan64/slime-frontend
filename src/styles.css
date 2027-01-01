@@ -368,7 +368,12 @@ a.brand {
 .cp-balance small { display: inline; font-size: var(--ui-font-meta); }
 .attribute-list { display: grid; gap: 12px; }
 .attribute-card { display: flex; align-items: center; gap: 12px; padding: 16px 12px; border: 1px solid #35515a; border-radius: var(--ui-radius-panel); background: #16303a; }
-.attribute-icon { flex-shrink: 0; display: grid; place-items: center; width: 36px; height: 42px; font-size: 26px; color: #dcc498; border-radius: var(--ui-radius-panel); background: #ddbd8a12; }
+.attribute-icon { flex-shrink: 0; display: grid; place-items: center; width: 44px; height: 44px; font-size: 26px; color: #dcc498; border-radius: var(--ui-radius-panel); background: #ddbd8a12; }
+.attribute-art, .skill-art { width: 100%; height: 100%; background-repeat: no-repeat; }
+.attribute-art { background-image: url("../../slime-assets/assets/ui/player/attributes-main.png"); background-size: 300% 100%; }
+.attribute-intellect .attribute-art { background-position: center; }
+.attribute-spirit .attribute-art { background-position: right; }
+.skill-art { background-image: url("../../slime-assets/assets/ui/player/skills-main.png"); }
 .attribute-intellect .attribute-icon { color: #9ac9ed; background: #9ac9ed12; }
 .attribute-spirit .attribute-icon { color: #cbb2ee; background: #cbb2ee12; }
 .attribute-info { flex: 1; min-width: 0; }
@@ -395,7 +400,7 @@ a.brand {
   .player-departure { flex-direction: column; align-items: stretch; }
   .player-lobby .player-departure button { width: 100%; }
   .attribute-card { gap: 8px; padding: 12px 8px; }
-  .attribute-icon { width: 26px; font-size: 22px; }
+  .attribute-icon { width: 36px; height: 36px; font-size: 22px; }
   .attribute-info > div { gap: 8px; }
   .attribute-info p { font-size: var(--ui-font-body); }
 }

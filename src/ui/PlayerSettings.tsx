@@ -1,3 +1,4 @@
+import {skillIconStyles} from './playerGrowthIcons';
 import {BattleActionLoadout} from './BattleActionLoadout';
 import {ATTRIBUTE_GROWTH_CATEGORY, SKILL_GROWTH_CATEGORY} from './growthCost';
 import {canUseCostumes} from '../client/costumeAccess';
@@ -27,9 +28,9 @@ const PLAYER_HUNT_TAB = {
 const PLAYER_EQUIPMENT_TAB = 'equipment';
 
 const ATTRIBUTES = [
-  { id: "body", icon: "◇" },
-  { id: "intellect", icon: "▱" },
-  { id: "spirit", icon: "✧" },
+  { id: "body", icon: undefined },
+  { id: "intellect", icon: undefined },
+  { id: "spirit", icon: undefined },
 ] as const;
 
 type Props = {
@@ -143,8 +144,12 @@ export function PlayerSettings({ previewWorkshop, me, disabled, command, expande
         const raiseLabel = t("player.raiseLabel", { name, level, next: level + 1, cost: growth.label, currency });
         const unavailableReason = missing === undefined ? costLabel
           : missing > 0n ? t("player.shortfall", { currency, missing: missing.toString() }) : "";
+        const skillStyle = category === SKILL_GROWTH_CATEGORY ? skillIconStyles.get(id) : undefined;
         return <div class={`attribute-card attribute-${id}${category === SKILL_GROWTH_CATEGORY && me.skillDefinitions?.[id]?.actions?.length ? ' has-skill-actions' : ''}`} key={id}>
-          <span class="attribute-icon" aria-hidden="true">{icon}</span>
+          <span class="attribute-icon" aria-hidden="true">
+            {category === ATTRIBUTE_GROWTH_CATEGORY ? <span class="attribute-art" />
+              : skillStyle ? <span class="skill-art" style={skillStyle} /> : icon}
+          </span>
           <div class="attribute-info"><div><strong>{name}</strong><span>Lv. {level}{category === SKILL_GROWTH_CATEGORY && level === 0 ? t("player.noEffect") : ""}</span></div><p>{description}</p>{balancePreview && <p>{balancePreview}</p>}</div>
           <button disabled={disabled || locked || missing !== 0n}
             onClick={() => command(`/v2/players/me/${category}`, category === SKILL_GROWTH_CATEGORY ? { skill: id } : { attribute: id })}
