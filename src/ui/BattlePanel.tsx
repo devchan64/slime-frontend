@@ -87,6 +87,10 @@ export function BattleConfirmation({ movement, turnEnd, title, summary, disabled
         <p>{t('battle.moveSurchargeIncluded', {
           step:movement.movedSteps + 1, extra:movement.nextMoveExtra,
         })}</p>}
+      {movement.movedSteps !== undefined && movement.nextMoveExtra !== undefined && movement.count > 1 &&
+        <p>{t('battle.moveProgressiveRange', {
+          first: movement.movedSteps + 1, last: movement.movedSteps + movement.count,
+        })}</p>}
       <p class="battle-move-targets">{movement.targetSummary}</p>
       <details class="battle-move-route">
         <summary>{t('battle.routeDetails',{count:movement.count})}</summary>

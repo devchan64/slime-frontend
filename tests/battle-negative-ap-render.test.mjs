@@ -719,3 +719,11 @@ test('이동 확인은 다음 걸음의 추가 AP가 있을 때만 총비용에 
     assert.equal(nodes.includes('battle.moveSurchargeIncluded'),shown);
   }
 });
+
+test('첫 걸음 추가 비용이 없어도 여러 칸의 누진 견적에는 이번 턴 걸음 범위를 설명한다',()=>{
+  const movement={route:'좌표',count:7,ap:18,targetSummary:'공격 안내',movedSteps:0,nextMoveExtra:0};
+  for(const [override,shown] of [[{},true],[{count:1},false],[{movedSteps:undefined},false],[{nextMoveExtra:undefined},false]]){
+    const nodes=collectRenderedNodes(BattleConfirmation({title:'이동',summary:'도착 비용',movement:{...movement,...override}}));
+    assert.equal(nodes.includes('battle.moveProgressiveRange'),shown);
+  }
+});
