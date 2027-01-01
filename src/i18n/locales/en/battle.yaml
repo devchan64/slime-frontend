@@ -106,6 +106,7 @@ logCount: "Battle log · Actions: {count}"
 turnNumber: "Turn {turn}"
 logMove: "Move {path}"
 autoGuard: "Auto guard"
+logHealing: "+{amount} HP restored"
 logDamage: " → {name} ({damage} damage)"
 confirmAction: "Confirm {action}"
 

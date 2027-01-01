@@ -203,12 +203,16 @@ test('저장 전투 재접속 시 피해량 없는 과거 기록은 대상 이�
   log:[{action:'ATTACK',turnId:1,unitId:'me',targetId:'enemy'}],
  };
  const renderBattleRecords = () => collectRenderedNodes(BattlePanel({
-  me:{skills:{},battleSkillLoadout:[]},battle:resumedBattleState,actor:'me',
+  me:{skills:{},skillDefinitions:{magic:{actions:[{actionId:"healing_weave",name:"상처 엮기"}]}},battleSkillLoadout:[]},battle:resumedBattleState,actor:'me',
   selected:null,disabled:false,select:()=>{},execute:()=>{},
  }));
  assert.ok(renderBattleRecords().includes(' → 슬라임'));
  resumedBattleState.log[0].damage = 0;
  assert.ok(renderBattleRecords().includes('battle.logDamage'));
+ assert.ok(!renderBattleRecords().includes(' · battle.logHealing'));
+ resumedBattleState.log.push({action:'SKILL',actionId:'healing_weave',turnId:2,unitId:'me',targetId:'me',healing:1});
+ assert.ok(renderBattleRecords().includes('상처 엮기'));
+ assert.ok(renderBattleRecords().includes(' · battle.logHealing'));
 });
 
 test('동행자가 적 뒤에 저장돼도 차례와 명단은 가람, 라온, 돌껍질게 순으로 표시한다', () => {

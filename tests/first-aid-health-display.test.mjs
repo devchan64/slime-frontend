@@ -25,7 +25,7 @@ test('생산 붕대 버튼은 선택 배치만 전송하고 구형 재고 부족
   bag:{items:[{id:'production-batch:a',batchId:'a',definitionId:'clean-bandage',kind:'consumable',quantity:1,itemLevel:2}]},skills:{first_aid:1,literacy:1}},map:{startPoint:{column:0,row:0},safeRadius:1}};
  const currentRender=()=>FieldFirstAid({currentGameState,actionsAreDisabled:false,submitFirstAidCommand:currentBatchId=>currentSentBatches.push(currentBatchId)});
  const currentButtons=currentRender().props.children;
- assert.equal(currentButtons[0].props.disabled,true);
+ assert.equal(currentButtons[0],null);
  assert.equal(currentButtons[1][0].props.disabled,false);
  currentButtons[1][0].props.onClick();assert.deepEqual(currentSentBatches,['a']);
  currentGameState.me.bag.items=[];assert.equal(currentRender().props.disabled,true);

@@ -31,6 +31,7 @@ export const GAME_API_PATH = {
   guildSettings: '/v1/world/guild-settings',
   regionReport: '/v1/world/region-reports',
   researchReport: '/v1/world/research-reports',
+  explore: '/v1/game/skills/explore',
   scout: SCOUT_COMMAND_PATH,
   joinSpectator: '/v1/game/spectating/join',
   communityLogin: '/v1/auth/community/login',
@@ -59,6 +60,7 @@ export const GAME_API_PATH = {
 } as const;
 
 export const GAME_ERROR_CODE = {
+  explorationCooldown: 'EXPLORATION_COOLDOWN',
   scoutOutOfRange: "SCOUTING_OUT_OF_RANGE",
   proxyRefused: 'DEV_API_REFUSED',
   proxyInterrupted: PROXY_CONNECTION_INTERRUPTED,

@@ -388,8 +388,8 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
   const actionConfirmationVisible = !surrenderDialogOpen && pendingMode !== null && valid;
   const slottedSkill = !actionSlots && selectedSkill && menuSkillIdentifiers.includes(selectedSkill) ? selectedSkill : null;
   const skillAction = availableSkillAction(battle, actor, slottedSkill, slottedSkill ? me.skills[slottedSkill] : 0);
-  const longswordActionNames = new Map([...LONGSWORD_SKILL_IDS, PHYSICAL_ACTIVITY_SKILL].flatMap(currentSkillId =>
-    me.skillDefinitions?.[currentSkillId]?.actions?.map(currentAttackAction =>
+  const skillActionNames = new Map(Object.values(me.skillDefinitions ?? {}).flatMap(skill =>
+    skill.actions?.map(currentAttackAction =>
       [currentAttackAction.actionId,currentAttackAction.name] as const) ?? []));
   function logAction(event: Battle['log'][number], index:number) {
     const path = event.path?.map(point => `(${point.column}, ${point.row})`).join(' → ');
@@ -403,7 +403,7 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
       label = t(STANCE_LABELS[event.actionId]);
     else if (event.action === BATTLE_ACTION_TYPE.autoPlay) label = t(event.enabled ? 'battle.automaticEnabledLog' : 'battle.automaticDisabledLog');
     else if (event.action === BATTLE_ACTION_TYPE.attack && event.actionId === PRESERVE_STRIKE) label = t('battle.preserveStrike');
-    else if (event.action === BATTLE_ACTION_TYPE.skill && event.actionId) label = longswordActionNames.get(event.actionId) ?? label;
+    else if (event.action === BATTLE_ACTION_TYPE.skill && event.actionId) label = skillActionNames.get(event.actionId) ?? label;
     return movement ? `${label} · ${movement}` : label;
   }
   const recordedUnitName = (recordedUnitId: string) => battleRecordName(battle, recordedUnitId, me.achievementSeasonId);
@@ -679,6 +679,7 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
           ? ' → ' + recordedUnitName(event.targetId) + ' · ' + t(escortMessages[event.escortEffect])
           : event.damage == null ? ' → ' + recordedUnitName(event.targetId)
           : t('battle.logDamage',{name:recordedUnitName(event.targetId),damage:String(event.damage)}))}
+        {event.healing != null && ' · ' + t('battle.logHealing',{amount:event.healing})}
         {event.protectionEnded?.map(end => <span> · {recordedUnitName(end.actorId)} → {recordedUnitName(end.targetId)} · {t('battle.release' + end.reason[0].toUpperCase() + end.reason.slice(1))}</span>)}</li>)}
     </ol>{battle.log.length === 0 && <p>{t('battle.emptyLog')}</p>}</section>
 

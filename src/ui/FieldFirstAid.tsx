@@ -33,7 +33,7 @@ export function FieldFirstAid({ currentGameState, actionsAreDisabled, submitFirs
   const currentBatchEntries=currentPlayerState.bag?.items.filter(currentItemEntry=>currentItemEntry.kind===CONSUMABLE_ITEM_KIND
     &&currentItemEntry.definitionId===currentFirstAidPolicy.consumableId&&currentItemEntry.batchId!==undefined)??[];
   if(!currentBatchEntries.length)return currentLegacyButton;
-  return <>{currentLegacyButton}{currentBatchEntries.map((currentBatchEntry,currentBatchIndex)=><button key={currentBatchEntry.id} class="secondary compact" title={hint}
+  return <>{currentBandageCount > 0 ? currentLegacyButton : null}{currentBatchEntries.map((currentBatchEntry,currentBatchIndex)=><button key={currentBatchEntry.id} class="secondary compact" title={hint}
     disabled={currentCommonDisabled||currentBatchEntry.quantity<currentFirstAidPolicy.consumedOnSuccess}
     onClick={()=>submitFirstAidCommand(currentBatchEntry.batchId)}>
     {translateFirstAid('field.firstAidButton',{count:currentBatchEntry.quantity})} · Lv.{currentBatchEntry.itemLevel} · #{currentBatchIndex+1}

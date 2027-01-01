@@ -6,7 +6,7 @@ import {fieldDistance} from './fieldNavigation';
 import {fieldActionContext,canContinueFieldAction} from './fieldActionContext';
 import {needsExplorationCardHint,hasExplorationSkill,validateExplorationResult,describeExplorationReward, MINERAL_RESOURCE_KIND} from '../client/exploration-result.mjs';
 import {FIELD_MODE} from '../client/travelContract';
-const EXPLORATION_COMMAND_PATH = '/v1/game/skills/explore';
+import {GAME_API_PATH} from '../client/gameContract';
 const EXPLORATION_BLOCK_REASON = {
   busy: 'exploreBusy', safe: 'exploreSafe', skill: 'exploreSkill', range: 'exploreRange', fatigue: 'exploreFp',
 } as const;
@@ -88,7 +88,7 @@ export function FieldExploration({onOpenCardStorage,cardPathAlreadyVisible,curre
    if(currentPendingReference.current||currentButtonDisabled||currentGameClient.state?.me.fieldRest?.active)return;
    currentPendingReference.current=true;setCurrentResultMessage('');
    const currentCommandContext=fieldActionContext(currentGameState);
-   const currentCommandPromise=submitExplorationCommand(EXPLORATION_COMMAND_PATH,{position:currentTargetPosition,resourceKind:currentResourceKind},currentCommandResult=>{
+   const currentCommandPromise=submitExplorationCommand(GAME_API_PATH.explore,{position:currentTargetPosition,resourceKind:currentResourceKind},currentCommandResult=>{
     if(!currentMountedReference.current||!canContinueFieldAction(currentCommandContext,currentGameClient.state))return;
     const currentExplorationResult=validateExplorationResult(currentCommandResult.exploration,currentGameState.map.id,currentResourceKind,currentTargetPosition);
     setCurrentResultMessage((currentExplorationResult.succeeded?translateExplorationText('field.exploreReward',{reward:describeExplorationReward(currentExplorationResult,currentCommandResult.state?.me.bag?.items,currentLocaleCode)})+' ':'')+translateExplorationText(currentExplorationResult.succeeded?'field.exploreSuccess':'field.exploreFailure'));

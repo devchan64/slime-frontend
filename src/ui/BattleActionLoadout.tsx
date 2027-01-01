@@ -1,4 +1,4 @@
-import {battleLoadout, hasLongswordAction} from '../client/battleLoadout';
+import {orderedActionChoices, battleLoadout, hasLongswordAction} from '../client/battleLoadout';
 import {useState} from 'preact/hooks';
 import type {State} from '../client/types';
 import {localizedSkill} from '../client/skillText';
@@ -49,7 +49,7 @@ export function BattleActionLoadout({me, disabled, limit, command, openEquipment
     {unavailable.length > 0 && <button class="secondary" disabled={disabled}
       onClick={() => setDraft(selected.filter(id => byId.has(id)))}>{t('player.removeUnavailableActions')}</button>}
     {overLimit && <p role="alert">{t('player.reduceActions')}</p>}
-    <div class="action-choices">{choices.map(action => {
+    <div class="action-choices">{orderedActionChoices(choices, selected).map(action => {
       const index = selected.indexOf(action.actionId);
       const equipped = index >= 0;
       return <button key={action.actionId} class="secondary" aria-pressed={equipped}

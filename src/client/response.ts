@@ -1,6 +1,6 @@
 import {workshopFacilityPath} from './workshop-paths.mjs';
 import {WORKSHOP_CONTRACT_KIND} from './workshop-kinds.mjs';
-import {GAME_ERROR_CODE} from './gameContract';
+import {GAME_API_PATH, GAME_ERROR_CODE} from './gameContract';
 import {SUPPORTED_INTERFACE_LOCALE as API_MESSAGE_LANGUAGE} from '../i18n/supportedLocales';
 export {API_MESSAGE_LANGUAGE};
 export type ApiLocale = typeof API_MESSAGE_LANGUAGE[keyof typeof API_MESSAGE_LANGUAGE];
@@ -23,6 +23,11 @@ function legacyRepairRejection(response: Response, error: Record<string, unknown
     requestedQuoteUrl.pathname.endsWith(WORKSHOP_QUOTE_SUFFIX) &&
     requestedQuoteUrl.searchParams.get(QUOTE_KIND_PARAMETER) === WORKSHOP_CONTRACT_KIND.repair;
 }
+// 코드가 없는 구버전은 탐색 경로와 알려진 대기 사유가 모두 일치할 때만 변환한다.
+const explorationCooldownMessages = {
+  ko: '재탐색 대기시간이 남아 있습니다.',
+  en: 'This tile is still on cooldown. Try exploring it again later.',
+};
 const INVALID_REPAIR = 'INVALID_REPAIR';
 const repairFailureMessages = {
   ko: '해제한 장비의 수리 가능 여부를 확인하세요. 예약되지 않고 내구도가 2 이상 닳은 장비만 수리할 수 있습니다.',
@@ -122,6 +127,11 @@ export async function readApiResponse(response: Response, locale: ApiLocale = AP
   catch { throw invalidResponse(); }
   if (!response.ok) {
     const error = data as Record<string, unknown>;
+    if (!message && response.status === 409 && (error.code === GAME_ERROR_CODE.explorationCooldown ||
+        (error.code === undefined && error.detail === explorationCooldownMessages.ko && response.url &&
+          new URL(response.url).pathname === GAME_API_PATH.explore))) {
+      throw new ApiError(GAME_ERROR_CODE.explorationCooldown, explorationCooldownMessages[locale], response.status, explorationCooldownMessages);
+    }
     if (!message && response.status === 409 && (error.code === INVALID_REPAIR || legacyRepairRejection(response,error))) {
       throw new ApiError(INVALID_REPAIR, repairFailureMessages[locale], response.status, repairFailureMessages);
     }

@@ -904,7 +904,10 @@ export function App() {
       }
       catch (error) {
         // 실시간 연결 상태가 하단 알림을 덮어도 거절된 출구에서 사유를 다시 읽을 수 있게 한다.
-        if (onConflict && error instanceof ApiError && error.status === 409) onConflict(noticeText(error,locale,t));
+        if (onConflict && error instanceof ApiError && error.status === 409) {
+          onConflict(noticeText(error,locale,t));
+          if (path === GAME_API_PATH.explore) return;
+        }
         if (exitId && error instanceof ApiError && error.status === 409) setExitFailure({connectionId:exitId, error});
         throw error;
       }

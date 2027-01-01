@@ -65,3 +65,10 @@ export function actionProgress(me: LearningState, selected: readonly string[], i
   if (Object.keys(me.actionLearningShortfalls?.[id] ?? {}).length) return 'player.needsPrerequisites';
   return 'player.needsLesson';
 }
+
+// 장착한 동작만 슬롯 순으로 앞에 두고 나머지는 기존 목록 순서를 유지한다.
+export function orderedActionChoices<T extends {actionId:string}>(choices:T[], selected:string[]) {
+  const slots = new Map(selected.map((id,index) => [id,index]));
+  return [...choices].sort((a,b) =>
+    (slots.get(a.actionId) ?? selected.length) - (slots.get(b.actionId) ?? selected.length));
+}

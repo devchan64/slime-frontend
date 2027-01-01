@@ -106,6 +106,7 @@ logCount: "전투기록 보기 · {count}개 액션"
 turnNumber: "턴 {turn}"
 logMove: "이동 {path}"
 autoGuard: "자동 방어"
+logHealing: "+{amount} HP 회복"
 logDamage: " → {name} ({damage} 피해)"
 confirmAction: "{action} 확인"
 

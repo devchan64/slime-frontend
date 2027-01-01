@@ -120,3 +120,17 @@ test('코드 없는 409 안내는 수리 견적에만 적용한다', async()=>{
     await assert.rejects(readApiResponse(response),error=>error.code===(kind==='repair'?'INVALID_REPAIR':'REQUEST_FAILED'));
   }
 });
+
+test('탐색 대기 409는 구형 응답까지 한영 안내를 제공하고 다른 요청과 분리한다',async()=>{
+  for(const locale of ['ko','en']) {
+    for(const path of ['explore','scout']){
+      const response=json(JSON.stringify({detail:'재탐색 대기시간이 남아 있습니다.'}),409);
+      Object.defineProperty(response,'url',{value:'http://localhost/v1/game/skills/'+path});
+      await assert.rejects(readApiResponse(response,locale),error=>path==='scout'
+        ? error.code==='REQUEST_FAILED'
+        : error.code==='EXPLORATION_COOLDOWN' && error.message.includes(locale==='ko'?'대기시간':'cooldown'));
+    }
+    await assert.rejects(readApiResponse(json('{"code":"EXPLORATION_COOLDOWN"}',409),locale),
+      error=>error.code==='EXPLORATION_COOLDOWN' && !error.message.includes('HTTP'));
+  }
+});

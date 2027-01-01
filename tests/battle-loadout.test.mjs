@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 
 const {outputFiles} = await build({entryPoints:['src/client/battleLoadout.ts'],bundle:true,write:false,format:'esm',platform:'node'});
-const {battleLoadout,hasLongswordAction,battleReviewGroups,battleSlots,actionProgress} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
+const {orderedActionChoices,battleLoadout,hasLongswordAction,battleReviewGroups,battleSlots,actionProgress} = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 const player = {
   skills: {sword:2},
   skillDefinitions:{sword:{id:'sword',actions:[
@@ -62,4 +62,11 @@ test('이관 후 새 교습은 선택지만 늘리고 이전 편성은 유지한
   assert.deepEqual(battleLoadout(migrated).choices.map(action=>action.actionId),['cut','guard']);
   assert.deepEqual(battleLoadout(migrated).selected,['cut']);
   assert.deepEqual(battleLoadout({...migrated,battleActionLoadout:[]}).selected,[]);
+});
+
+test('장착 슬롯 순서와 미장착 후보의 원래 순서를 보존한다',()=>{
+  const choices = ['fire','heal','extra','body','rush','guard'].map(actionId=>({actionId}));
+  const selected = ['body','rush','fire','heal'];
+  assert.deepEqual(orderedActionChoices(choices,selected).map(a=>a.actionId),[...selected,'extra','guard']);
+  assert.equal(choices[0].actionId,'fire');
 });
