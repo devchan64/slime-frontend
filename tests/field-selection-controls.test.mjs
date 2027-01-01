@@ -1500,3 +1500,20 @@ test('동명 몬스터 선택은 해당 개체의 설명에만 초점을 연결�
   collectActionButtons(view).find(node=>node.props.children==='해제').props.onClick();
   assert.deepEqual(actions,[null,'focus']);
 });
+
+test('주변 출구와 건물은 각 미리보기로 연결하고 출구 해제 시 주변으로 복귀한다',()=>{
+  const state=createSelectionFixture();
+  const entrance={column:1,row:0};
+  const gate={id:'exit',column:2,row:0,target:'field',targetName:'초원'};
+  Object.assign(state.map,{safeTown:true,connections:[gate],buildings:[{id:'guild',facilityKind:'guild',
+    facilityId:'guild',name:'길드',entrance,origin:{column:1,row:2},width:1,height:1}]});
+  const calls=[];
+  const buttons=collectActionButtons(FieldPanel({state,select:()=>assert.fail('일반 선택 경로'),
+    previewExit:exit=>calls.push(exit.id),previewFacility:point=>calls.push(point)}));
+  for(const key of ['guild','exit'])buttons.find(node=>node.key===key).props.onClick();
+  const panel=FieldSelection({state,selected:gate,disabled:false,walking:null,
+    select:point=>calls.push(point),nearbyButton:{current:{focus:()=>calls.push('focus')}},
+    walk:()=>assert.fail('이동 금지')});
+  collectActionButtons(panel).find(node=>node.props.children==='해제').props.onClick();
+  assert.deepEqual(calls,[entrance,'exit',null,'focus']);
+});

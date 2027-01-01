@@ -1951,7 +1951,7 @@ export function App() {
             {drawer === WORLD_DRAWER_ID.rewards && <AccountRewardsPanel
               previewBookshop={state.me.mode === FIELD_MODE && !battle && !walking && !state.reservation ? previewFacilityEntrance : undefined}
               initialStorageCategory={initialStorageCategory} key={JSON.stringify([client.tokens?.user_id,state.me.id,state.generation])} gameSessionClient={client} actionsAreDisabled={busy || !connected} />}
-            {drawer === WORLD_DRAWER_ID.nearby && !battle && <FieldPanel gameSessionClient={client} state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} disabled={state.reservation ? reservationControlsDisabled : disabled} now={(clock + serverOffset.current) / 1000}
+            {drawer === WORLD_DRAWER_ID.nearby && !battle && <FieldPanel previewExit={previewFieldExit} previewFacility={previewFacilityEntrance} gameSessionClient={client} state={state} selectedMonsterId={trackedMonsterId} selected={activeFieldPosition} disabled={state.reservation ? reservationControlsDisabled : disabled} now={(clock + serverOffset.current) / 1000}
               select={(position, monsterId) => {
                 pendingNearbyMonster.current = monsterId;
                 selectField(position, monsterId);

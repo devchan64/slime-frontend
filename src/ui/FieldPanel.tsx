@@ -366,6 +366,10 @@ export function FieldSelection({ nearbyMonsterSummary, facilityArrival, nearbyBu
   state = {...state, map: localizedFieldMap(state.map, locale)};
   const debt = state.me.fp !== undefined && state.me.fp < 0;
   const healthMovementLocked = state.me.healthRecoveryPending === true;
+  function clearTarget() {
+    select(null);
+    nearbyButton?.current?.focus();
+  }
   const resting = state.me.fieldRest?.active === true;
   const restMovementKey = isHealthFull(state.me)
     ? 'field.stopRestAfterRecovery' : 'field.stopRestToMove';
@@ -505,10 +509,7 @@ export function FieldSelection({ nearbyMonsterSummary, facilityArrival, nearbyBu
             ? formatEncounterApproachCost(state.map, route, distance) : t('field.encounterBusy')}</small>
           {!canSpectateBattle && heightGap > 1 && <small>{t('field.cliffEncounter', {gap:heightGap})}</small>}
           {partyBlockReasons.length > 0 && <div role="status">{partyBlockReasons.map(reason => <small>{reason}</small>)}</div>}</div>
-          <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => {
-            select(null);
-            nearbyButton?.current?.focus();
-          }}>{t('field.clear')}</button>
+          <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={clearTarget}>{t('field.clear')}</button>
           {canSpectateBattle ? <button class="compact" disabled={spectatorControlDisabled}
             onClick={() => command(GAME_API_PATH.joinSpectator, {monsterId:m.id, battleId:m.spectatableBattleId})}>{t('battle.spectatorTitle')}</button>
           : m.state === MONSTER_AVAILABLE_STATE && <button class="compact" data-monster-id={m.id}
@@ -548,10 +549,7 @@ export function FieldSelection({ nearbyMonsterSummary, facilityArrival, nearbyBu
         <FacilitySummary building={selectedCityBuilding}/>
         {!atBuildingEntrance && !!currentEntranceRoute?.length && <small>{approachEstimateLabel(state.map, currentEntranceRoute)}</small>}
         <small>{atBuildingEntrance ? t('city.arrived') : !currentEntranceRoute?.length ? t('field.noRoute') : t(hasFacilityServices(selectedCityBuilding) ? 'city.entranceHelp' : 'city.noServices')}</small></div>
-        <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => {
-          select(null);
-          nearbyButton?.current?.focus();
-        }}>{t('field.clear')}</button>
+        <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={clearTarget}>{t('field.clear')}</button>
         {!atBuildingEntrance && <button ref={button => {
           if (!button || !pendingGuildFocus?.current) return;
           const target = pendingGuildFocus.current;
@@ -586,7 +584,7 @@ export function FieldSelection({ nearbyMonsterSummary, facilityArrival, nearbyBu
           {pathCost && pathCost.max > 0 && path && showWorldEncounterCost(state, path) &&
             <small>{t('field.worldEncounterCost')}</small>}
         </div>
-        <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={() => select(null)}>{t('field.clear')}</button>
+        <button class="secondary compact" aria-label={t('field.clearSelection')} onClick={clearTarget}>{t('field.clear')}</button>
         {!(gate && here) && <button ref={gate ? exitButton : undefined} aria-describedby={gate ? FIELD_EXIT_DETAILS_ID : undefined} disabled={disabled || blocked || here || !field || !canStartFieldRoute(path)} onClick={()=>walk()}>{worldExit ? t('app.routeWalk', {place:exitLabel(state, worldExit)}) : gate ? t('field.moveToGate') : chosenTargetName ? t('field.namedAction',{name:chosenTargetName,action:t('field.moveHere')}) : t('field.moveHere')}{path && !state.map.safeTown ? state.map.movementCosts ? t(path.length === 1 ? 'field.terrainFpButtonOne' : 'field.terrainFpButton',{count:path.length}) : t(path.length === 1 ? 'field.moveCostOne' : 'field.moveCost',{count:path.length}) : ""}</button>}
         {guardAvailable ? <GuardCenterDialog exitButton={exitButton} exitDetailsId={FIELD_EXIT_DETAILS_ID}
           key={`permit:${state.generation}:${state.epoch}:${state.map.id}:${state.me.id}:${state.location.id}:${selectedGuardCenter.id}`}
@@ -623,7 +621,13 @@ export function FieldSelection({ nearbyMonsterSummary, facilityArrival, nearbyBu
   </section>;
 }
 
-export function FieldPanel({ gameSessionClient, state, selected, disabled, now, select, command, selectedMonsterId }: Props & {gameSessionClient?:Client}) {
+export function FieldPanel({ gameSessionClient, state, selected, disabled, now, select, command, selectedMonsterId,
+  previewExit = select, previewFacility = select,
+}: Props & {
+  gameSessionClient?: Client;
+  previewExit?: (exit: State['map']['connections'][number]) => void;
+  previewFacility?: (entrance: Position) => void;
+}) {
   const { t, locale } = useTranslation();
   state = {...state, map: localizedFieldMap(state.map, locale)};
   const monsters = state.monsters.filter(m => m.state !== MONSTER_COOLDOWN_STATE).sort((a, b) => fieldDistance(state.me.position, a.position) - fieldDistance(state.me.position, b.position) || a.id.localeCompare(b.id));
@@ -741,13 +745,13 @@ export function FieldPanel({ gameSessionClient, state, selected, disabled, now, 
         </ol>}
         <p>{t('field.findResidents')}</p>
         {currentWaypointBuildings.flatMap(({building}) => (building.npcs ?? []).map(resident =>
-          <button class="secondary compact" key={resident.id} onClick={()=>select(building.entrance)}>
+          <button class="secondary compact" key={resident.id} onClick={()=>previewFacility(building.entrance)}>
             {resident.name} · {building.name} ({building.entrance.column}, {building.entrance.row})
           </button>))}
       </details>}
     {currentWaypointBuildings.length ? <><h3>{t('city.facilities')}</h3>{currentWaypointBuildings.map(({building: currentCityBuilding, here, route})=><button
       key={currentCityBuilding.id} class="field-monster secondary field-waypoint"
-      aria-current={here ? 'location' : undefined} onClick={()=>select(currentCityBuilding.entrance)}>
+      aria-current={here ? 'location' : undefined} onClick={()=>previewFacility(currentCityBuilding.entrance)}>
       <span><FacilitySummary building={currentCityBuilding}/>
         {!hasFacilityServices(currentCityBuilding) && <small>{t('city.noServices')}</small>}</span>
       {state.map.safeTown && <span class="waypoint-route">{waypointRouteLabel(currentCityBuilding.entrance, route)}</span>}
@@ -762,7 +766,7 @@ export function FieldPanel({ gameSessionClient, state, selected, disabled, now, 
     {!monsters.length && !state.map.safeTown && <p class="field-subtitle">{t('field.noMonsters')}</p>}
     <details class="field-details"><summary>{t('field.connectedMaps',{count:state.map.connections.length})}</summary>
       {nearbyExits.map(({gate, here, route, gridDistance}) => {
-        return <button class="field-monster secondary field-waypoint" aria-current={here ? 'location' : undefined} key={gate.id} onClick={() => select(gate)}>
+        return <button class="field-monster secondary field-waypoint" aria-current={here ? 'location' : undefined} key={gate.id} onClick={() => previewExit(gate)}>
           <span><MapKindIcon targetMapSafeTown={gate.targetSafeTown}/>{' '}{exitLabel(state, gate)}</span>
           {here ? <strong>{t('field.currentPosition')} ↗</strong>
             : state.map.safeTown ? <span class="waypoint-route">{waypointRouteLabel(gate, route)} ↗</span>
