@@ -28,8 +28,48 @@ let current_battle_state={id:'skill-ui',rulesVersion:'1.4.0',status:'ACTIVE',rou
 const current_player_data={skills:{healing_magic:7,fire_magic:7,hunting:7},battleSkillLoadout:['healing_magic','fire_magic','hunting'],skillDefinitions:Object.fromEntries([['healing_magic','회복마법'],['fire_magic','화염마법'],['hunting','사냥기술']].map(([current_skill_identifier,current_skill_name])=>[current_skill_identifier,{id:current_skill_identifier,name:current_skill_name,description:current_skill_name}]))};
 function CurrentReviewPanel(){const [selectedTargetPosition,setSelectedTargetPosition]=useState(null);return <BattlePanel me={current_player_data} battle={current_battle_state} actor="me" selected={selectedTargetPosition} disabled={false} select={setSelectedTargetPosition} execute={(...current_command_arguments)=>current_commands_sent.push(current_command_arguments)}/>;}
 const refresh_review_panel=()=>render(<CurrentReviewPanel/>,document.getElementById('root'));
+async function verifyBattleLayout(){
+ const destination={column:2,row:2};
+ const battle={...current_battle_state,participants:['me'],log:[{turnId:1,unitId:'me',action:'END_TURN'}],
+  tactics:{...current_battle_state.tactics,stance:'neutral',stanceCost:1,
+    moves:[{position:destination,path:[destination],cost:1,apCost:1,apAfter:15,attacks:[]}]}};
+ const root=document.getElementById('root');
+ render(<div class="app-shell world-shell"><main class="world-layout world-layout--immersive">
+  <section class="world is-battle">
+   <div class="world-title">QA</div>
+   <div class="map-stage card battle-map-card"><div class="canvas-wrap"/></div>
+   <nav class="battle-map-order"><button>1</button></nav>
+   <aside class="map-viewport-notice"><button class="map-viewport-return">{t('app.returnToMap')}</button></aside>
+   <BattlePanel me={current_player_data} battle={battle} actor="me" selected={destination} disabled={false} select={()=>{}} execute={()=>{}}/>
+   <section class="card spectator-chat"><button>{t('battle.spectatorChat')}</button></section>
+  </section>
+ </main></div>,root);
+ await wait_render_cycle();
+ const bounds=selector=>root.querySelector(selector).getBoundingClientRect();
+ const separate=(first,second)=>{
+  const a=bounds(first),b=bounds(second);
+  verify_current_condition(a.bottom<=b.top+1||b.bottom<=a.top+1||a.right<=b.left+1||b.right<=a.left+1,
+    innerWidth+'px '+first+' / '+second+' '+JSON.stringify([a.top,a.bottom,b.top,b.bottom,bounds('.battle-help-card').bottom,getComputedStyle(root.querySelector('.world')).gridTemplateRows]));
+ };
+ const stance=root.querySelector('.battle-stance');
+ stance.open=true;
+ const panel=bounds('.battle-control-card');
+ for(const button of root.querySelectorAll('.battle-move-choice button,.battle-button-toolbar button')){
+  const rect=button.getBoundingClientRect();
+  verify_current_condition(rect.left>=panel.left&&rect.right<=panel.right,'전투 조작부 안에 버튼 배치');
+ }
+ separate('.battle-move-choice','.battle-button-toolbar');
+ separate('.battle-button-toolbar','.battle-stance');
+ separate('.battle-control-card','.battle-help-card');
+ for(const target of ['.battle-button-toolbar','.battle-log li']){
+  root.querySelector(target).scrollIntoView({block:'start'});
+  separate(target,'.map-viewport-notice');
+  separate(target,'.spectator-chat');
+ }
+ render(null,root);
+}
 (async()=>{try{
- setLocale(location.hash==='#en'?'en':'ko');refresh_review_panel();await wait_render_cycle();
+ setLocale(location.hash==='#en'?'en':'ko');await verifyBattleLayout();refresh_review_panel();await wait_render_cycle();
  await click_matching_button(t('battle.skills'));await click_matching_button('1. 회복마법 · Lv. 7');await click_matching_button('상처 봉합 · 7 AP');
  verify_current_condition(!document.querySelector('[aria-haspopup="dialog"].compact'),'다중 대상 자동 확정 없음');
  const current_healing_button=[...document.querySelectorAll('.attack-candidates button')].find(current_button_entry=>current_button_entry.textContent.includes('부상 아군'));

@@ -24,20 +24,26 @@ test('실제 Chrome에서 한국어·영어 스킬 선택·효과·확정·갱�
  }]});
  const current_styles_text=(await readFile('src/styles.css','utf8')).replace('@import "./ui/design-system/tokens.css";',await readFile('src/ui/design-system/tokens.css','utf8'));
  await writeFile(`${CURRENT_OUTPUT_ROOT}/style.css`,current_styles_text);
- await writeFile(`${CURRENT_OUTPUT_ROOT}/index.html`,'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="style.css"></head><body><div id="root"></div><script src="test.js"></script></body></html>');
- for(const current_locale_name of ['ko','en']){
+ await writeFile(`${CURRENT_OUTPUT_ROOT}/index.html`,'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="style.css"></head><body><div id="root"></div><script>new MutationObserver(()=>parent.postMessage(document.body.dataset.result,"*")).observe(document.body,{attributes:true,attributeFilter:["data-result"]});</script><script src="test.js"></script></body></html>');
+ for(const viewport of ['1024,840','390,844'])for(const current_locale_name of ['ko','en']){
+  // 창 장식이나 Chrome 최소 창 폭이 달라도 시험 문서의 레이아웃 뷰포트는 고정한다.
+  const [width,height]=viewport.split(',');
+  await writeFile(`${CURRENT_OUTPUT_ROOT}/viewport.html`,`<!doctype html><iframe width="${width}" height="${height}" src="index.html#${current_locale_name}"></iframe>
+    <script>addEventListener("message",event=>{
+      if(event.source===document.querySelector("iframe").contentWindow)document.body.dataset.result=event.data;
+    });</script>`);
   const {stdout:current_browser_dom,stderr:current_browser_log}=await promisify(execFile)(CURRENT_BROWSER_PATH,[
    '--headless','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-first-run',
-   `--user-data-dir=${CURRENT_OUTPUT_ROOT}/profile-${current_locale_name}`,'--window-size=390,844','--dump-dom','--virtual-time-budget=10000',
-   `file://${CURRENT_OUTPUT_ROOT}/index.html#${current_locale_name}`
+   `--user-data-dir=${CURRENT_OUTPUT_ROOT}/profile-${viewport}-${current_locale_name}`,`--window-size=${viewport}`,'--dump-dom','--virtual-time-budget=10000',
+   `file://${CURRENT_OUTPUT_ROOT}/viewport.html`
   ],{encoding:'utf8',timeout:30000,maxBuffer:4*1024*1024});
-  await writeFile(`${CURRENT_OUTPUT_ROOT}/${current_locale_name}.html`,current_browser_dom);
-  await writeFile(`${CURRENT_OUTPUT_ROOT}/${current_locale_name}.log`,current_browser_log);
+  await writeFile(`${CURRENT_OUTPUT_ROOT}/${viewport}-${current_locale_name}.html`,current_browser_dom);
+  await writeFile(`${CURRENT_OUTPUT_ROOT}/${viewport}-${current_locale_name}.log`,current_browser_log);
   const current_result_text=current_browser_dom.match(/data-result="([^"]*)"/)?.[1];
   assert.ok(current_result_text,'브라우저 검증 결과가 없습니다.');
   const current_result_record=JSON.parse(current_result_text.replaceAll('&quot;','"').replaceAll('&amp;','&').replaceAll('&lt;','<').replaceAll('&gt;','>'));
   assert.equal(current_result_record.status,'PASS',JSON.stringify(current_result_record));
   assert.deepEqual(current_result_record.commands,[['SKILL','friend','healing_mend']]);
-  console.log(`${current_locale_name}: ${current_result_record.assertions.length}개 브라우저 검증 통과`);
+  console.log(`${viewport} ${current_locale_name}: ${current_result_record.assertions.length}개 브라우저 검증 통과`);
  }
 });

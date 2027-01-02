@@ -875,7 +875,7 @@ body.battle-preview-shell .preview-hud { display: contents; }
 }
 .world-shell .world.is-battle .battle-command-area > .battle-step { display: block; }
 .world-shell .world.is-battle .battle-command-content,
-.world-shell .world.is-battle .battle-help-card :is(details, .battle-status-details, .battle-status, .battle-secondary, .battle-help-content, .units, .battle-log, .attack-targets, .attack-candidates, .arrival-preview) {
+.world-shell .world.is-battle .battle-help-card :is(details, .battle-status-details, .battle-records, .battle-status, .battle-secondary, .battle-help-content, .units, .battle-log, .attack-targets, .attack-candidates, .arrival-preview) {
   position: static; height: auto; max-height: none; overflow: visible; overscroll-behavior: auto;
 }
 .battle-help-sections { display: block; }
@@ -888,12 +888,26 @@ body.battle-preview-shell .preview-hud { display: contents; }
 @media (min-width: 760px) and (orientation: landscape) {
   .world-shell .world-layout--immersive .world.is-battle {
     display: grid; grid-template-columns: minmax(0, 1fr) var(--battle-card-controls-width);
-    grid-template-rows: auto auto auto; align-content: start; align-items: start;
+    grid-template-rows: repeat(3, max-content); grid-auto-rows: max-content;
+    align-content: start; align-items: start;
   }
   .world-shell .world.is-battle > .world-title { grid-column: 1 / -1; grid-row: 1; }
   .world-shell .world.is-battle > .battle-map-card { grid-column: 1; grid-row: 2; }
   .world-shell .world.is-battle .battle-control-card { grid-column: 2; grid-row: 2; }
   .world-shell .world.is-battle .battle-help-card { grid-column: 1 / -1; grid-row: 3; }
+}
+
+/* 전투 제어와 기록은 같은 스크롤에서 각자 내용 높이를 확보한다. */
+.world-shell .world.is-battle > :is(.map-viewport-notice, .spectator-chat, .battle-map-order) {
+  position: static; grid-column: 1 / -1; flex: none; min-width: 0; margin: 0; z-index: auto;
+}
+.world-shell .world.is-battle > .battle-control-card { container-type: inline-size; }
+.world-shell .world.is-battle .battle-command-area { flex: none; gap: 8px; }
+.world-shell .world.is-battle .battle-command-area > * { flex-shrink: 0; }
+@container (max-width: 440px) {
+  .battle-control-card .battle-move-choice { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .battle-control-card .battle-move-choice span { grid-column: 1 / -1; }
+  .battle-control-card .battle-move-choice button { min-width: 0; margin: 0; }
 }
 
 .battle-help-card h4 { margin: 12px 0 6px; font-size: var(--ui-font-body); }
@@ -1612,7 +1626,7 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .battle-control-card .battle-button-toolbar button { min-height: var(--ui-control-height); margin: 0; }
 .battle-control-card .battle-action-points { flex-wrap: wrap; gap: 2px 12px; }
 .battle-control-card .battle-action-points > div { margin-inline-end: auto; }
-@media (max-width: 480px) {
+@container (max-width: 440px) {
   .battle-control-card .battle-button-toolbar { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .battle-control-card .battle-mode-buttons { grid-column: 1 / -1; }
   .battle-control-card .battle-end-column { grid-column: 1 / 4; }
