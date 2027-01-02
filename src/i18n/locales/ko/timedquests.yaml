@@ -12,3 +12,4 @@ next: 다음 기록
 pagination: 기간 의뢰 기록 페이지 이동
 previous: 이전 기록
 page: "{page}페이지"
+offerCount: "수락 가능·진행 중 {count}건"

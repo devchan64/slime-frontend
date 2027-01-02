@@ -318,3 +318,14 @@ test('주변의 최근 전투는 본인이 재료를 받았을 때만 가방을 
   assert.equal(button({...solo,materials:[],lostMaterials:solo.materials}),undefined);
   assert.doesNotMatch(text(RecentBattleResult({result:solo})),/viewBagMaterials/);
 });
+
+test('보존 타격은 장착 목록 없이도 결정타에 남고 지급된 원물 등급만 표시한다',()=>{
+  const result = {battleId:'one',result:'WIN',coins:0,finalAction:{action:'ATTACK',actionId:'preserve_strike',damage:7},
+    materials:[{materialId:'shell',quantity:2,preservationCounts:{normal:1,intact:1}}]};
+  for (const view of [BattleReport({result,onReturn(){}}),RecentBattleResult({result})]) {
+    const rendered = text(view);
+    assert.match(rendered,/battle.reportFinalAction.*battle.preserveStrike.*7/);
+    assert.match(rendered,/app.rawNormal ×1.*app.rawIntact ×1/);
+    assert.doesNotMatch(rendered,/app.rawDamaged/);
+  }
+});

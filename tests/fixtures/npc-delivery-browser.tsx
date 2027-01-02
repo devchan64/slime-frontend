@@ -6,6 +6,7 @@ const currentAssertionLabels:string[]=[];
 const currentMutationRequests:Array<{path:string;body:any}>=[];
 let currentQuestCompleted=false;
 let currentTimedMode=false;
+let previewUnavailable=false;
 let currentTimedAccepted=false;
 let currentTimedExpired=false;
 let currentDeliveryFailure='';
@@ -13,6 +14,7 @@ let currentMaterialsMissing=false;
 const currentFixtureClient={tokens:{user_id:'owner'},state:{generation:1,epoch:1,location:{id:'city'},me:{id:'hero',name:'여행자',mode:'FIELD',position:{column:1,row:1},version:2}},
  async request(currentRequestPath:string,currentRequestBody?:any):Promise<any>{
   if(currentTimedMode){
+   if(previewUnavailable)throw new Error("조회 실패");
    if(currentRequestBody){
     currentMutationRequests.push({path:currentRequestPath,body:structuredClone(currentRequestBody)});
     currentTimedAccepted=true;currentQuestCompleted=currentRequestPath.endsWith('/complete');
@@ -85,7 +87,10 @@ async function clickDeliveryButton(currentTranslationKey:string){const currentBu
  render(null,document.getElementById('root')!);await waitRenderCycle();
  currentTimedMode=true;currentQuestCompleted=false;currentDeliveryFailure='';currentMaterialsMissing=false;
  renderDeliveryPanel();await waitRenderCycle();
- findNamedButton(t('timedquests.talk',{name:'모라'}))!.click();await waitRenderCycle();await waitRenderCycle();
+ await waitRenderCycle();
+ const timedButton=[...document.querySelectorAll('button')].find(button=>button.textContent?.startsWith(t('timedquests.talk',{name:'모라'})));
+ verifyDeliveryCondition(timedButton?.textContent?.includes(t('timedquests.offerCount',{count:1})),'수락 가능 기간 의뢰 한 건 표시');
+ timedButton!.click();await waitRenderCycle();await waitRenderCycle();
  await openDeliveryQuestDetail('기간 납품',t('npc.available'));
  for(let currentRenderAttempt=0;currentRenderAttempt<10&&!document.body.textContent?.includes(t('timedquests.randomDeadline'));currentRenderAttempt++)await waitRenderCycle();
  verifyDeliveryCondition(document.body.textContent?.includes(t('timedquests.randomDeadline')),'랜덤 수령 전 24시간 기한 안내');
@@ -99,5 +104,13 @@ async function clickDeliveryButton(currentTranslationKey:string){const currentBu
  verifyDeliveryCondition(document.body.textContent?.includes(t('timedquests.expired'))&&!findNamedButton(t('npc.complete'))&&!findNamedButton(t('npc.accept')),'만료 의뢰는 무보상과 실행 불가 표시');
  verifyDeliveryCondition(!document.body.textContent?.includes(t('npc.destinationCitizenship',{city:createTimedFixtureEntry().destination.cityNameTranslations[getLocale()]})),'만료 후 시민권 구입 안내 제거');
  verifyDeliveryCondition(!document.body.textContent?.includes(t('journal.reward',{amount:5})),'만료 후 예정 보상 안내 제거');
+ for(const failed of [false,true]){
+   render(null,document.getElementById('root')!);await waitRenderCycle();
+   previewUnavailable=failed;
+   renderDeliveryPanel();await waitRenderCycle();await waitRenderCycle();
+   const badge=document.querySelector('.timed-quest-count');
+   verifyDeliveryCondition(failed ? !badge : badge?.textContent===t('timedquests.offerCount',{count:0}),
+     failed?'조회 실패는 0건으로 표시하지 않음':'만료 의뢰만 있으면 0건 표시');
+ }
  document.body.dataset.result=JSON.stringify({status:'PASS',assertions:currentAssertionLabels});
 }catch(currentFailureError){document.body.dataset.result=JSON.stringify({status:'FAIL',error:String(currentFailureError),stack:(currentFailureError as Error).stack,assertions:currentAssertionLabels});}})();

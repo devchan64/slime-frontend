@@ -124,3 +124,4 @@ saleAtGuild: "Check available quantities and current prices under Material sales
 materialUse: Crafting uses
 useSnailDrop: Spore Snail loot. Check the workshop's processing list before planning to use it.
 refreshRefiningQuote: Your status changed. Request a new quote to check your current materials and balance.
+refiningTab: Processing

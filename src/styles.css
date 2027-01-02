@@ -1181,6 +1181,7 @@ button.secondary.battle-end-option:disabled { opacity:1; background:#203536; col
 .battle-report-loot:empty { display: none; }
 .battle-report-loot > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-block: 4px; }
 .battle-report-loot dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.battle-report-loot .loot-quality { display: inline-block; margin-inline-end: 6px; padding: 2px 6px; border: 1px solid currentColor; border-radius: 6px; font-size: .8rem; }
 .battle-report-footer { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 16px; }
 .battle-report-footer span { color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
 .battle-report-footer button { min-height: 44px; margin-inline-start: auto; }
@@ -3121,3 +3122,4 @@ button.music-mute[aria-pressed="true"] { color: var(--brand-primary); border-col
 @media (max-width: 640px) {
   .field-control-card .field-event-shortcuts button:only-child:has(.map-kind-icon) { grid-column: 1 / -1; }
 }
+.npc-dialogue .timed-quest-count { display: inline-block; margin-inline-start: .5em; padding: .15em .55em; border-radius: 1em; background: #123338; color: #95f6df; font-size: .85em; }

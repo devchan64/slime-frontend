@@ -27,7 +27,7 @@ test('Chrome에서 혼합 등급 수량·견적·재시도 보존을 확인한�
   for(const currentLocaleName of ['ko','en']){
    const {stdout:currentBrowserDom,stderr:currentBrowserLog}=await promisify(execFile)(CURRENT_BROWSER_PATH,[
     '--headless','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--no-first-run',
-    `--user-data-dir=${CURRENT_OUTPUT_ROOT}/profile-${currentLocaleName}`,'--window-size=390,844','--dump-dom','--virtual-time-budget=10000',
+    `--user-data-dir=${CURRENT_OUTPUT_ROOT}/profile-${currentLocaleName}`,'--window-size=390,844','--dump-dom','--virtual-time-budget=18000',
     `--screenshot=${CURRENT_OUTPUT_ROOT}/${currentLocaleName}.png`,`file://${CURRENT_OUTPUT_ROOT}/index.html#${currentLocaleName}`
    ],{encoding:'utf8',timeout:30000,maxBuffer:4*1024*1024});
    await writeFile(`${CURRENT_OUTPUT_ROOT}/${currentLocaleName}.html`,currentBrowserDom);

@@ -89,6 +89,22 @@ export function canPreviewGiver(entrance: Position, map: State['map'] | undefine
     createPositionIdentity(entrance) !== createPositionIdentity(guild);
 }
 
+// 다음 페이지가 있거나 기한이 지난 응답은 전체 건수로 단정하지 않는다.
+export function timedQuestCount(page: TimedEventPage, serverTime: number) {
+  if (page.nextOffset !== null) return null;
+  let count = 0;
+  for (const entry of page.entries) {
+    if (entry.status === QUEST_STATUS.accepted) {
+      if (serverTime >= entry.deliveryDeadline) return null;
+      count++;
+    } else if (entry.status === QUEST_STATUS.available && entry.canExecute) {
+      if (serverTime >= entry.acceptanceEndsAt) return null;
+      count++;
+    }
+  }
+  return count;
+}
+
 export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcName,actionsAreDisabled,currentPlayerVersion,currentQuestCategory='main',onShowGuild,onShowGiver,embeddedPanelEnabled=false,parentPage}:{
   gameSessionClient:Client;currentNpcIdentifier:string;currentNpcName:string;actionsAreDisabled:boolean;currentPlayerVersion:number;currentQuestCategory?:'main'|'timed';embeddedPanelEnabled?:boolean;parentPage?:NpcDialoguePage|TimedEventPage|null;
   onShowGiver?: (entrance: Position) => void;
@@ -124,6 +140,9 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
       &&gameSessionClient.state?.location.id===initialSessionReference.current.location&&gameSessionClient.state?.me.mode===FIELD_MODE
       &&createPositionIdentity(gameSessionClient.state?.me.position)===initialSessionReference.current.position;
   }
+  async function readTimedPage(requestedDialogueLocale: string,currentPageOffset: number) {
+    return parseTimedEventPage(await gameSessionClient.request(`/v1/game/npcs/${encodeURIComponent(currentNpcIdentifier)}/timed-events?language=${requestedDialogueLocale}&offset=${currentPageOffset}`));
+  }
   async function loadNpcDialogue(retainedDialogueNotice:Notice='',refreshPlayerState=false,currentPageOffset=0){
     if(pendingDialogueReference.current||!dialogueSessionMatches())return;
     clearDeliveryConfirmation();
@@ -137,7 +156,7 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
         gameSessionClient.accept(refreshedPlayerState);
         if(!dialogueSessionMatches())return;
       }
-      const receivedDialoguePage=currentQuestCategory===QUEST_JOURNAL_CATEGORY.timed?parseTimedEventPage(await gameSessionClient.request(`/v1/game/npcs/${encodeURIComponent(currentNpcIdentifier)}/timed-events?language=${requestedDialogueLocale}&offset=${currentPageOffset}`)):parseNpcDialogue(await gameSessionClient.request(`/v1/game/npcs/${encodeURIComponent(currentNpcIdentifier)}/main-events?language=${requestedDialogueLocale}&includeDestination=true`));
+      const receivedDialoguePage=currentQuestCategory===QUEST_JOURNAL_CATEGORY.timed?await readTimedPage(requestedDialogueLocale,currentPageOffset):parseNpcDialogue(await gameSessionClient.request(`/v1/game/npcs/${encodeURIComponent(currentNpcIdentifier)}/main-events?language=${requestedDialogueLocale}&includeDestination=true`));
       if(receivedDialoguePage.npc?.id!==currentNpcIdentifier)throw new Error('대화 NPC가 요청과 다릅니다.');
       if(dialogueSessionMatches()&&requestedDialogueLocale===getLocale()){
         if(currentQuestCategory===QUEST_JOURNAL_CATEGORY.main)rememberDeliveryCities(gameSessionClient,receivedDialoguePage);
@@ -184,8 +203,24 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
   }
   useEffect(()=>{activeDialogueReference.current=true;return()=>{activeDialogueReference.current=false;};},[]);
   useEffect(()=>{if(dialoguePanelOpened&&!pendingDialogueReference.current)void loadNpcDialogue(currentDialogueNotice);},[dialoguePanelOpened,currentPlayerVersion,currentDialogueLocale,parentPage]);
+  const [timedPreview,setTimedPreview]=useState<TimedEventPage|null>(null);
+  // 접힌 버튼의 읽기 요청은 목록 열기와 분리한다. 실패하거나 다른 세션으로 넘어가면 배지를 생략한다.
+  useEffect(()=>{
+    if (currentQuestCategory!==QUEST_JOURNAL_CATEGORY.timed || dialoguePanelOpened || embeddedPanelEnabled) return;
+    setTimedPreview(null);
+    if (parentPage===null || actionsAreDisabled || !dialogueSessionMatches()) return;
+    let cancelled=false;
+    void readTimedPage(currentDialogueLocale,0).then(page=>{
+      if (!cancelled && dialogueSessionMatches() && page.npc?.id===currentNpcIdentifier &&
+          page.playerVersion===gameSessionClient.state?.me.version) setTimedPreview(page);
+    }).catch(()=>{ /* 목록 버튼으로 다시 조회할 수 있다. */ });
+    return ()=>{cancelled=true;};
+  },[currentQuestCategory,dialoguePanelOpened,embeddedPanelEnabled,currentNpcIdentifier,currentPlayerVersion,currentDialogueLocale,parentPage,actionsAreDisabled]);
   // 현 버전의 타 도시 메인 납품만 요약한다. 시민권 보유 여부는 추정하지 않는다.
   const state = gameSessionClient.state;
+  const previewCount = !dialoguePanelOpened && !actionsAreDisabled && timedPreview?.npc?.id===currentNpcIdentifier &&
+    timedPreview.playerVersion===currentPlayerVersion && currentPlayerVersion===state?.me.version && dialogueSessionMatches()
+    ? timedQuestCount(timedPreview,Math.max(state.serverTime ?? 0,timedPreview.serverTime)) : null;
   const currentMainDialogue = state?.map?.id && dialogueSessionMatches()
     && !dialogueRequestPending && !currentDialogueNotice && currentQuestCategory===QUEST_JOURNAL_CATEGORY.main
     && currentDialoguePage?.npc?.cityId===state.map.id && currentDialoguePage.npc.id===currentNpcIdentifier
@@ -208,7 +243,9 @@ export function NpcDialogue({gameSessionClient,currentNpcIdentifier,currentNpcNa
     ? currentQuestEntries.filter(entry=>entry.status===QUEST_STATUS.available && entry.canExecute) : [];
   return <section class="npc-dialogue">
     {!embeddedPanelEnabled && <button class="secondary compact" disabled={actionsAreDisabled||dialogueRequestPending} aria-expanded={dialoguePanelOpened}
-      onClick={()=>{clearDeliveryConfirmation();setDialoguePanelOpened(!dialoguePanelOpened);}}>{translateDialogueText(currentQuestCategory===QUEST_JOURNAL_CATEGORY.timed?'timedquests.talk':'npc.talk',{name:currentNpcName})}</button>}
+      onClick={()=>{clearDeliveryConfirmation();setDialoguePanelOpened(!dialoguePanelOpened);}}>{translateDialogueText(currentQuestCategory===QUEST_JOURNAL_CATEGORY.timed?'timedquests.talk':'npc.talk',{name:currentNpcName})}
+      {previewCount!==null && <span class="timed-quest-count">{translateDialogueText('timedquests.offerCount',{count:previewCount})}</span>}
+    </button>}
     {dialoguePanelOpened&&<div>
       {parentPage===undefined && <div class="npc-dialogue-heading">
         <div><h3>{localizedCityResident(currentNpcIdentifier,currentDialoguePage?.npc?.name ?? currentNpcName,currentDialogueLocale)}</h3>

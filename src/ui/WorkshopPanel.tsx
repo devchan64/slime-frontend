@@ -37,6 +37,8 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
   const {t:translateWorkshopText,locale:currentWorkshopLocale}=useTranslation();
   const [workshopPanelOpened,setWorkshopPanelOpened]=useState(embeddedPanelEnabled);
   const [currentWorkshopView,setCurrentWorkshopView]=useState<typeof WORKSHOP_PANEL_VIEW[keyof typeof WORKSHOP_PANEL_VIEW]>(WORKSHOP_PANEL_VIEW.request);
+  const [refiningTabSelected,setRefiningTabSelected]=useState(false);
+  const viewingRefiningContracts = currentWorkshopView===WORKSHOP_PANEL_VIEW.contracts && refiningTabSelected;
   const [currentContractKind,setCurrentContractKind]=useState<WorkshopContractKind>('craft');
   const [currentSelectionOptions,setCurrentSelectionOptions]=useState<WorkshopSelectionOption[]>([]);
   const [currentTargetIdentifier,setCurrentTargetIdentifier]=useState('');
@@ -227,6 +229,12 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
   const citizenshipNotice = workshopCitizenshipNotice(gameSessionClient.state, workshopCreationUncertain);
   const guildEntrance = currentWorkshopView === WORKSHOP_PANEL_VIEW.request && citizenshipNotice?.showGuild
     ? localGuildEntrance(gameSessionClient.state?.map.buildings) : undefined;
+  function renderWorkshopDurability(durability: ReturnType<typeof workshopDurabilityChange>) {
+    return durability && <p class="workshop-durability">
+      <span>{translateWorkshopText('workshop.durability', durability.values)}</span>
+      {durability.loss > 0 && <strong>{translateWorkshopText('workshop.durabilityLoss', {loss:durability.loss})}</strong>}
+    </p>;
+  }
   const durability = currentQuoteResponse && workshopDurabilityChange(currentQuoteResponse.quote);
   const balance = currentQuoteResponse && workshopQuoteBalance(currentQuoteResponse.ownedCoins, currentQuoteResponse.quote.costP);
   const saleEntrance = balance?.insufficient && !guildEntrance && !workshopCreationUncertain && onShowGuild
@@ -257,9 +265,13 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
         onClick={() => onShowGuild(guildEntrance)}>
         {translateWorkshopText('city.showFacilityEntrance', {name: translateWorkshopText('city.guild')})}
       </button>}
-      {currentWorkshopView !== WORKSHOP_PANEL_VIEW.refining && <div class="workshop-controls">{(['craft','consumable','material',REPAIR_CONTRACT_KIND] as const).map(currentKindOption=><button class="secondary compact" aria-pressed={currentContractKind===currentKindOption}
-        disabled={currentControlsDisabled} onClick={()=>void loadWorkshopContents(currentKindOption)}>{translateWorkshopText(`workshop.${currentKindOption}`)}</button>)}
-        <button class="secondary compact" disabled={currentControlsDisabled} onClick={()=>void loadWorkshopContents(currentContractKind)}>{translateWorkshopText('journal.refresh')}</button></div>}
+      {currentWorkshopView !== WORKSHOP_PANEL_VIEW.refining && <div class="workshop-controls">{(['craft','consumable','material',REPAIR_CONTRACT_KIND] as const).map(currentKindOption=><button class="secondary compact" aria-pressed={!viewingRefiningContracts && currentContractKind===currentKindOption}
+        disabled={currentControlsDisabled} onClick={()=>{setRefiningTabSelected(false);void loadWorkshopContents(currentKindOption);}}>{translateWorkshopText(`workshop.${currentKindOption}`)}</button>)}
+        {currentWorkshopView===WORKSHOP_PANEL_VIEW.contracts && <button class="secondary compact"
+          aria-pressed={viewingRefiningContracts} disabled={currentControlsDisabled}
+          onClick={()=>setRefiningTabSelected(true)}>{translateWorkshopText('workshop.refiningTab')}</button>}
+        {!viewingRefiningContracts && <button class="secondary compact" disabled={currentControlsDisabled}
+          onClick={()=>void loadWorkshopContents(currentContractKind)}>{translateWorkshopText('journal.refresh')}</button>}</div>}
       {currentWorkshopNotice&&<p role="alert">{noticeText(currentWorkshopNotice,currentWorkshopLocale,translateWorkshopText)}</p>}
       {workshopCreationUncertain&&<p role="status">{translateWorkshopText('workshop.uncertain')}</p>}
       {workshopRequestPending&&<p role="status">{translateWorkshopText('workshop.pending')}</p>}
@@ -348,10 +360,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
           </button>
         </div>}
         {currentQuoteResponse.materials.map(currentMaterialRecord=><p>{currentMaterialRecord.nameTranslations[currentWorkshopLocale]} × {currentMaterialRecord.quantity}{currentMaterialRecord.ownedQuantity!==undefined&&<> · {currentMaterialRecord.missingQuantity!==undefined ? translateWorkshopText('workshop.materialAllocation',{owned:currentMaterialRecord.ownedQuantity,used:currentMaterialRecord.consumedQuantity!,missing:currentMaterialRecord.missingQuantity}) : translateWorkshopText('workshop.materialBalance',{owned:currentMaterialRecord.ownedQuantity,missing:Math.max(0,currentMaterialRecord.quantity-currentMaterialRecord.ownedQuantity)})}</>}</p>)}
-        {durability && <p class="workshop-durability">
-          <span>{translateWorkshopText('workshop.durability', durability.values)}</span>
-          {durability.loss > 0 && <strong>{translateWorkshopText('workshop.durabilityLoss', {loss:durability.loss})}</strong>}
-        </p>}
+        {renderWorkshopDurability(durability)}
         {currentQuoteResponse.quote.requestedBatches?.map(currentBatchInput=><p>{translateWorkshopText('workshop.batchSelection')} · {currentBatchInput.batchId} × {currentBatchInput.quantity}</p>)}
         <p class="workshop-terms"><strong>{translateWorkshopText('workshop.noCancel')}</strong> {translateWorkshopText('workshop.collectionHelp')}</p>
         {seasonTiming && <p>{workshopSeasonMessage(seasonTiming,currentWorkshopLocale,translateWorkshopText)}</p>}
@@ -368,13 +377,14 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
         </div>
     </div>}
       </div>
-      <div hidden={currentWorkshopView!==WORKSHOP_PANEL_VIEW.contracts}>
+      <div hidden={currentWorkshopView!==WORKSHOP_PANEL_VIEW.contracts || viewingRefiningContracts}>
       <h3>{translateWorkshopText('workshop.contracts')} · {translateWorkshopText(`workshop.${currentContractKind}`)}</h3>
       {currentContractPage&&!currentContractPage.entries.length&&<p>{translateWorkshopText('workshop.empty')}</p>}
       <ul>{currentContractPage?.entries.map(currentContractEntry=><li key={currentContractEntry.contractId}>
         <strong>{currentContractEntry.kind === REPAIR_CONTRACT_KIND && currentContractEntry.quote.definitionSnapshot &&
           translateWorkshopText('workshop.repair')+' · '}{currentContractEntry.quote.definitionSnapshot?.[currentWorkshopLocale===SUPPORTED_INTERFACE_LOCALE.korean?'name':'englishName']??translateWorkshopText('workshop.repair')}{requiresWorkshopQuantity(currentContractEntry.kind)?' × '+currentContractEntry.quote.quantity:''}{currentContractEntry.quote.productionResult?' · Lv.'+currentContractEntry.quote.productionResult.itemLevel:''}</strong>
         <p>{translateWorkshopText(`workshop.${currentContractEntry.status.toLowerCase().replaceAll('_','')}`)}</p>
+        {currentContractEntry.kind===REPAIR_CONTRACT_KIND && renderWorkshopDurability(workshopDurabilityChange(currentContractEntry.quote))}
         <p>{translateWorkshopText('workshop.paidTotal',{cost:currentContractEntry.quote.costP})}</p>
         {currentContractEntry.quote.baseCostP!==undefined&&<small>{translateWorkshopText('workshop.costBreakdown',{
           base:currentContractEntry.quote.baseCostP,missing:currentContractEntry.quote.missingMaterialCostP!})}</small>}
@@ -387,7 +397,7 @@ export function WorkshopPanel({gameSessionClient,currentFacilityIdentifier,actio
         gameSessionClient={gameSessionClient} currentFacilityIdentifier={currentFacilityIdentifier}
         actionsAreDisabled={currentControlsDisabled}
         showCreate={currentWorkshopView===WORKSHOP_PANEL_VIEW.refining}
-        showContracts={currentWorkshopView===WORKSHOP_PANEL_VIEW.contracts}/>
+        showContracts={viewingRefiningContracts}/>
     </div>}
   </section>;
 }

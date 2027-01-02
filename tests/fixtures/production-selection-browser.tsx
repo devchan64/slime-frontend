@@ -11,10 +11,15 @@ function findProductionButton(currentLocaleKey:string){const currentButton=[...d
  setLocale(location.hash==='#en'?'en':'ko');
  const currentCreatedRequests:any[]=[];
  const currentQuotedRequests:any[]=[];
+ let refiningQueries=0;
  let currentCreationCount=0;
  const currentTestState={generation:1,epoch:1,map:{id:'iseulon'},location:{id:'iseulon'},me:{id:'hero',version:4,mode:'FIELD',position:{x:1,z:1}}};
  const currentGameClient:any={tokens:{user_id:'owner'},state:currentTestState,accept(currentState:any){this.state=currentState;},async request(currentPath:string,currentBody:any){
   if(currentPath.includes('/workshop-results/'))throw new ApiError('WORKSHOP_RESULT_NOT_FOUND','없음',404);
+  if(currentPath.endsWith('/refining-contracts')){
+    refiningQueries++;
+    return {playerVersion:this.state.me.version,serverTime:100,nextCursor:null,entries:[]};
+  }
   if(currentPath.includes('/contracts?'))return {playerVersion:this.state.me.version,serverTime:100,nextCursor:null,entries:[]};
   if(currentPath.includes('/catalog?'))return {items:[{id:'leather-vest',name:'가죽 조끼',englishName:'Leather Vest',materialSelection:{requiredQuantity:4,defaultMaterialId:'tanned-leather-low',choices:[{materialId:'tanned-leather-low',grade:'low',ownedQuantity:2,nameTranslations:{ko:'하급 가죽',en:'Low leather'}},{materialId:'tanned-leather-medium',grade:'medium',ownedQuantity:2,nameTranslations:{ko:'중급 가죽',en:'Medium leather'}}]}}]};
   if(currentPath.endsWith('/production-quote')){
@@ -42,7 +47,9 @@ function findProductionButton(currentLocaleKey:string){const currentButton=[...d
  findProductionButton('workshop.refiningCreate').click();await settleProductionRender();
  assertProductionCondition(!findProductionButton('workshop.refiningBrowse').closest('[hidden]') && findProductionButton('workshop.quote').closest('[hidden]')!==null,'가공 의뢰 탭에서 가공 품목만 노출');
  findProductionButton('city.workshopContracts').click();await settleProductionRender();
- assertProductionCondition(!!findProductionButton('workshop.refiningBrowse').closest('[hidden]') && !findProductionButton('workshop.loadRefiningContracts').closest('[hidden]'),'계약 탭에서 가공 조회와 의뢰 분리');
+ findProductionButton('workshop.refiningTab').click();await settleProductionRender();
+ assertProductionCondition(!!findProductionButton('workshop.refiningBrowse').closest('[hidden]') && refiningQueries===1 &&
+   findProductionButton('workshop.refiningTab').getAttribute('aria-pressed')==='true','계약 탭에서 가공 계약 한 번 자동 조회');
  findProductionButton('city.workshopRequest').click();await settleProductionRender();
  assertProductionCondition(!findProductionButton('workshop.closeQuote').closest('[hidden]'),'제작 탭 복귀 시 견적 유지');
  findProductionButton('workshop.closeQuote').click();await settleProductionRender();
@@ -134,5 +141,20 @@ function findProductionButton(currentLocaleKey:string){const currentButton=[...d
  assertProductionCondition(currentQuotedRequests.at(-1).batchInputs[0].batchId==='selected-batch','장비 견적에 보유 배치 선택 전송');
  findProductionButton('workshop.confirm').click();await settleProductionRender();
  assertProductionCondition(JSON.stringify(currentCreatedRequests.at(-1).batchInputs)===JSON.stringify(currentQuotedRequests.at(-1).batchInputs),'장비 계약에 견적 배치 선택 보존');
+ const beforeRepairRequest=currentGameClient.request.bind(currentGameClient);
+ currentGameClient.request=async (path:string,body:any)=>{
+   const page={playerVersion:currentGameClient.state.me.version,serverTime:100,nextCursor:null};
+   if(path.endsWith('/contracts?kind=repair'))return {...page,entries:[{
+     contractId:'11111111-1111-4111-8111-111111111111',kind:'repair',status:'CLAIMED',startedAt:10,readyAt:20,claimedAt:21,
+     quote:{costP:1,durationSeconds:10,instanceVersion:2,before:{currentDurability:28,maxDurability:30},after:{currentDurability:30,maxDurability:30}}
+   }]};
+   if(path==='/v1/game/equipment')return {...page,knownEquipmentWeightG:0,items:[],slots:{}};
+   return beforeRepairRequest(path,body);
+ };
+ findProductionButton('city.workshopContracts').click();await settleProductionRender();
+ findProductionButton('workshop.repair').click();await settleProductionRender();
+ assertProductionCondition([...document.querySelectorAll('.workshop-durability')].some(element=>!element.closest('[hidden]') &&
+   element.textContent?.includes(t('workshop.durability',{before:28,beforeMax:30,after:30,afterMax:30}))),
+   '수령 완료된 수리 계약에 내구도 28/30 → 30/30 표시');
  document.body.dataset.result=JSON.stringify({status:'PASS',assertions:currentAssertions});
 }catch(currentFailure){document.body.dataset.result=JSON.stringify({status:'FAIL',error:String(currentFailure),assertions:currentAssertions});}})();

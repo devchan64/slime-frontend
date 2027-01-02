@@ -124,3 +124,4 @@ saleAtGuild: "판매 가능 수량과 현재 가격은 길드 → 재료 판매�
 materialUse: 제작 용도
 useSnailDrop: 독갓달팽이 전리품입니다. 가공 전에 공방의 가공 의뢰 목록에서 취급 여부를 확인하세요.
 refreshRefiningQuote: 상태가 바뀌었습니다. 견적 확인을 다시 눌러 현재 재료 수량과 잔액을 확인하세요.
+refiningTab: 가공

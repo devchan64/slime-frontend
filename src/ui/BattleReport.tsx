@@ -1,3 +1,6 @@
+import {PRESERVE_STRIKE} from '../client/battleAttacks';
+import {PRESERVATION_LABEL} from '../client/rawBatches';
+import {localizedActionName} from '../client/actionName';
 import {battleRecordName} from './battleSelection';
 import {SAENYEOK_SEASON} from '../client/worldSeriesContract';
 import {localizedBattle, localizedBattleUnit, type BattleNameSource} from '../client/monsterText';
@@ -152,10 +155,12 @@ export type RecentHitNames = {
 };
 type ResultPlayer = Pick<State['me'], 'id' | 'name'>;
 
-function finalActionName(hit: StoredResult['finalAction'], definitions: State['me']['skillDefinitions'] | undefined, basicAttack: string) {
-  return hit?.actionId
-    ? Object.values(definitions ?? {}).flatMap(skill => skill.actions ?? []).find(action => action.actionId === hit.actionId)?.name
-    : hit?.action === BATTLE_ACTION_TYPE.attack ? basicAttack : undefined;
+function finalActionName(hit: StoredResult['finalAction'], definitions: State['me']['skillDefinitions'] | undefined, t: ReturnType<typeof useTranslation>['t'], locale: string) {
+  // 보존 타격은 지식 장착 목록과 독립적으로 제공된다.
+  if (hit?.actionId === PRESERVE_STRIKE) return t('battle.preserveStrike');
+  if (!hit?.actionId) return hit?.action === BATTLE_ACTION_TYPE.attack ? t('battle.basicAttack') : undefined;
+  const action = Object.values(definitions ?? {}).flatMap(skill => skill.actions ?? []).find(action => action.actionId === hit.actionId);
+  return action && localizedActionName(action, locale);
 }
 
 // 여러 대상을 타격했을 때 실제 마지막 대상의 쓰러짐만 결정타로 표시한다.
@@ -198,7 +203,7 @@ export function FinalHitSummary({hit, definitions, units, showFinalHitLabel = fa
 }) {
   const {t, locale} = useTranslation();
   if (hit?.damage == null) return null;
-  const name = finalActionName(hit, definitions, t('battle.basicAttack'));
+  const name = finalActionName(hit, definitions, t, locale);
   const actor = finalHitUnitName(units, hit.unitId, locale);
   const target = finalHitUnitName(units, hit.targetId, locale);
   const confirmedFinalHit = showFinalHitLabel && confirmedFinalTarget(hit) !== undefined;
@@ -215,7 +220,7 @@ function FinalHit({hit, definitions, units, player}: {
 }) {
   const {t, locale} = useTranslation();
   // 장착 목록으로 추정하지 않고 서버의 마지막 타격 기록만 표시한다.
-  const actionName = finalActionName(hit, definitions, t('battle.basicAttack'));
+  const actionName = finalActionName(hit, definitions, t, locale);
   if (hit?.damage == null || !actionName) return null;
   // 전장을 직접 보지 못한 경우에는 기록의 ID와 일치하는 현재 캐릭터만 식별한다.
   const attackerName = finalHitUnitName(units, hit.unitId, locale) ??
@@ -266,7 +271,10 @@ function BattleLoot({result}: {result: StoredResult}) {
   return <>
       <dl class="battle-report-loot">{result.coins > 0 && <div><dt><span class="report-coin" aria-hidden="true">P</span>{t('battle.earnedCurrency')}</dt><dd>+{result.coins}P</dd></div>}
         {!result.rewardDistribution && (result.materials ?? []).map(material => <div key={material.materialId}><dt><BagItemIcon kind="material" itemId={material.materialId}/>{battleMaterialName(material, locale)}</dt>
-          <dd>×{material.quantity}</dd></div>)}
+          <dd>{Object.entries(PRESERVATION_LABEL).map(([quality,label])=>{
+            const count = material.preservationCounts?.[quality as keyof typeof PRESERVATION_LABEL];
+            return count && count > 0 ? <small key={quality} class="loot-quality">{t(label)}{count !== material.quantity && ' ×'+count}</small> : null;
+          })}×{material.quantity}</dd></div>)}
       </dl>
       {result.dissection && result.result !== BATTLE_PREPARATION_FAILED && <p>{t('battle.dissectionApplied',{level:result.dissection.usableLevel})}
         {result.dissection.knifeBonus && <><br />{t('battle.knifeBonus',{level:result.dissection.usableLevel+1})}</>}<br />{t('battle.dissectionRecoveryHint')}</p>}

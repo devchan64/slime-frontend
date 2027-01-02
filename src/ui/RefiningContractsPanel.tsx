@@ -48,6 +48,17 @@ export function RefiningContractsPanel({gameSessionClient,currentFacilityIdentif
     finally {pendingRequestReference.current=false;if(matchesRefiningSession()) setCurrentRequestPending(false);}
   }
   useEffect(()=>{activePanelReference.current=true;return ()=>{activePanelReference.current=false;};},[]);
+  // 통합 계약 탭을 열 때 첫 페이지를 조회한다. 독립 화면의 수동 조회는 유지한다.
+  const openedContractsTab = useRef(false);
+  useEffect(()=>{
+    if (!showContracts || showCreate) {
+      openedContractsTab.current=false;
+    } else if (!openedContractsTab.current && !actionsAreDisabled && !currentRequestPending) {
+      openedContractsTab.current=true;
+      setCurrentContractPage(null);
+      void loadRefiningContracts();
+    }
+  },[showContracts,showCreate,actionsAreDisabled,currentRequestPending]);
   return <section class="workshop-panel" hidden={!showCreate && !showContracts}>
     <RefiningCreatePanel hidden={!showCreate} gameSessionClient={gameSessionClient} currentFacilityIdentifier={currentFacilityIdentifier} actionsAreDisabled={actionsAreDisabled||currentRequestPending} onRefiningCreated={()=>void loadRefiningContracts()}/>
     {showContracts && <>

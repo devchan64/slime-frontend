@@ -12,3 +12,4 @@ next: Next records
 pagination: Timed quest journal pages
 previous: Previous records
 page: "Page {page}"
+offerCount: "Available or active: {count}"

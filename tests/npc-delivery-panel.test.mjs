@@ -5,7 +5,7 @@ const currentBuildResult=await build({entryPoints:['src/ui/NpcDialogue.tsx'],bun
  currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportValue=>({path:currentImportValue.path,namespace:'npc-test'}));
  currentBuildContext.onLoad({filter:/.*/,namespace:'npc-test'},currentImportValue=>({loader:'js',contents:currentImportValue.path==='preact/hooks'?`export const useId=()=>'panel';export const useState=value=>globalThis.npcDeliveryHarness.useState(value);export const useRef=value=>globalThis.npcDeliveryHarness.useRef(value);export const useEffect=callback=>globalThis.npcDeliveryHarness.effects.push(callback);`:`export const getLocale=()=>globalThis.npcDeliveryHarness.locale??'ko';export const useTranslation=()=>({locale:getLocale(),t:(key,values)=>values?key+JSON.stringify(values):key});`}));
 }}]});
-const {NpcDialogue,deliveryCitizenshipLabel,canPreviewGiver,questGiverEntrance,citizenshipGuildGuidance}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
+const {NpcDialogue,timedQuestCount,deliveryCitizenshipLabel,canPreviewGiver,questGiverEntrance,citizenshipGuildGuidance}=await import(`data:text/javascript;base64,${Buffer.from(currentBuildResult.outputFiles[0].text).toString('base64')}`);
 function findDeliveryButton(currentNodeValue,currentButtonText){
  if(!currentNodeValue||typeof currentNodeValue!=='object')return null;
  if(currentNodeValue.type==='button'&&(currentNodeValue.props['aria-label']===currentButtonText||String(currentNodeValue.props.children).startsWith(currentButtonText)))return currentNodeValue;
@@ -235,7 +235,7 @@ for (const locale of ['ko','en']) for (const [owned,status,expected] of [
   assert.equal(requests,1);
   page.playerVersion=state.me.version;
   for (const entry of entries) entry.items[0].owned=5;
-  effects.at(-1)();
+  for (const effect of effects.slice(-2)) effect();
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(requests,2);
   assert.equal(findDeliveryButton(render(),'npc.deliveryConfirm'),null);
@@ -244,7 +244,7 @@ for (const locale of ['ko','en']) for (const [owned,status,expected] of [
   if (status==='AVAILABLE') {
     findDeliveryButton(render(),'npc.deliveryCancel').props.onClick();
     Object.assign(lesson,{status:'COMPLETED',action:null,canExecute:false});
-    effects.at(-1)();
+    for (const effect of effects.slice(-2)) effect();
     await new Promise(resolve=>setImmediate(resolve));
     assert.match(JSON.stringify(render()),/npc.nextOffer/);
     findDeliveryButton(render(),'납품').props.onClick();
@@ -306,4 +306,14 @@ test('납품 도시 시민권은 대화와 같은 버전에서 유효할 때만 
  assert.equal(deliveryCitizenshipLabel(state,{...page,serverTime:120},'reedhaven',[]),fallback);
  assert.equal(deliveryCitizenshipLabel(state,{...page,playerVersion:3},'reedhaven',[]),fallback);
  assert.equal(deliveryCitizenshipLabel({...state,me:{version:4}},page,'reedhaven',[]),fallback);
+});
+
+test('기간 의뢰는 수락 가능과 진행 중만 합산하고 일부 목록과 만료 경계에서는 건수를 숨긴다',()=>{
+  const page={nextOffset:null,entries:[{status:'AVAILABLE',canExecute:true,acceptanceEndsAt:30},
+    {status:'ACCEPTED',canExecute:false,deliveryDeadline:40},{status:'LOCKED'},{status:'COMPLETED'},
+    {status:'EXPIRED'},{status:'AVAILABLE',canExecute:false}]};
+  assert.equal(timedQuestCount(page,29),2);
+  assert.equal(timedQuestCount(page,30),null);
+  assert.equal(timedQuestCount({...page,nextOffset:50},29),null);
+  assert.equal(timedQuestCount({...page,entries:[]},29),0);
 });

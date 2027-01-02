@@ -376,6 +376,7 @@ export type Tokens = {
   user_id: string;
 };
 export interface BattleMaterial {
+  preservationCounts?: Partial<Record<keyof typeof import('./rawBatches').PRESERVATION_LABEL, number>>;
   materialId: string;
   name?: string;
   nameTranslations?: Partial<Record<'ko' | 'en', string>>;
