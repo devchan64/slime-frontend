@@ -2943,7 +2943,7 @@ files:
   sha256: 56553f8863c54cb6ca33ee3432e36cfaab778500d32bf14706e98df5b55211bc
 - path: assets/characters/trace/animations/attack/attack-main.png
   source_path: assets/characters/trace/animations/attack/attack-main.png
-  sha256: 7beb97d1e8fc3793b2ea29d35faad67e0085afd05bfa42f1ad69617e9b3552e4
+  sha256: 15bb85adda40a05044054273f1830257949e88c3e0c6e6cdb65b9efe3cf58e8f
 - path: assets/characters/trace/animations/attack/attack-main.animation.json
   source_path: assets/characters/trace/animations/attack/attack-main.animation.json
-  sha256: 8b67dd824a03452041c9f99939b726c38bb47c3fa3a4db36cf636b9e78c68c48
+  sha256: cb1d1ce00f375571b3c1d52e6a78cc233266d57bdf3d9cea0c27a36fa290ec8c
