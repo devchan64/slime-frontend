@@ -84,7 +84,7 @@ const registeredStoryActors=storyFieldActors.map(currentActorEntry=>{
   const idleActorSheet=registeredActorActions.get('idle');
   if(!idleActorSheet)throw Error('필드 배우 대기 누락 '+currentActorEntry.actorId);
   const displayName = storyDisplayNames.get(currentActorEntry.actorId) ?? currentActorEntry.displayName;
-  return {...currentActorEntry,displayName,castName:currentActorEntry.displayName,sheets:registeredActorSheets,actions:{idle:idleActorSheet,walk:registeredActorActions.get('walk')}};
+  return {...currentActorEntry,displayName,castName:currentActorEntry.displayName,sheets:registeredActorSheets,actions:{idle:idleActorSheet,walk:registeredActorActions.get(ACTOR_CLIP_ACTION.walk),rest:registeredActorActions.get(ACTOR_CLIP_ACTION.rest)}};
 
 });
 const storyActorsById=new Map(registeredStoryActors.map(actor=>[actor.actorId,actor]));
@@ -127,7 +127,7 @@ export function storyActorHeight(actorNameOrId:string, referenceBodyHeight:numbe
   return resolveActorDisplayHeight(referenceBodyHeight, storyActorId);
 }
 export const storyActorClips=Object.fromEntries(registeredStoryActors.flatMap(currentActorEntry=>
-  [currentActorEntry.actorId,currentActorEntry.displayName,currentActorEntry.castName].map(currentActorName=>[currentActorName,['idle','walk'].filter(currentActionName=>currentActorEntry.actions[currentActionName as "idle"|"walk"]!==undefined)])));
+  [currentActorEntry.actorId,currentActorEntry.displayName,currentActorEntry.castName].map(currentActorName=>[currentActorName,Object.entries(currentActorEntry.actions).filter(([,binding])=>binding!==undefined).map(([action])=>action)])));
 export type StoryActorPose = {name:string;direction?:string;clip?:string|null;frameMs?:number};
 
 async function decodeSheet({meta,url,transparent}:{meta:{sheet:{width:number;height:number};animationId:string};url:()=>string;transparent:boolean}){
@@ -183,13 +183,23 @@ export async function loadStoryActors(names:string[]){
     const applyPose=(current:StoryActorPose)=>{
       const elapsed=current.frameMs??0;
       const left=current.direction===STORY_ACTOR_DIRECTION.left||current.direction?.endsWith('_left')===true;
+      if(current.clip===ACTOR_CLIP_ACTION.rest && entry.actions.rest){
+        const {sheet,clip,bodyHeight}=entry.actions.rest;
+        const mirror=left!==clip.direction.endsWith('_left');
+        playActorSpriteFrame(image,sheet,elapsed,mirror,clip.clipId);
+        image.setFlipX(mirror).setScale(fieldBodyHeight/bodyHeight);
+        return;
+      }
       renderCompanionMotion(image,entry.actions,fieldBodyHeight,elapsed,current.clip===ACTOR_CLIP_ACTION.walk?elapsed:undefined,left);
     };
     image.setData('applyStoryPose',applyPose);
     applyPose(pose);
     if(pose.clip!==ACTOR_CLIP_ACTION.walk){
+      // 단발 휴식은 장면 전체 시간이 아닌 배우를 그린 시점부터 재생한다.
+      const startedAt=pose.clip===ACTOR_CLIP_ACTION.rest ? scene.time.now : 0;
       const tick=(time:number)=>{
-        if(!image.getData('movingStoryActor'))applyPose({...pose,frameMs:time});
+        const frameMs=pose.clip===ACTOR_CLIP_ACTION.rest ? (pose.frameMs??0)+Math.max(0,time-startedAt) : time;
+        if(!image.getData('movingStoryActor'))applyPose({...pose,frameMs});
       };
       scene.events.on('update',tick);
       image.once('destroy',()=>scene.events.off('update',tick));
@@ -200,5 +210,6 @@ export async function loadStoryActors(names:string[]){
 
 export function mazeActorAction(name:string, clip:string) {
   const actions=definition(name)?.actions;
+  if(clip===ACTOR_CLIP_ACTION.rest && actions?.rest)return actions.rest;
   return clip===ACTOR_CLIP_ACTION.walk ? actions?.walk : actions?.idle;
 }

@@ -2911,3 +2911,21 @@ files:
 - path: assets/characters/trace/animations/walk/walk-main.animation.json
   source_path: assets/characters/trace/animations/walk/walk-main.animation.json
   sha256: e22293d18faac8fea61c45510bfc8198b53282e2bc4215bc4c4412f75fe91c40
+- path: assets/characters/saenyeok/animations/walk/walk-main.png
+  source_path: assets/characters/saenyeok/animations/walk/walk-main.png
+  sha256: 04e411d9320fcb340446d60e5b6e78249f0fbd85e249fe2c2a577ca7e45cc6e0
+- path: assets/characters/saenyeok/animations/walk/walk-main.animation.json
+  source_path: assets/characters/saenyeok/animations/walk/walk-main.animation.json
+  sha256: a16f985b9215300698a54f2fe7ea7f363839dcb35915035441d03fd3ce66b551
+- path: assets/characters/trace/animations/rest/rest-main.png
+  source_path: assets/characters/trace/animations/rest/rest-main.png
+  sha256: 1151045c579ce0f30b3951cb1369bcb4c272e6b7b17f521c8eae5dfe0c0db44d
+- path: assets/characters/trace/animations/rest/rest-main.animation.json
+  source_path: assets/characters/trace/animations/rest/rest-main.animation.json
+  sha256: b7341eb344e2f382110a0cee2b7b8ba7337b686daf666e505b4dd710faefbd9b
+- path: assets/characters/trace/animations/ready/ready-main.png
+  source_path: assets/characters/trace/animations/ready/ready-main.png
+  sha256: b3121721ea3b79dc6a956b07dfa11e21d99b9c3b18d828064da3b5162c94ede8
+- path: assets/characters/trace/animations/ready/ready-main.animation.json
+  source_path: assets/characters/trace/animations/ready/ready-main.animation.json
+  sha256: fd118445c55f5dfa18368dbe722528eba7c17c1e01367938aee16fe5c4ecbd9b

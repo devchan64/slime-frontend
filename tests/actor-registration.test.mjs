@@ -29,11 +29,17 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
     registerFixtureAsset(currentSheetPath+'.animation.json',{animationId:currentAnimationId,version:currentSheetPath.includes('-main')?'main':'v1',sheet:{width:32,height:16},frames:registeredSheetFrames,
       clips:selectedActionNames.map(currentActionName=>({action:currentActionName,clipId:currentActionName,direction:'down_right',
         frames:[0,1].map(currentFrameIndex=>({frameId:currentActionName+'.'+currentFrameIndex,durationMs:100})),
-        loop:!['attack','hide','release'].includes(currentActionName),nextClipId:null}))});
+        loop:!['attack','hide','release','rest'].includes(currentActionName),nextClipId:null}))});
   }
   const companionSheetPath='assets/characters/iris/animations/field/field-main';
   registerFixtureSheet(companionSheetPath,'character.iris.field',['idle','walk']);
+  const restSheetPath='assets/characters/iris/animations/rest/rest-main';
+  registerFixtureSheet(restSheetPath,'character.iris.rest',['rest']);
   const currentSourceProfiles=new Map([[companionSheetPath,{actorId:'iris',displayName:'테스트 동료',clips:{idle:{fps:2,bodyHeight:12},walk:{fps:4,bodyHeight:10}}}]]);
+  const storyBindings=new Map(['idle','walk','rest'].map(action=>{
+    const sheetPrefix=action==='rest'?restSheetPath:companionSheetPath;
+    return [sheetPrefix+'/'+action,{actorId:'iris',name:'테스트 동료',context:'story',action,sheetPrefix,fps:action==='idle'?2:4,bodyHeight:action==='idle'?12:10}];
+  }));
   // 스토리 로더가 초기화할 때 필요한 세르크 필드 시트도 테스트 원장에 포함한다.
   for(const currentActionName of ['idle','walk'])
     registerFixtureSheet('assets/sprites/monsters/registered/serk/'+currentActionName+'-v1/sheet','monster.serk.'+currentActionName,[currentActionName]);
@@ -51,7 +57,7 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
     {...testRegistrationData,combat_idle:{'test-bird':'idle-battle-v1'}},readSheet);
   assert.ok(variants.field.includes("id:'test-bird',action:'idle',folder:'idle-main'"));
   assert.ok(variants.field.includes("id:'test-bird-combat',action:'idle',folder:'idle-battle-v1'"));
-  const injectionSources=new Map([['story-actor-catalog.ts',storyActorModule(registeredAssetFiles,temporaryAssetRoot,{},new Map(),currentSourceProfiles,readSheet)],
+  const injectionSources=new Map([['story-actor-catalog.ts',storyActorModule(registeredAssetFiles,temporaryAssetRoot,{},storyBindings,currentSourceProfiles,readSheet)],
     ...Object.entries(monsterCatalogSources).map(([currentModuleName,currentModuleText])=>['monster-'+currentModuleName+'-catalog.ts',currentModuleText])]);
   const compiledActorModule=await build({stdin:{resolveDir:process.cwd(),contents:`
     export * from './src/game/story-actors';
@@ -99,17 +105,27 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
   assert.match(companionActorImage.frame.name,/:walk\.1$/);
   assert.equal(companionActorImage.originX,0.75);
   assert.equal(companionActorImage.scaleX,6);
+  companionActorImage.applyStoryPose({name:'iris',clip:'rest',frameMs:250});
+  assert.match(companionActorImage.frame.name,/:rest\.1$/);
   const mire=actorRuntimeModule.companionBattleSheets('mire');
   const tesa=actorRuntimeModule.companionBattleSheets('tessa');
   assert.equal(tesa,actorRuntimeModule.companionBattleSheets('테사'));
   assert.equal(tesa,actorRuntimeModule.companionBattleSheets('tesa'));
-  for(const [action,marker] of [['ready',null],['attack','hit'],['hurt','hurtStart']]){
+  const trace=actorRuntimeModule.companionBattleSheets('trace');
+  assert.equal(trace.ready.clip.frames.length,12);
+  assert.equal(trace.ready.clip.loop,true);
+  assert.equal(actorRuntimeModule.mazeActorAction('trace','rest').clip.frames.length,24);
+  assert.equal(actorRuntimeModule.mazeActorAction('trace','rest').clip.loop,false);
+  assert.equal(actorRuntimeModule.mazeActorAction('saenyeok','walk').clip.frames.length,10);
+  for(const [action,count,height,marker,frameIndex] of [
+    ['ready',12,277,null,null],['attack',12,226,'hit',6],['hurt',6,266,'hurtStart',1],
+  ]){
     const {clip,animation,bodyHeight}=tesa[action];
     assert.equal(animation.data.animationId,'character.tesa.'+action);
-    assert.equal(clip.frames.length,1);
+    assert.equal(clip.frames.length,count);
     assert.equal(clip.loop,action==='ready');
-    assert.equal(bodyHeight,178);
-    if(marker)assert.deepEqual(animation.data.markers,[{clipId:action+'.down_right',frameIndex:0,type:marker}]);
+    assert.equal(bodyHeight,height);
+    if(marker)assert.deepEqual(animation.data.markers,[{clipId:action+'.down_right',frameIndex,type:marker}]);
   }
   const raon=actorRuntimeModule.companionBattleSheets('raon');
   for(const [id,{attack}] of [['raon',raon],['doyun',actorRuntimeModule.companionBattleSheets('doyun')]]){

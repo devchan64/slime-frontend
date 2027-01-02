@@ -1,6 +1,7 @@
 import {sheetData} from './animation-ledger.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import { ACTOR_ANIMATION_PREFIX, IDLE_SHEET_ACTION, WALK_SHEET_ACTION, BATTLE_ACTOR_CONTEXT, STORY_ACTOR_CONTEXT } from './actor-sheet-codes.mjs';
+const REST_SHEET_ACTION = 'rest';
 const COMBINED_FIELD_SHEET = 'field';
 
 // 잠금된 원본만 정적 import로 생성한다. 시트와 재생 설정은 별도로 유지한다.
@@ -9,7 +10,7 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
   // 원장 동작별 활성 경로만 사용한다. 잠금에는 이전 버전도 남을 수 있다.
   const paths=new Map();
   function register(prefix,actorId,action){
-    const match=prefix.match(/^assets\/characters\/([a-z][a-z0-9_-]{0,63})\/animations\/(field|idle|walk)\/\2(-cycle)?-(?:main|v[1-9]\d*)$/);
+    const match=prefix.match(/^assets\/characters\/([a-z][a-z0-9_-]{0,63})\/animations\/(field|idle|walk|rest)\/\2(-cycle)?-(?:main|v[1-9]\d*)$/);
     if (!match || match[1] !== actorId) throw Error('필드 배우 경로 오류 '+prefix);
     const [, , currentSheetType, walkCycleSuffix] = match;
     const permitsRequestedAction = currentSheetType === action
@@ -28,7 +29,7 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
   }
   if(!currentStoryProfiles.size){
     for(const path of registeredAssetHashes.keys()){
-      const match=path.match(/^assets\/characters\/([^/]+)\/animations\/(field|idle|walk)\/[^/]+\.(?:png|animation\.json)$/);
+      const match=path.match(/^assets\/characters\/([^/]+)\/animations\/(field|idle|walk|rest)\/[^/]+\.(?:png|animation\.json)$/);
       if(match)register(path.replace(/\.(?:png|animation\.json)$/,''),match[1],match[2]);
     }
   }
@@ -42,7 +43,7 @@ export function storyActorModule(registeredAssetFiles,assetRepositoryRoot,walkOn
     let actorDisplayName;
     const selected=paths.get(registeredActorId);
     // 통합 시트를 먼저 읽고 교체된 개별 동작을 나중에 적용한다.
-    for(const currentSheetType of [COMBINED_FIELD_SHEET,IDLE_SHEET_ACTION,WALK_SHEET_ACTION]){
+    for(const currentSheetType of [COMBINED_FIELD_SHEET,IDLE_SHEET_ACTION,WALK_SHEET_ACTION,REST_SHEET_ACTION]){
       const currentSheetRoot=actorAnimationRoot+currentSheetType+'/';
       const currentSheetPrefix=[...selected.values()].find(prefix=>prefix.startsWith(currentSheetRoot));
       if(!currentSheetPrefix)continue;

@@ -31,4 +31,7 @@ export const companionBattleCatalog = [
     hurt:{meta:sheets["assets/characters/tesa/animations/hurt/hurt-main.animation.json"],clipId:"hurt.down_right",source:{"bodyReference":{"frameId":"frame.0","headY":116},"referenceBodyHeight":266},url:new URL("../../../../slime-assets/assets/characters/tesa/animations/hurt/hurt-main.png",import.meta.url).href},
     ready:{meta:sheets["assets/characters/tesa/animations/ready/ready-main.animation.json"],clipId:"ready.down_right",source:{"bodyReference":{"frameId":"frame.0","headY":105},"referenceBodyHeight":277},url:new URL("../../../../slime-assets/assets/characters/tesa/animations/ready/ready-main.png",import.meta.url).href},
   },
+  {actorId:"trace",direction:"down_right" as const,
+    ready:{meta:sheets["assets/characters/trace/animations/ready/ready-main.animation.json"],clipId:"ready.down_right",source:{"bodyReference":{"frameId":"ready.0","headY":27},"referenceBodyHeight":205},url:new URL("../../../../slime-assets/assets/characters/trace/animations/ready/ready-main.png",import.meta.url).href},
+  },
 ];
