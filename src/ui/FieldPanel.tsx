@@ -13,7 +13,7 @@ import {sharedMonsterCoordinates, FIELD_TARGET_PREFIX, MONSTER_COOLDOWN_STATE, M
 import {FIELD_MODE, isStoryReturnAction} from '../client/travelContract';
 import {type FieldCommandHandler, GAME_API_PATH, PLAYER_GAME_MODE} from '../client/gameContract';
 import {recoveryGuide} from './recoveryGuide';
-import {canUseFacilityServices, facilityApproachHelp} from './cityFacilityServices';
+import {canUseFacilityServices, facilityApproachHelp, GUILD_FACILITY_KIND} from './cityFacilityServices';
 import {BuildingFacilityNavigation} from './BuildingFacilityNavigation';
 import {FieldExploration, skillCardStorageButton} from './FieldExploration';
 import {isHealthDepleted, isHealthFull} from '../client/health-state.mjs';
@@ -707,6 +707,10 @@ export function FieldPanel({ gameSessionClient, state, selected, disabled, now, 
       return {building, here, route, distance: here ? 0 : route?.length ?? Infinity};
     });
   if (state.map.safeTown) currentWaypointBuildings.sort((a,b) => a.distance === b.distance ? 0 : a.distance - b.distance);
+  const hasResidents = currentWaypointBuildings.some(({building}) => building.npcs?.length);
+  const hasGuild = currentWaypointBuildings.some(({building}) =>
+    building.facilityKind === GUILD_FACILITY_KIND && building.facilityId);
+  const showStartingGuide = state.map.id === TERRAIN_MAP_ID.iseulon && currentWaypointBuildings.length > 0;
   const reservation = state.reservation;
   const canRespond = state.me.mode === PLAYER_GAME_MODE.reserved && state.location?.roomReady &&
     reservation?.members.includes(state.me.id);
@@ -752,15 +756,16 @@ export function FieldPanel({ gameSessionClient, state, selected, disabled, now, 
       <h3>{t('field.nearby')} <span>{monsters.length}</span></h3>
       <p class="field-subtitle">{t(monsters.length ? 'field.nearbyHelp' : 'field.noMonsters')}</p>
     </div> : <p>{t('city.safeTown')}</p>}
-    {state.me.openWorldOnly && state.map.safeTown && !reservation && currentWaypointBuildings.length>0 &&
+    {state.me.openWorldOnly && state.map.safeTown && !reservation && (hasResidents || hasGuild || showStartingGuide) &&
       <details key={state.map.id}>
-        <summary>{t('field.visitTownGuide')}</summary>
-        {state.map.id === TERRAIN_MAP_ID.iseulon && <ol>
+        <summary>{t(hasResidents ? 'field.visitTownGuide' : 'field.townGuide')}</summary>
+        {showStartingGuide && <ol>
           <li>{state.me.skills?.literacy == null ? t('cards.literacyStart') : t('field.learnedLiteracy',{level:state.me.skills.literacy})}</li>
           <li>{t('field.prepareJelly')}</li>
-          <li>{t('field.fundTravel')}</li>
+          {hasGuild && <li>{t('field.fundTravel')}</li>}
         </ol>}
-        <p>{t('field.findResidents')}</p>
+        {hasResidents && <p>{t('field.findResidents')}</p>}
+        {hasGuild && <p>{t('field.guildVisitorSale')}</p>}
         {currentWaypointBuildings.flatMap(({building}) => (building.npcs ?? []).map(resident =>
           <button class="secondary compact" key={resident.id} onClick={()=>previewFacility(building.entrance)}>
             {resident.name} · {building.name} ({building.entrance.column}, {building.entrance.row})

@@ -90,7 +90,8 @@ observedActions: "Observed actions · {actions}"
 seenAttack: Basic attack
 seenSkill: Skill use
 seenMove: Movement
-eligibleQuantity: "Eligible for delivery this season · {count}"
+eligibleQuantity: "Eligible for designated guild deliveries this season · {count}"
+questDeliveryHelp: "Check the quest journal for quantities you can deliver to NPCs."
 delivery: Designated materials
 deliveryMission: Weekly special mission
 deliveryRule: "Deliver one type per day (KST). Turn in one intact or two normal materials for 1 merit and no money."

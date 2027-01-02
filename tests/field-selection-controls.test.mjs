@@ -1631,3 +1631,22 @@ test('맵 전환 거절 사유는 도착한 해당 출구에서만 표시한다'
     assert.equal(JSON.stringify(panel).includes(message),visible);
   }
 });
+
+test('도시 둘러보기는 주민과 길드 판매 안내를 각각 실제 시설에 맞춘다',()=>{
+  const state=createSelectionFixture();
+  state.me.openWorldOnly=true;
+  const building={id:'market',facilityKind:'market',facilityId:'market',name:'장터',
+    origin:{column:1,row:1},width:1,height:1,entrance:{column:1,row:0}};
+  Object.assign(state.map,{id:'a90',safeTown:true,buildings:[building]});
+  const render=()=>JSON.stringify(FieldPanel({state,select(){}}));
+  for(const guild of [false,true])for(const residents of [false,true]){
+    building.facilityKind=guild?'guild':'market';
+    building.npcs=residents?[{id:'resident',name:'주민'}]:[];
+    const view=render();
+    assert.equal(view.includes('도시 둘러보기'),guild||residents);
+    assert.equal(view.includes('주민 찾기'),residents);
+    assert.equal(view.includes('주민을 선택하면'),residents);
+    assert.equal(view.includes('방문자도 길드에서'),guild);
+    assert.match(view,/장터/);
+  }
+});

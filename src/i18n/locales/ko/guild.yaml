@@ -90,7 +90,8 @@ observedActions: "관찰한 행동 · {actions}"
 seenAttack: 기본 공격
 seenSkill: 스킬 사용
 seenMove: 이동
-eligibleQuantity: "이번 시즌 납품 조건을 충족하는 수량 · {count}개"
+eligibleQuantity: "이번 시즌 길드 지정 원물 납품 가능 수량 · {count}개"
+questDeliveryHelp: "NPC 의뢰에 납품할 수 있는 수량은 의뢰장에서 따로 확인하세요."
 delivery: 지정 원물 납품
 deliveryMission: 주간 특별 임무
 deliveryRule: "한국 시간 기준 하루 한 품목을 납품할 수 있습니다. 온전 1개 또는 보통 2개를 내면 공적 1점을 받습니다. 금전 보상은 없습니다."

@@ -1,3 +1,5 @@
+import {readFile} from 'node:fs/promises';
+import {parsePack} from '../src/i18n/catalog.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
@@ -260,5 +262,21 @@ test('월드 공방 제작품은 배치 ID와 무관하게 전용 그림과 효�
     assert.equal(inventoryDescription(currentProductionItem,'ko'), '효과 설명');
     assert.match(inventoryDescription(currentProductionItem,'en'), expectedEffectText);
     assert.ok(worldWorkshopItemIds.has(definitionId));
+  }
+});
+
+test('대체 사냥 재료의 길드 지정 원물 납품 0개와 의뢰에 쓰는 가용량을 구분한다',async()=>{
+  const response=createBagResponse();
+  const jelly=response.bag.items[0];
+  jelly.availableQuantity=2;
+  jelly.rawBatches=[{batchId:'jelly',version:1,quantity:2,source:'substituteHunt',direct:false,
+    protected:false,reservedQuantity:0,availableQuantity:2,deliveryQuantity:0}];
+  const [batch]=parseBagInventory(response).bag.items[0].rawBatches;
+  assert.equal(batch.availableQuantity,2);
+  assert.equal(batch.deliveryQuantity,0);
+  for(const locale of ['ko','en']){
+    const messages=parsePack(await readFile(`src/i18n/locales/${locale}/guild.yaml`,'utf8'),'guild.yaml');
+    assert.match(messages.eligibleQuantity,locale==='ko'?/길드 지정 원물 납품.*\{count\}/:/designated guild deliveries.*\{count\}/);
+    assert.match(messages.questDeliveryHelp,locale==='ko'?/NPC.*의뢰장/:/quest journal.*NPC/);
   }
 });

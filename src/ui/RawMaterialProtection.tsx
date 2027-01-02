@@ -42,6 +42,7 @@ export function RawMaterialProtection({batches, ...props}: Props & {batches: Raw
   return <details class="raw-protection">
     <summary>{t('app.rawManage', {available})}</summary>
     <p>{t('app.rawHelp')}</p>
+    {batches.some(batch => batch.deliveryQuantity !== undefined) && <p>{t('guild.questDeliveryHelp')}</p>}
     {batches.map((batch, index) => <BatchRow {...props} key={batch.batchId} batch={batch} index={index+1}/>)}
   </details>;
 }
