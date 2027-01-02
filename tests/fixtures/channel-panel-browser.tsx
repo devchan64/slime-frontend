@@ -39,6 +39,7 @@ async function enterChannelAddress(currentAddressText:string){const currentInput
   setLocale(location.hash==='#en'?'en':'ko');renderCurrentPanel();await waitRenderCycle();await waitRenderCycle();
   verifyCurrentCondition(document.querySelector('dialog[open]'),'채널 대화상자 열림');
   verifyCurrentCondition(document.querySelectorAll('[data-channel-address]').length===4,'같은 맵의 채널만 표시');
+  verifyCurrentCondition(!document.body.textContent!.includes("channel-"+"x".repeat(85)),"내부 채널 식별자 숨김");
   verifyCurrentCondition(findChannelButton('a1').disabled && findChannelButton('ba234').disabled && findChannelButton('z9').disabled,'현재·만석·입장 중지 채널 비활성');
   verifyCurrentCondition(document.body.textContent!.includes(t('channels.population',{used:30,capacity:30,online:29})),'접속과 전투 예약 좌석 구분');
   verifyCurrentCondition(document.body.textContent!.includes(t('channels.full')),'만석 해결 안내');

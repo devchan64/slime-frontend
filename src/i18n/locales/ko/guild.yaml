@@ -150,3 +150,4 @@ deliveryPending: "길드 요청을 처리하고 있습니다."
 deliveryWait: "현재 행동이 끝나고 연결이 안정되면 다시 시도하세요."
 deliveryShort: "{missing}개 부족"
 regionCounts: "지역 조사 보고 · 미보고 {pending}곳 · 전체 {total}곳"
+registrationChanged: 모집 상태가 변경되었습니다. 현재 등록 여부를 확인한 뒤 다시 시도하세요.

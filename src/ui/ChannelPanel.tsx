@@ -110,7 +110,6 @@ export function ChannelPanel({gameSessionClient,currentGameState,actionsAreDisab
       return <li key={currentChannelEntry.id} class="channel-list-entry" data-channel-address={currentChannelEntry.address}>
         <div><strong>{currentChannelEntry.address}</strong>
           <small>{currentChannelEntry.capacity!==undefined ? translateChannelText('channels.population',{used:currentChannelEntry.reservedSeats!,capacity:currentChannelEntry.capacity,online:currentChannelEntry.onlineUsers!}) : translateChannelText('channels.populationUnavailable')}</small>
-          <small>{translateChannelText('channels.identifier',{id:currentChannelEntry.id})}</small>
           {currentTargetReason && <small>{translateChannelText(currentTargetReason)}</small>}</div>
         <button class="secondary compact" disabled={currentJoinDisabled || !!currentTargetReason} title={currentMovementReason ? translateChannelText(currentMovementReason) : currentTargetReason ? translateChannelText(currentTargetReason) : undefined}
           onClick={()=>void joinSelectedChannel({channelId:currentChannelEntry.id})}>{translateChannelText('channels.join')}</button>

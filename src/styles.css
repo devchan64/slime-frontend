@@ -2967,7 +2967,7 @@ label > input:is([type="checkbox"], [type="radio"]) { width: auto; min-height: 0
 .recent-battle-result .report-hit-damage { font-size:var(--ui-font-section); }
 .recent-battle-result .battle-report-body > p:last-child { font-size:var(--ui-font-label); color:#b2cdca; margin-block:6px 0; }
 
-.raw-protection summary { cursor: pointer; color: var(--brand-ink); padding: 8px 0; }
+.raw-protection summary { cursor: pointer; color: var(--ui-text-body); padding: 8px 0; }
 .raw-protection section { border-top: 1px solid var(--border); padding: 10px 0; }
 .raw-protection .actions { flex-wrap: wrap; align-items: end; gap: 8px; }
 .raw-protection input { max-width: 8em; display: block; }
@@ -3022,3 +3022,47 @@ button.music-mute[aria-pressed="true"] { color: var(--brand-primary); border-col
 }
 
 .battle-weakness { display: inline-block; margin-inline: .3em; padding: .1em .45em; border: 1px solid #cd94fc; border-radius: .5em; background: #38214b; color: #f4dfff; }
+
+.guild-trade-panel label:has(> select) { min-width: 0; }
+.guild-trade-panel label > select {
+  min-width: 0;
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding-inline-end: 32px;
+}
+@media (forced-colors: none) {
+  .guild-trade-panel label > select {
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+                      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-size: 5px 5px;
+    background-position: right 17px center, right 12px center;
+    background-repeat: no-repeat;
+  }
+}
+
+@media (max-width: 480px) {
+  .world-shell .world.is-field > .world-title:has(> .map-menu) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding-block: 8px;
+    gap: 6px;
+  }
+  .world-shell .world.is-field > .world-title:has(> .map-menu) > div:first-child { grid-column: 1 / -1; }
+  .world-shell .world.is-field .world-title .map-menu { min-width: 0; }
+  .world-shell .world.is-field .map-menu button { margin: 0; padding-inline: 6px; overflow-wrap: anywhere; }
+  .world-shell .world.is-field .world-title .field-points { max-width: min(60vw, 15rem); }
+  .world-shell .world.is-field .field-resource-values { column-gap: 6px; }
+  .field-control-card .field-event-shortcuts {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  }
+  .field-control-card .field-event-shortcuts button:has(.map-kind-icon) strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 640px) {
+  .field-control-card .field-event-shortcuts button:only-child:has(.map-kind-icon) { grid-column: 1 / -1; }
+}
