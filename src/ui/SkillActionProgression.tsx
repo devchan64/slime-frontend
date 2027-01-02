@@ -1,3 +1,4 @@
+import {localizedActionName} from '../client/actionName';
 import {actionProgress} from '../client/battleLoadout';
 import type {State} from '../client/types';
 import {displayPowerMultiplier, selfActionMessage, CHARGE_ACTION, formatSkillRangeText, SKILL_EFFECT_TYPE, escortMessages, skillDefenseModifier, trainedActionPower, type EscortEffect, type SkillActionProgression as SkillActionDefinition} from '../client/skillText';
@@ -36,7 +37,7 @@ export function SkillActionProgression({currentSkillActions,currentSkillLevel,me
   }
   return <div class="skill-action-progression">{currentSkillActions.map(currentActionDefinition=>
     <div key={currentActionDefinition.actionId}>
-      <p><strong>{currentActionDefinition.name}</strong>
+      <p><strong>{localizedActionName(currentActionDefinition, locale)}</strong>
         {' · '}{translateActionProgression(actionStatus(currentActionDefinition), {level:currentActionDefinition.requiredLevel})}</p>
       {shortfalls(currentActionDefinition.actionId)}
       {currentActionDefinition.minimumAttackBonus !== undefined && <p>

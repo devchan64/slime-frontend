@@ -1,3 +1,4 @@
+import {localizedActionName} from '../client/actionName';
 import {orderedActionChoices, battleLoadout, needsSwordNotice} from '../client/battleLoadout';
 import {useState} from 'preact/hooks';
 import type {State} from '../client/types';
@@ -56,13 +57,13 @@ export function BattleActionLoadout({me, disabled, limit, command, openEquipment
         disabled={disabled || (!equipped && full)}
         onClick={() => setDraft(equipped ? selected.filter(id => id !== action.actionId) : [...selected, action.actionId])}>
         <span class="action-number">{equipped ? index + 1 : '+'}</span>
-        <span><strong>{action.name}</strong><small>{localizedSkill(me.skillDefinitions![action.skillId], locale).name} · {action.apCost} AP</small></span>
+        <span><strong>{localizedActionName(action, locale)}</strong><small>{localizedSkill(me.skillDefinitions![action.skillId], locale).name} · {action.apCost} AP</small></span>
         <span>{equipped ? t('player.unslotAction') : t('player.slotAction')}</span>
       </button>;
     })}</div>
     {changed && !overLimit && !unavailable.length && <p class="action-draft" role="status">
       {selected.length
-        ? t('player.pendingLoadout', {actions: selected.map(id => byId.get(id)!.name).join(' → ')})
+        ? t('player.pendingLoadout', {actions: selected.map(id => localizedActionName(byId.get(id)!, locale)).join(' → ')})
         : t('player.pendingEmptyLoadout')}
     </p>}
     {changed && <footer>

@@ -242,3 +242,4 @@ needsPrerequisites: "전수 조건 미달"
 
 carryOverWeight: "한도 초과 · {grams}g"
 carryOverCount: "한도 초과 · {count}개"
+carryRemainingWeight: "선택 가능 무게 {grams}g 초과"

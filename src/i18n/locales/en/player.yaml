@@ -242,3 +242,4 @@ needsPrerequisites: "Training requirements unmet"
 
 carryOverWeight: "Over limit · {grams} g"
 carryOverCount: "Over limit · Item count +{count}"
+carryRemainingWeight: "Exceeds the remaining {grams} g"

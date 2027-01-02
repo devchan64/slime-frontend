@@ -328,3 +328,26 @@ test('전용 캐릭터는 가람과 업적 시즌을 공유해도 프롤로그�
   assert.equal(canOpenCharacterStory({achievementSeasonId:'initial', openWorldOnly:true}), false);
   assert.equal(canOpenCharacterStory({playMode:'WORLD_STORY'}), false);
 });
+
+test('승계 잔여 300g에서 320g은 차단하고 정확히 300g과 선택 해제는 허용한다',async()=>{
+  const bundle = await build({entryPoints:['src/ui/EquipmentComparison.tsx'],bundle:true,write:false,
+    format:'esm',platform:'node',jsx:'automatic',jsxImportSource:'preact'});
+  const {EquipmentComparison} = await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+  const candidates = [900,1800,320,300,null].map((weightG,index)=>({instanceId:String(index),weightG,
+    nameTranslations:{ko:'장비',en:'Gear'},status:'candidate',completedAt:1798988300}));
+  for (const locale of ['ko','en']) {
+    const calls = [];
+    const view = EquipmentComparison({preview:{candidates,maxWeightG:3000,selectedWeightG:2700,maxItems:3},
+      selected:['0','1'],locked:false,locale,t:key=>key,compare:ids=>calls.push(ids)});
+    const inputs = [];
+    function collectInputs(node) {
+      if (Array.isArray(node)) node.forEach(collectInputs);
+      else if (node?.type==='input') inputs.push(node.props);
+      else if (node?.props) collectInputs(node.props.children);
+    }
+    collectInputs(view);
+    assert.deepEqual(inputs.map(input=>input.disabled),[false,false,true,false,true]);
+    for (const index of [2,3,4,0]) inputs[index].onChange();
+    assert.deepEqual(calls,[['0','1','3'],['1']]);
+  }
+});

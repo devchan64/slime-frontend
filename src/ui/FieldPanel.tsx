@@ -1,3 +1,4 @@
+import {localizedActionName} from '../client/actionName';
 import {battleLoadout, needsSwordNotice} from '../client/battleLoadout';
 import {facilityLabel} from './facilityLabel';
 import {canContinueFieldAction, fieldActionContext} from './fieldActionContext';
@@ -541,7 +542,7 @@ export function FieldSelection({ exitFailure, nearbyMonsterSummary, facilityArri
       {(showScoutingCardPath || !!encounterLoadout?.equipped.length) && <div class="encounter-tools">
         {encounterLoadout && encounterLoadout.equipped.length > 0 && <details key="loadout">
           <summary>{t('player.battleSlots')} · {encounterLoadout.equipped.length}</summary>
-          <small>{encounterLoadout.equipped.map(action => action.name).join(', ')}</small>
+          <small>{encounterLoadout.equipped.map(action => localizedActionName(action, locale)).join(', ')}</small>
           {needsSwordNotice(state.me, encounterLoadout.selected, encounterLoadout.byId) &&
             <p>{t('player.slottedSwordRequirement')}</p>}
           <small>{t('player.freeActions')}</small>

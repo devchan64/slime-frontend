@@ -1498,7 +1498,7 @@ export function App() {
             <h2>{t('app.preferencesHeading')}</h2>
             <nav class="field-menu-actions" aria-label={t('app.preferencesHeading')}>
               <button class="secondary" onClick={() => navigatePlayerPage(PLAYER_PAGE_HASH.gameSettings)}>{t("app.gameSettings")}</button>
-              <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.snapshots)}>{t("app.snapshotTitle")}</button>
+              {!state.me.openWorldOnly && <button class="secondary" aria-haspopup="dialog" onClick={() => setDrawer(WORLD_DRAWER_ID.snapshots)}>{t("app.snapshotTitle")}</button>}
               <button class="secondary" onClick={() => navigatePlayerPage(PLAYER_PAGE_HASH.terms)}>{t("terms.title")}</button>
             </nav>
           </section>
@@ -1871,7 +1871,7 @@ export function App() {
               setDrawer(returnFromGrowth || returnFromCards || returnFromJournal ? WORLD_DRAWER_ID.story : null);
               setJournalDestinationOpen(false);
             }}>
-            {drawer === WORLD_DRAWER_ID.snapshots && <PlayerSaveSlots key={JSON.stringify([state.me.id,state.generation,state.me.achievementSeasonId,state.me.worldSeason?.startsAt,state.me.worldSeason?.policyVersion])} client={client} seasonId={state.me.achievementSeasonId}/>}
+            {!state.me.openWorldOnly && drawer === WORLD_DRAWER_ID.snapshots && <PlayerSaveSlots key={JSON.stringify([state.me.id,state.generation,state.me.achievementSeasonId,state.me.worldSeason?.startsAt,state.me.worldSeason?.policyVersion])} client={client} seasonId={state.me.achievementSeasonId}/>}
             {drawer === WORLD_DRAWER_ID.facilities && <CityFacilityGuide currentGameState={state}
               onSelectFacilityEntrance={state.me.mode === FIELD_MODE && !battle ? previewFacilityEntrance : undefined}/>}
             {drawer === WORLD_DRAWER_ID.story && state.me.regionReviewActive &&

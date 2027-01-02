@@ -89,15 +89,9 @@ select:not([multiple], [size]), select[size="1"]:not([multiple]) {
   max-width: 100%;
   white-space: nowrap;
   text-overflow: ellipsis;
-  padding-inline-end: 32px;
-}
-@media (forced-colors: none) {
-  select:not([multiple], [size]), select[size="1"]:not([multiple]) {
-    appearance: none;
-    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
-                      linear-gradient(135deg, currentColor 50%, transparent 50%);
-    background-size: 5px 5px;
-    background-position: right 17px center, right 12px center;
-    background-repeat: no-repeat;
-  }
+  /* 화살표는 브라우저가 그리는 한 개만 사용한다. 목록형 선택에는 적용하지 않는다. */
+  appearance: auto;
+  height: var(--ui-control-height);
+  padding-block: 0;
+  background-image: none;
 }

@@ -74,3 +74,15 @@ test('장착 슬롯 순서와 미장착 후보의 원래 순서를 보존한다'
   assert.deepEqual(orderedActionChoices(choices,selected).map(a=>a.actionId),[...selected,'extra','guard']);
   assert.equal(choices[0].actionId,'fire');
 });
+
+test('전투 액션 12종은 영문 이름을 쓰고 한국어와 미등록 액션은 원문을 유지한다',async()=>{
+  const bundle = await build({entryPoints:['src/client/actionName.ts'],bundle:true,write:false,format:'esm'});
+  const {localizedActionName} = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
+  for (const actionId of ['body_check','short_charge','fire_bolt','healing_weave','ice_shard','weakening_magic_1',
+    'enhancement_magic_1','hunting_strike','longsword_guard','longsword_wind_path','escort_protect','longsword_cut']) {
+    const action = {actionId,name:'원문'};
+    assert.match(localizedActionName(action,'en'),/^[A-Za-z ]+$/);
+    assert.equal(localizedActionName(action,'ko'),'원문');
+  }
+  assert.equal(localizedActionName({actionId:'unknown',name:'원문'},'en'),'원문');
+});

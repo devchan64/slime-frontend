@@ -56,13 +56,19 @@ export function EquipmentComparison({preview,selected,locked,compare,locale,t,co
     {preview.candidates.map(item=>{
       const checked = selected.includes(item.instanceId);
       const allowed = item.status === CANDIDATE;
+      const remainingWeight = Math.max(0, preview.maxWeightG - preview.selectedWeightG);
+      const exceedsWeight = !checked && item.weightG !== null && item.weightG > remainingWeight;
+      const disabled = locked || !allowed || exceedsWeight || (!checked && item.weightG === null);
       return <div key={item.instanceId}><label>
-        <input type="checkbox" checked={checked} disabled={locked||!allowed}
-          onChange={()=>void compare(checked ? selected.filter(id=>id!==item.instanceId) : [...selected,item.instanceId])}/>
+        <input type="checkbox" checked={checked} disabled={disabled}
+          onChange={()=>{
+            if (!disabled) compare(checked ? selected.filter(id=>id!==item.instanceId) : [...selected,item.instanceId]);
+          }}/>
         {confirming && <strong>{t(checked?'player.carryKeep':'player.carryForfeit')} · </strong>}
         {item.nameTranslations[locale]} · {item.weightG ?? '?'} g · {t('player.carryDurability',
           {current:item.currentDurability,max:item.maxDurability})}
         <small>{t(item.surveyId?'player.carrySurvey':'player.carryBattle',{time:dateInSeoul(item.completedAt,locale)})}</small>
+        {allowed && exceedsWeight && !confirming && <small>{t('player.carryRemainingWeight',{grams:remainingWeight})}</small>}
         {!allowed && <small>{t('player.carryReview')}</small>}
       </label></div>;
     })}

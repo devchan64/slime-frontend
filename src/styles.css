@@ -1246,7 +1246,7 @@ button.secondary.battle-end-option:disabled { opacity:1; background:#203536; col
 .app-shell > header .language-select select {
   min-width: 80px;
   width: max-content;
-  padding-inline: 8px 26px;
+  padding-inline: 8px;
   white-space: nowrap;
 }
 @media (max-width: 520px) {
