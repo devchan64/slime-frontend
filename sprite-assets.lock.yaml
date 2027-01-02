@@ -2925,16 +2925,16 @@ files:
   sha256: b7341eb344e2f382110a0cee2b7b8ba7337b686daf666e505b4dd710faefbd9b
 - path: assets/characters/trace/animations/ready/ready-main.png
   source_path: assets/characters/trace/animations/ready/ready-main.png
-  sha256: b3121721ea3b79dc6a956b07dfa11e21d99b9c3b18d828064da3b5162c94ede8
+  sha256: e3c5d33a5e49e69173404daa1f160e7e7b57230e6bbef67468b241dc9376cf97
 - path: assets/characters/trace/animations/ready/ready-main.animation.json
   source_path: assets/characters/trace/animations/ready/ready-main.animation.json
-  sha256: fd118445c55f5dfa18368dbe722528eba7c17c1e01367938aee16fe5c4ecbd9b
+  sha256: a19291c4f72ef08a7c4df2d8513a8e2d22ea2f1137f8fb844c08de0e4dd59045
 - path: assets/characters/trace/animations/hurt/hurt-main.png
   source_path: assets/characters/trace/animations/hurt/hurt-main.png
-  sha256: f2f132a29ab027fac8977e5624f8387a1cded6fd9cbe72072883ac1d184fd9c6
+  sha256: 3a5fe470bc7d238e00a98474fb16e6b05f1a3f514da412eed24b53313015e9e8
 - path: assets/characters/trace/animations/hurt/hurt-main.animation.json
   source_path: assets/characters/trace/animations/hurt/hurt-main.animation.json
-  sha256: 0e0486c28b2bbb73cfc71f66a58930debe1f7505e6c7af0fa4a309fad1136ccb
+  sha256: d72cf56b24a953c78b3ba5ca322954d249847f288a37c9db6eb425b227039214
 - path: assets/characters/saenyeok/animations/rest/rest-main.png
   source_path: assets/characters/saenyeok/animations/rest/rest-main.png
   sha256: 7d019bcfd14ab1a23382357ba6923586fd0e5e5157db8cbcf5c5a8901042587f

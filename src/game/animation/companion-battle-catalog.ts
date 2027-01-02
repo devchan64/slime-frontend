@@ -33,7 +33,7 @@ export const companionBattleCatalog = [
   },
   {actorId:"trace",direction:"down_right" as const,
     attack:{meta:sheets["assets/characters/trace/animations/attack/attack-main.animation.json"],clipId:"attack.down_right",source:{"bodyReference":{"frameId":"attack.0","headY":54},"referenceBodyHeight":147},url:new URL("../../../../slime-assets/assets/characters/trace/animations/attack/attack-main.png",import.meta.url).href},
-    hurt:{meta:sheets["assets/characters/trace/animations/hurt/hurt-main.animation.json"],clipId:"hurt.down_right",source:{"bodyReference":{"frameId":"hurt.0","headY":27},"referenceBodyHeight":202},url:new URL("../../../../slime-assets/assets/characters/trace/animations/hurt/hurt-main.png",import.meta.url).href},
-    ready:{meta:sheets["assets/characters/trace/animations/ready/ready-main.animation.json"],clipId:"ready.down_right",source:{"bodyReference":{"frameId":"ready.0","headY":27},"referenceBodyHeight":205},url:new URL("../../../../slime-assets/assets/characters/trace/animations/ready/ready-main.png",import.meta.url).href},
+    hurt:{meta:sheets["assets/characters/trace/animations/hurt/hurt-main.animation.json"],clipId:"hurt.down_right",source:{"bodyReference":{"frameId":"hurt.0","headY":25},"referenceBodyHeight":206},url:new URL("../../../../slime-assets/assets/characters/trace/animations/hurt/hurt-main.png",import.meta.url).href},
+    ready:{meta:sheets["assets/characters/trace/animations/ready/ready-main.animation.json"],clipId:"ready.down_right",source:{"bodyReference":{"frameId":"ready.0","headY":25},"referenceBodyHeight":209},url:new URL("../../../../slime-assets/assets/characters/trace/animations/ready/ready-main.png",import.meta.url).href},
   },
 ];
