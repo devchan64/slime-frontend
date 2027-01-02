@@ -21,7 +21,7 @@ files:
   sha256: 9b46da5a6fbbf8a132175e8dbbb2ffbfec44cfa8a10157045c26b9f4977ee060
 - path: assets/ui/world-map/thumbnails.yaml
   source_path: assets/ui/world-map/thumbnails.yaml
-  sha256: d4a024cb9d221ad6b2a13699a207efd0bca55421ec4fb1c697af2397a001c085
+  sha256: b6c1961c0fa17846bacc208120668a49a176abaff6e039466b9fe415a8d90867
 - path: assets/ui/world-map/thumbnails/grainstead-v1.png
   source_path: assets/ui/world-map/thumbnails/grainstead-v1.png
   sha256: b8d8ef10985b7bb1ecb2bc307270ea7d19dde39959b5cbbf31a333f4fd1a7e84
@@ -115,6 +115,24 @@ files:
 - path: assets/ui/bag-icons/active/boar-bristle-v1.png
   source_path: assets/ui/bag-icons/active/boar-bristle-v1.png
   sha256: 2bad04b49a3aee0edebbb33b6f21730de69ecbeadbad478ec48990d5367d425d
+- path: assets/ui/world-map/thumbnails/jaeul-main.png
+  source_path: assets/ui/world-map/thumbnails/jaeul-main.png
+  sha256: 722f1de98768dbc660cdf636fe334c4560b0aac77025142a5fa98fa719d251e2
+- path: assets/ui/world-map/thumbnails/potpass-main.png
+  source_path: assets/ui/world-map/thumbnails/potpass-main.png
+  sha256: d3f94519ab9f897b567f722c4d5ab2ea8fa44baf6a6c6a431c5677b2f1e19513
+- path: assets/ui/world-map/thumbnails/starwell-main.png
+  source_path: assets/ui/world-map/thumbnails/starwell-main.png
+  sha256: 0cbcf94aa5e6b7e68b1c9bb850f85636a11b8c99c77d6e2eb1357967526f7e9f
+- path: assets/ui/world-map/thumbnails/waterknot-main.png
+  source_path: assets/ui/world-map/thumbnails/waterknot-main.png
+  sha256: 49c5f75129b1102f80d04c6091cabcd4d98ea6a0d5fa2757768afbdae67911fb
+- path: assets/ui/world-map/thumbnails/whiteridge-main.png
+  source_path: assets/ui/world-map/thumbnails/whiteridge-main.png
+  sha256: 2fbbb96137cbe0e249d732188c59e3dd980539fb793d6a2decc3216457c2f2f3
+- path: assets/ui/world-map/thumbnails/windknot-main.png
+  source_path: assets/ui/world-map/thumbnails/windknot-main.png
+  sha256: a98d8cbaef8ef62eb4182993f965a5bf08cc72ae8d5d9e22d8bcf400cf77a574
 - path: assets/ui/bag-icons/active/clean-water-v1.png
   source_path: assets/ui/bag-icons/active/clean-water-v1.png
   sha256: 9595551bc5dc3a055f1290d7f46d4c01fef76a6c27609d0148703a247924b04c
