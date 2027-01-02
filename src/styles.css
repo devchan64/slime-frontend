@@ -370,11 +370,81 @@ a.brand {
 .attribute-list { display: grid; gap: 12px; }
 .attribute-card { display: flex; align-items: center; gap: 12px; padding: 16px 12px; border: 1px solid #35515a; border-radius: var(--ui-radius-panel); background: #16303a; }
 .attribute-icon { flex-shrink: 0; display: grid; place-items: center; width: 44px; height: 44px; font-size: 26px; color: #dcc498; border-radius: var(--ui-radius-panel); background: #ddbd8a12; }
-.attribute-art, .skill-art { width: 100%; height: 100%; background-repeat: no-repeat; }
+.attribute-art { width: 100%; height: 100%; background-repeat: no-repeat; }
 .attribute-art { background-image: url("../../slime-assets/assets/ui/player/attributes-main.png"); background-size: 300% 100%; }
 .attribute-intellect .attribute-art { background-position: center; }
 .attribute-spirit .attribute-art { background-position: right; }
-.skill-art { background-image: url("../../slime-assets/assets/ui/player/skills-main.png"); }
+.progress-icon {
+  display: inline-block;
+  width: 2em;
+  height: 2em;
+  margin-inline-end: .4em;
+  vertical-align: middle;
+  background: center / contain no-repeat;
+}
+.attribute-icon .progress-icon { width: 100%; height: 100%; margin: 0; }
+.progress-physical-activity { background-image: url("../../slime-assets/assets/ui/bag-icons/active/physical-activity-card-main.png"); }
+.progress-literacy { background-image: url("../../slime-assets/assets/ui/bag-icons/active/literacy-card-main.png"); }
+.progress-speaking { background-image: url("../../slime-assets/assets/ui/bag-icons/active/speaking-card-main.png"); }
+.progress-commerce { background-image: url("../../slime-assets/assets/ui/bag-icons/active/commerce-card-main.png"); }
+.progress-monster-lore { background-image: url("../../slime-assets/assets/ui/bag-icons/active/monster-lore-card-main.png"); }
+.progress-monster-dissection { background-image: url("../../slime-assets/assets/ui/bag-icons/active/monster-dissection-card-main.png"); }
+.progress-scouting { background-image: url("../../slime-assets/assets/ui/bag-icons/active/scouting-card-main.png"); }
+.progress-hunting { background-image: url("../../slime-assets/assets/ui/bag-icons/active/hunting-card-main.png"); }
+.progress-first-aid { background-image: url("../../slime-assets/assets/ui/bag-icons/active/first-aid-card-main.png"); }
+.progress-mineral-exploration { background-image: url("../../slime-assets/assets/ui/bag-icons/active/mineral-exploration-card-main.png"); }
+.progress-treasure-exploration { background-image: url("../../slime-assets/assets/ui/bag-icons/active/treasure-exploration-card-main.png"); }
+.progress-defense-technique { background-image: url("../../slime-assets/assets/ui/bag-icons/active/defense-technique-card-main.png"); }
+.progress-mobility-technique { background-image: url("../../slime-assets/assets/ui/bag-icons/active/mobility-technique-card-main.png"); }
+.progress-longsword-technique { background-image: url("../../slime-assets/assets/ui/bag-icons/active/longsword-card-main.png"); }
+.progress-galdaechum { background-image: url("../../slime-assets/assets/ui/bag-icons/active/galdaechum-card-main.png"); }
+.progress-ttangullim { background-image: url("../../slime-assets/assets/ui/bag-icons/active/ttangullim-card-main.png"); }
+.progress-byeorakgaji { background-image: url("../../slime-assets/assets/ui/bag-icons/active/byeorakgaji-card-main.png"); }
+.progress-yeoul { background-image: url("../../slime-assets/assets/ui/bag-icons/active/yeoul-card-main.png"); }
+.progress-hanjulgi { background-image: url("../../slime-assets/assets/ui/bag-icons/active/hanjulgi-card-main.png"); }
+.progress-dalmaji { background-image: url("../../slime-assets/assets/ui/bag-icons/active/dalmaji-card-main.png"); }
+.progress-seongmunjigi { background-image: url("../../slime-assets/assets/ui/bag-icons/active/seongmunjigi-card-main.png"); }
+.progress-escort-tactics { background-image: url("../../slime-assets/assets/ui/bag-icons/active/escort-tactics-card-main.png"); }
+.progress-thermal-studies { background-image: url("../../slime-assets/assets/ui/bag-icons/active/fire-magic-card-main.png"); }
+.progress-flow-studies { background-image: url("../../slime-assets/assets/ui/bag-icons/active/flow-studies-card-main.png"); }
+.progress-material-studies { background-image: url("../../slime-assets/assets/ui/bag-icons/active/enhancement-magic-card-main.png"); }
+.progress-vital-studies { background-image: url("../../slime-assets/assets/ui/bag-icons/active/vital-studies-card-main.png"); }
+.progress-attunement-studies { background-image: url("../../slime-assets/assets/ui/bag-icons/active/weakening-magic-card-main.png"); }
+.progress-phase-studies { background-image: url("../../slime-assets/assets/ui/bag-icons/active/ice-magic-card-main.png"); }
+.progress-growth-studies { background-image: url("../../slime-assets/assets/ui/bag-icons/active/healing-magic-card-main.png"); }
+.progress-resonance-studies { background-image: url("../../slime-assets/assets/ui/bag-icons/active/resonance-studies-card-main.png"); }
+.progress-memory-studies { background-image: url("../../slime-assets/assets/ui/bag-icons/active/memory-studies-card-main.png"); }
+.progress-dream-studies { background-image: url("../../slime-assets/assets/ui/bag-icons/active/dream-studies-card-main.png"); }
+.progress-hunting-strike { background-image: url("../../slime-assets/assets/ui/player/icons/action-hunting-strike-main.png"); }
+.progress-hunting-ambush { background-image: url("../../slime-assets/assets/ui/player/icons/action-hunting-ambush-main.png"); }
+.progress-hunting-draining-bite { background-image: url("../../slime-assets/assets/ui/player/icons/action-hunting-draining-bite-main.png"); }
+.progress-fire-bolt { background-image: url("../../slime-assets/assets/ui/player/icons/action-fire-bolt-main.png"); }
+.progress-fire-lance { background-image: url("../../slime-assets/assets/ui/player/icons/action-fire-lance-main.png"); }
+.progress-fire-burst { background-image: url("../../slime-assets/assets/ui/player/icons/action-fire-burst-main.png"); }
+.progress-ice-shard { background-image: url("../../slime-assets/assets/ui/player/icons/action-ice-shard-main.png"); }
+.progress-ice-lance { background-image: url("../../slime-assets/assets/ui/player/icons/action-ice-lance-main.png"); }
+.progress-ice-piercer { background-image: url("../../slime-assets/assets/ui/player/icons/action-ice-piercer-main.png"); }
+.progress-healing-weave { background-image: url("../../slime-assets/assets/ui/player/icons/action-healing-weave-main.png"); }
+.progress-healing-mend { background-image: url("../../slime-assets/assets/ui/player/icons/action-healing-mend-main.png"); }
+.progress-healing-restore { background-image: url("../../slime-assets/assets/ui/player/icons/action-healing-restore-main.png"); }
+.progress-escort-protect { background-image: url("../../slime-assets/assets/ui/player/icons/action-escort-protect-main.png"); }
+.progress-escort-rally-guard { background-image: url("../../slime-assets/assets/ui/player/icons/action-escort-rally-guard-main.png"); }
+.progress-escort-swap-positions { background-image: url("../../slime-assets/assets/ui/player/icons/action-escort-swap-positions-main.png"); }
+.progress-body-check { background-image: url("../../slime-assets/assets/ui/player/icons/action-body-check-main.png"); }
+.progress-short-charge { background-image: url("../../slime-assets/assets/ui/player/icons/action-short-charge-main.png"); }
+.progress-crouch { background-image: url("../../slime-assets/assets/ui/player/icons/action-crouch-main.png"); }
+.progress-retreat { background-image: url("../../slime-assets/assets/ui/player/icons/action-retreat-main.png"); }
+.progress-enhancement-magic-1 { background-image: url("../../slime-assets/assets/ui/player/icons/action-enhancement-magic-1-main.png"); }
+.progress-enhancement-magic-2 { background-image: url("../../slime-assets/assets/ui/player/icons/action-enhancement-magic-2-main.png"); }
+.progress-enhancement-magic-3 { background-image: url("../../slime-assets/assets/ui/player/icons/action-enhancement-magic-3-main.png"); }
+.progress-weakening-magic-1 { background-image: url("../../slime-assets/assets/ui/player/icons/action-weakening-magic-1-main.png"); }
+.progress-weakening-magic-2 { background-image: url("../../slime-assets/assets/ui/player/icons/action-weakening-magic-2-main.png"); }
+.progress-weakening-magic-3 { background-image: url("../../slime-assets/assets/ui/player/icons/action-weakening-magic-3-main.png"); }
+.progress-longsword-cut { background-image: url("../../slime-assets/assets/ui/player/icons/action-longsword-cut-main.png"); }
+.progress-physical-guard { background-image: url("../../slime-assets/assets/ui/player/icons/action-physical-guard-main.png"); }
+.progress-longsword-guard { background-image: url("../../slime-assets/assets/ui/player/icons/action-longsword-guard-main.png"); }
+.progress-longsword-wind-path { background-image: url("../../slime-assets/assets/ui/player/icons/action-longsword-wind-path-main.png"); }
+.progress-longsword-return-wind { background-image: url("../../slime-assets/assets/ui/player/icons/action-longsword-return-wind-main.png"); }
 .attribute-intellect .attribute-icon { color: #9ac9ed; background: #9ac9ed12; }
 .attribute-spirit .attribute-icon { color: #cbb2ee; background: #cbb2ee12; }
 .attribute-info { flex: 1; min-width: 0; }

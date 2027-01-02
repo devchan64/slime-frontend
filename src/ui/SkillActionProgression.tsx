@@ -1,3 +1,4 @@
+import {ProgressIcon} from './ProgressIcon';
 import {localizedActionName} from '../client/actionName';
 import {actionProgress} from '../client/battleLoadout';
 import type {State} from '../client/types';
@@ -37,7 +38,7 @@ export function SkillActionProgression({currentSkillActions,currentSkillLevel,me
   }
   return <div class="skill-action-progression">{currentSkillActions.map(currentActionDefinition=>
     <div key={currentActionDefinition.actionId}>
-      <p><strong>{localizedActionName(currentActionDefinition, locale)}</strong>
+      <p><strong><ProgressIcon actionId={currentActionDefinition.actionId} />{localizedActionName(currentActionDefinition, locale)}</strong>
         {' · '}{translateActionProgression(actionStatus(currentActionDefinition), {level:currentActionDefinition.requiredLevel})}</p>
       {shortfalls(currentActionDefinition.actionId)}
       {currentActionDefinition.minimumAttackBonus !== undefined && <p>

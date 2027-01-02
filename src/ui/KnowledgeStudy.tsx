@@ -1,3 +1,4 @@
+import {ProgressIcon} from './ProgressIcon';
 import {GAME_API_PATH} from '../client/gameContract';
 import {FIELD_MODE} from '../client/travelContract';
 import type {State} from '../client/types';
@@ -43,6 +44,7 @@ export function KnowledgeStudy({me, disabled, command, attributes}: Props) {
       : t('player.studyGrow', {name: names[locale], level: targetLevel, cost});
     const blockers = Object.entries(missing);
     return <div key={knowledgeId}>
+      <ProgressIcon knowledgeId={knowledgeId} />
       {!entry && <strong>{t('player.studyCurrent', {name: names[locale], level: targetLevel - 1})}</strong>}
       <ConfirmationButton label={label} description={t('player.studyConfirm', {label})}
         disabled={disabled || me.mode !== FIELD_MODE || !!me.battleId || blockers.length > 0 ||

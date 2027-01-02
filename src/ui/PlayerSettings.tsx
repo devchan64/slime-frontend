@@ -1,7 +1,8 @@
+import {ProgressIcon} from './ProgressIcon';
 import {battleLoadout} from '../client/battleLoadout';
 import {ActionPractice} from './ActionPractice';
 import {KnowledgeStudy} from './KnowledgeStudy';
-import {skillIconStyles} from './playerGrowthIcons';
+import {knowledgeIcons} from './playerGrowthIcons';
 import {BattleReviewChoices} from './BattleReviewChoices';
 import {BattleActionLoadout} from './BattleActionLoadout';
 import {ATTRIBUTE_GROWTH_CATEGORY, SKILL_GROWTH_CATEGORY} from './growthCost';
@@ -179,11 +180,11 @@ export function PlayerSettings({ previewWorkshop, me, disabled, command, expande
         const raiseLabel = t("player.raiseLabel", { name, level, next: level + 1, cost: growth.label, currency });
         const unavailableReason = prerequisites ? [prerequisites, costLabel].join(" · ") : missing === undefined ? costLabel
           : missing > 0n ? t("player.shortfall", { currency, missing: missing.toString() }) : "";
-        const skillStyle = category === SKILL_GROWTH_CATEGORY ? skillIconStyles.get(id) : undefined;
+        const hasKnowledgeIcon = knowledgeIcons.has(id);
         return <div class={`attribute-card attribute-${id}${category === SKILL_GROWTH_CATEGORY && me.skillDefinitions?.[id]?.actions?.length ? ' has-skill-actions' : ''}`} key={id}>
           <span class="attribute-icon" aria-hidden="true">
             {category === ATTRIBUTE_GROWTH_CATEGORY ? <span class="attribute-art" />
-              : skillStyle ? <span class="skill-art" style={skillStyle} /> : icon}
+              : hasKnowledgeIcon ? <ProgressIcon knowledgeId={id} /> : icon}
           </span>
           <div class="attribute-info"><div><strong>{name}</strong><span>Lv. {level}{category === SKILL_GROWTH_CATEGORY && level === 0 ? t("player.noEffect") : ""}</span></div><p>{description}</p>{prerequisites ? <p class="growth-warning">{prerequisites}</p> : balancePreview && <p>{balancePreview}</p>}</div>
           <button disabled={disabled || locked || growthPaused || unmet.length > 0 || missing !== 0n}

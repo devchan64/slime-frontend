@@ -106,14 +106,15 @@ test('몸통박치기의 최소 공격력 가산치는 양의 정수만 표시�
   }
 });
 
-test('강화와 약화는 서로 다른 벡터 그림을 쓰고 기존 마법은 시트 좌표를 유지한다', async()=>{
+test('지식 카드와 성장 아이콘은 같은 지식을 참조하고 액션은 개별 그림을 쓴다', async()=>{
   const {build}=await import('esbuild');
   const bundle=await build({entryPoints:['src/ui/playerGrowthIcons.ts'],bundle:true,write:false,format:'esm'});
-  const {skillIconStyles}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
-  const icons=['enhancement_magic','weakening_magic'].map(id=>skillIconStyles.get(id).backgroundImage);
-  for(const icon of icons) assert.match(decodeURIComponent(icon),/<svg .*viewBox="0 0 44 44">.*<path/s);
-  assert.notEqual(...icons);
-  assert.ok(skillIconStyles.get('fire_magic').backgroundPosition);
+  const {knowledgeIcons,actionIcons,cardKnowledge}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+  assert.equal(new Set(knowledgeIcons.values()).size,32);
+  assert.equal(new Set(actionIcons.values()).size,30);
+  assert.equal(new Set(cardKnowledge.values()).size,32);
+  for (const id of cardKnowledge.values()) assert.ok(knowledgeIcons.has(id));
+  assert.equal(cardKnowledge.get('fire-magic-card'),'thermal_studies');
 });
 
 test('베기 성장 배율은 전투 수치를 유지하고 표시만 반올림한다',()=>{

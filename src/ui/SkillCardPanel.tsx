@@ -1,3 +1,4 @@
+import {ProgressIcon} from './ProgressIcon';
 import {storageRefreshProps} from './storageRefresh';
 import { localizedSkill, ownedSkillDefinition } from "../client/skillText";
 import {ACCOUNT_CARDS_PATH, bookshopCardPaths} from '../client/account-inventory-paths.mjs';
@@ -238,7 +239,7 @@ export function SkillCardPanel({pendingSkillReturn,onViewSkills,previewBookshop,
    const balance = availableCoins - card.priceP;
    const missing = card.literacyRequired - literacy;
    return <li key={card.cardId} class="shop-skill">
-    <strong>{card.nameTranslations[currentCardLocale]}</strong>
+    <strong><ProgressIcon cardId={card.cardId} />{card.nameTranslations[currentCardLocale]}</strong>
     {card.learned ? <p>{translateCardText('cards.learned')}</p> : <>
      <p>{translateCardText('cards.requirement',{required:card.literacyRequired,current:literacy})}</p>
      <b class={missing>0?'shop-warning':'shop-ready'}>
@@ -269,7 +270,7 @@ export function SkillCardPanel({pendingSkillReturn,onViewSkills,previewBookshop,
       <path d="M24 10l2 5 4 1-4 1-2 5-2-5-4-1 4-1Z" fill="currentColor"/>
      </svg>
      <section>
-      <strong>{card.nameTranslations[currentCardLocale]}</strong>
+      <strong><ProgressIcon cardId={card.cardId} />{card.nameTranslations[currentCardLocale]}</strong>
       <p>{translateCardText('cards.indefinite')}</p>
      </section>
     </section>

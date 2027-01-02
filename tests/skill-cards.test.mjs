@@ -39,4 +39,16 @@ test('지식 카드 보관과 영수증의 소유자·결제·소비 계약을 �
  validateSkillCardCommandResponse(currentCommandResponse,{...currentExpectedCommand,command:currentUseIdentity,grantsSkill:'monster_dissection'});
  delete currentCommandResponse.state.me.skills.monster_dissection;
  assert.throws(()=>validateSkillCardCommandResponse(currentCommandResponse,{...currentExpectedCommand,command:currentUseIdentity,grantsSkill:'monster_dissection'}));
+
+ const literacy = {...currentCardEntry,cardId:'literacy-card',grantsSkill:'literacy',literacyRequired:0};
+ assert.equal(parseSkillCardInventory({playerVersion:3,cards:[literacy]}).cards[0].literacyRequired,0);
+ assert.throws(()=>parseSkillCardInventory({playerVersion:3,cards:[{...currentCardEntry,literacyRequired:0}]}));
+ const useWave={kind:'use',cardId:'flow-studies-card'};
+ currentCommandResponse.receipt.command=useWave;
+ currentCommandResponse.receipt.result={cardId:useWave.cardId,skillId:'flow_studies',level:0};
+ const expectedWave={...currentExpectedCommand,command:useWave,grantsSkill:'flow_studies'};
+ currentCommandResponse.state.me.studyChoices=[{knowledgeId:'flow_studies',targetLevel:1}];
+ validateSkillCardCommandResponse(currentCommandResponse,expectedWave);
+ currentCommandResponse.state.me.studyChoices[0].targetLevel=0;
+ assert.throws(()=>validateSkillCardCommandResponse(currentCommandResponse,expectedWave));
 });

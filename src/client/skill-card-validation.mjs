@@ -3,6 +3,8 @@ import {validateTradeResultEnvelope} from './facility-trade-validation.mjs';
 
 export const SKILL_CARD_COMMAND = {purchase:'purchase', use:'use'};
 const CARD_STORAGE_KIND = 'ACCOUNT';
+const LITERACY_CARD = 'literacy-card';
+const LITERACY_SUBJECT = 'literacy';
 const STORY_CARD_SOURCE='trace_story';
 const STORY_CARD_SKILLS=new Map([['monster-lore-card','monster_lore'],['scouting-card','scouting']]);
 const CARD_ACQUISITION_SOURCES = new Set([STORY_CARD_SOURCE,'purchase','event','legacy_book','developer']);
@@ -44,7 +46,9 @@ export function parseSkillCardInventory(currentResponseValue, {requireShopCatalo
     &&(currentCardEntry.source===STORY_CARD_SOURCE
        ? currentEntryCollection===currentResponseValue.cards && currentCardEntry.literacyRequired===0
          && STORY_CARD_SKILLS.get(currentCardEntry.cardId)===currentCardEntry.grantsSkill
-       : Number.isSafeInteger(currentCardEntry.literacyRequired)&&currentCardEntry.literacyRequired>=1)
+       : currentCardEntry.cardId === LITERACY_CARD
+         ? currentCardEntry.grantsSkill === LITERACY_SUBJECT && currentCardEntry.literacyRequired === 0
+         : Number.isSafeInteger(currentCardEntry.literacyRequired)&&currentCardEntry.literacyRequired>=1)
     &&typeof currentCardEntry.grantsSkill==='string'&&/^[a-z][a-z0-9_]*$/.test(currentCardEntry.grantsSkill)&&typeof currentCardEntry.learned==='boolean'
     &&['ko','en'].every(currentLocaleCode=>typeof currentCardEntry.nameTranslations?.[currentLocaleCode]==='string'&&currentCardEntry.nameTranslations[currentLocaleCode].trim()));
    currentSeenIdentifiers.add(currentCardEntry.cardId);
@@ -79,7 +83,12 @@ export function validateSkillCardCommandResponse(currentCommandResult,currentExp
  if(currentExpectedIdentity.kind===SKILL_CARD_COMMAND.purchase){
   requireCardResponseCondition(currentCommandReceipt.result.priceP===currentExpectedIdentity.priceP&&currentCommandReceipt.result.storage===CARD_STORAGE_KIND&&currentCommandReceipt.result.expiresAt===null);
  }else{
+  // 별도 교습 과목은 다음 성장 목표가 현재 숙련보다 1 높다.
+  const subject = currentExpectedCommand.grantsSkill;
+  const study = currentReturnedState.me.studyChoices?.find(choice => choice.knowledgeId === subject);
+  const level = currentReturnedState.me.skills?.[subject] ??
+    (Number.isSafeInteger(study?.targetLevel) ? study.targetLevel - 1 : undefined);
   requireCardResponseCondition(currentExpectedIdentity.kind===SKILL_CARD_COMMAND.use&&currentCommandReceipt.result.level===(currentExpectedCommand.learnedLevel??0)&&currentCommandReceipt.result.skillId===currentExpectedCommand.grantsSkill
-   &&Number.isSafeInteger(currentReturnedState.me.skills?.[currentExpectedCommand.grantsSkill])&&currentReturnedState.me.skills[currentExpectedCommand.grantsSkill]>=(currentExpectedCommand.learnedLevel??0));
+   &&Number.isSafeInteger(level)&&level>=(currentExpectedCommand.learnedLevel??0));
  }
 }

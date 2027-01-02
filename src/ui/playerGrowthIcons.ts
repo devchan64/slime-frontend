@@ -1,42 +1,103 @@
-// 시트의 행 순서와 실제 그림 사이의 여백을 기준으로 한다.
-const SKILL_ROWS: readonly (readonly string[])[] = [
-  ['literacy', 'mathematics', 'science', 'speaking', 'commerce'],
-  ['physical_activity', 'longsword_technique', 'escort_tactics', 'first_aid', 'healing_magic'],
-  ['fire_magic', 'ice_magic', 'scouting', 'hunting', 'monster_lore'],
-  ['monster_dissection', 'mineral_exploration', 'treasure_exploration', 'byeorakgaji', 'dalmaji'],
-  ['galdaechum', 'hanjulgi', 'seongmunjigi', 'ttangullim', 'yeoul'],
-];
-const COLUMN_EDGES = [0, 258, 499, 753, 995, 1254];
-const ROW_EDGES = [0, 259, 505, 750, 987, 1254];
+// 지식 카드와 성장 화면에서 같은 그림을 사용한다. 서버의 지식 ID와 카드 ID는 별도 관리한다.
+export const knowledgeIcons = new Map<string, string>([
+  ['physical_activity', 'progress-physical-activity'],
+  ['literacy', 'progress-literacy'],
+  ['speaking', 'progress-speaking'],
+  ['commerce', 'progress-commerce'],
+  ['monster_lore', 'progress-monster-lore'],
+  ['monster_dissection', 'progress-monster-dissection'],
+  ['scouting', 'progress-scouting'],
+  ['hunting', 'progress-hunting'],
+  ['first_aid', 'progress-first-aid'],
+  ['mineral_exploration', 'progress-mineral-exploration'],
+  ['treasure_exploration', 'progress-treasure-exploration'],
+  ['defense_technique', 'progress-defense-technique'],
+  ['mobility_technique', 'progress-mobility-technique'],
+  ['longsword_technique', 'progress-longsword-technique'],
+  ['galdaechum', 'progress-galdaechum'],
+  ['ttangullim', 'progress-ttangullim'],
+  ['byeorakgaji', 'progress-byeorakgaji'],
+  ['yeoul', 'progress-yeoul'],
+  ['hanjulgi', 'progress-hanjulgi'],
+  ['dalmaji', 'progress-dalmaji'],
+  ['seongmunjigi', 'progress-seongmunjigi'],
+  ['escort_tactics', 'progress-escort-tactics'],
+  ['thermal_studies', 'progress-thermal-studies'],
+  ['flow_studies', 'progress-flow-studies'],
+  ['material_studies', 'progress-material-studies'],
+  ['vital_studies', 'progress-vital-studies'],
+  ['attunement_studies', 'progress-attunement-studies'],
+  ['phase_studies', 'progress-phase-studies'],
+  ['growth_studies', 'progress-growth-studies'],
+  ['resonance_studies', 'progress-resonance-studies'],
+  ['memory_studies', 'progress-memory-studies'],
+  ['dream_studies', 'progress-dream-studies'],
+]);
 
-function backgroundAxis(edges: number[], index: number) {
-  const total = edges[edges.length - 1];
-  const size = edges[index + 1] - edges[index];
-  return { scale: total / size * 100 + '%', position: edges[index] / (total - size) * 100 + '%' };
-}
+export const actionIcons = new Map<string, string>([
+  ['hunting_strike', 'progress-hunting-strike'],
+  ['hunting_ambush', 'progress-hunting-ambush'],
+  ['hunting_draining_bite', 'progress-hunting-draining-bite'],
+  ['fire_bolt', 'progress-fire-bolt'],
+  ['fire_lance', 'progress-fire-lance'],
+  ['fire_burst', 'progress-fire-burst'],
+  ['ice_shard', 'progress-ice-shard'],
+  ['ice_lance', 'progress-ice-lance'],
+  ['ice_piercer', 'progress-ice-piercer'],
+  ['healing_weave', 'progress-healing-weave'],
+  ['healing_mend', 'progress-healing-mend'],
+  ['healing_restore', 'progress-healing-restore'],
+  ['escort_protect', 'progress-escort-protect'],
+  ['escort_rally_guard', 'progress-escort-rally-guard'],
+  ['escort_swap_positions', 'progress-escort-swap-positions'],
+  ['body_check', 'progress-body-check'],
+  ['short_charge', 'progress-short-charge'],
+  ['crouch', 'progress-crouch'],
+  ['retreat', 'progress-retreat'],
+  ['enhancement_magic_1', 'progress-enhancement-magic-1'],
+  ['enhancement_magic_2', 'progress-enhancement-magic-2'],
+  ['enhancement_magic_3', 'progress-enhancement-magic-3'],
+  ['weakening_magic_1', 'progress-weakening-magic-1'],
+  ['weakening_magic_2', 'progress-weakening-magic-2'],
+  ['weakening_magic_3', 'progress-weakening-magic-3'],
+  ['longsword_cut', 'progress-longsword-cut'],
+  ['physical_guard', 'progress-physical-guard'],
+  ['longsword_guard', 'progress-longsword-guard'],
+  ['longsword_wind_path', 'progress-longsword-wind-path'],
+  ['longsword_return_wind', 'progress-longsword-return-wind'],
+]);
 
-export const skillIconStyles = new Map(SKILL_ROWS.flatMap((row, y) => row.map((id, x) => {
-  const horizontal = backgroundAxis(COLUMN_EDGES, x);
-  const vertical = backgroundAxis(ROW_EDGES, y);
-  return [id, {
-    backgroundSize: horizontal.scale + ' ' + vertical.scale,
-    backgroundPosition: horizontal.position + ' ' + vertical.position,
-  }] as const;
-})));
-
-// 기존 시트 좌표는 유지하고 보호막과 균열을 작은 크기에서도 모양으로 구분한다.
-const supportIcons = {
-  enhancement_magic: `<path d="M22 4 38 10V21Q37 32 22 40Q7 32 6 21V10Z" fill="#124c62" stroke="#f3d297" stroke-width="2"/>
-    <path d="M22 8 34 13V21Q33 30 22 36Z" fill="#267d91"/>
-    <path d="M22 10 25 19 33 22 25 25 22 34 19 25 11 22 19 19Z" fill="#91ffff"/>
-    <path d="M22 16 26 22 22 28 18 22Z" fill="#fffde7"/>`,
-  weakening_magic: `<path d="M20 4 6 10V21Q7 30 18 37L15 26 21 20 15 14Z" fill="#623683" stroke="#e0b0ff" stroke-width="2"/>
-    <path d="M28 6 38 10V21Q37 31 24 39L27 27 23 24 30 18 24 13Z" fill="#45265f" stroke="#bb81f0" stroke-width="2"/>
-    <path d="M27 2 16 16 22 20 15 29 21 27 20 41 27 24 22 23 29 17 23 13Z" fill="#ffc18b"/>`,
-};
-for (const [skillId, paths] of Object.entries(supportIcons)) {
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44">'+paths+'</svg>';
-  const style = {backgroundImage:'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")',
-    backgroundSize:'100% 100%', backgroundPosition:'center'};
-  skillIconStyles.set(skillId, style);
-}
+export const cardKnowledge = new Map<string, string>([
+  ['monster-lore-card', 'monster_lore'],
+  ['monster-dissection-card', 'monster_dissection'],
+  ['scouting-card', 'scouting'],
+  ['hunting-card', 'hunting'],
+  ['first-aid-card', 'first_aid'],
+  ['mineral-exploration-card', 'mineral_exploration'],
+  ['treasure-exploration-card', 'treasure_exploration'],
+  ['longsword-card', 'longsword_technique'],
+  ['escort-tactics-card', 'escort_tactics'],
+  ['fire-magic-card', 'thermal_studies'],
+  ['enhancement-magic-card', 'material_studies'],
+  ['weakening-magic-card', 'attunement_studies'],
+  ['ice-magic-card', 'phase_studies'],
+  ['healing-magic-card', 'growth_studies'],
+  ['physical-activity-card', 'physical_activity'],
+  ['literacy-card', 'literacy'],
+  ['speaking-card', 'speaking'],
+  ['commerce-card', 'commerce'],
+  ['defense-technique-card', 'defense_technique'],
+  ['mobility-technique-card', 'mobility_technique'],
+  ['galdaechum-card', 'galdaechum'],
+  ['ttangullim-card', 'ttangullim'],
+  ['byeorakgaji-card', 'byeorakgaji'],
+  ['yeoul-card', 'yeoul'],
+  ['hanjulgi-card', 'hanjulgi'],
+  ['dalmaji-card', 'dalmaji'],
+  ['seongmunjigi-card', 'seongmunjigi'],
+  ['flow-studies-card', 'flow_studies'],
+  ['vital-studies-card', 'vital_studies'],
+  ['resonance-studies-card', 'resonance_studies'],
+  ['memory-studies-card', 'memory_studies'],
+  ['dream-studies-card', 'dream_studies'],
+]);
