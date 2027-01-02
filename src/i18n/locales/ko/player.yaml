@@ -40,11 +40,11 @@ rules: "CP 비용은 모든 능력치의 성장 횟수를 합산하고, SP 비�
 summary: "플레이어 설정 · CP {cp} · SP {sp}"
 portrait: "가죽 라이트아머를 입은 기본 모험가"
 bodyName: "신체"
-bodyDescription: "최대 HP와 소지 무게 한도에 영향을 줍니다."
+bodyDescription: "최대 HP, 소지 무게 한도와 기본 최대 AP에 영향을 줍니다."
 intellectName: "지성"
 intellectDescription: "이해하고 판단하는 기반 역량"
 spiritName: "영성"
-spiritDescription: "회복력과 최대 AP 계산에 반영됩니다."
+spiritDescription: "회복력과 기본 최대 AP 계산에 반영됩니다."
 
 battleSlots: "전투 액션 슬롯"
 battleSlotsHelp: "전투에 쓸 액션을 순서대로 선택하고 저장하세요."

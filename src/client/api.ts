@@ -204,6 +204,8 @@ export class Client {
   private chatConnectionRequest: Promise<void> | null = null;
   private cancelChatApproval: (() => void) | null = null;
   private chatConnectionRevision = 0;
+  private latestChatMessages: State['messages'] = [];
+  private confirmedChatMessages = new Map<string, State['messages'][number]>();
   private chatHeartbeat: ReturnType<typeof setInterval> | null = null;
   onChat: (messages: State['messages']) => void = () => {};
   onChatStatus: (ready: boolean) => void = () => {};
@@ -625,6 +627,7 @@ export class Client {
       if (revision!==this.sessionRevision) throw new LocalizedError('network.sessionChanged');
     };
     // 연결 교체 후에는 이전 소켓에서 시작한 명령을 새 연결에 다시 제출하지 않는다.
+    const originalChatRevision = this.chatConnectionRevision;
     const commandConnectionAttempt = this.connectionAttempt;
     const commandOriginSocket = this.socket;
     const commandConnectionUnchanged = () => commandConnectionAttempt === this.connectionAttempt &&
@@ -778,6 +781,16 @@ export class Client {
         this.accept(latestScoutState);
       } else if (!staleScoutSnapshot(this.state,scoutReceiptState)) this.accept(scoutReceiptState);
     } else this.accept(result.state);
+    if (path === GAME_API_PATH.messages && result.ok === true && typeof result.messageId === 'string' &&
+        result.messageId && typeof body.text === 'string' && before.me.name && this.state &&
+        originalChatRevision === this.chatConnectionRevision && chatSessionKey(before) === chatSessionKey(this.state) &&
+        !this.latestChatMessages.some(message => message.id === result.messageId)) {
+      // 성공 영수증에 본문과 시각이 없어 같은 방의 실시간 원문이 도착할 때까지만 보완한다.
+      this.confirmedChatMessages.set(result.messageId, {
+        id:result.messageId, name:before.me.name, text:body.text, at:result.state.serverTime,
+      });
+      this.publishChatMessages();
+    }
     return result;
   }
   async connect() {
@@ -1034,7 +1047,9 @@ export class Client {
             throw new LocalizedError('network.chatVerificationExpired');
           if (frame.epoch !== state.epoch || frame.room !== state.location.chatRoomId)
             throw new ChatRoomMismatchError();
-          this.onChat(frame.messages);
+          this.latestChatMessages = frame.messages;
+          for (const message of this.latestChatMessages) this.confirmedChatMessages.delete(message.id);
+          this.publishChatMessages();
           if (!ready) {
             this.connectionRecoveryTrace.recordConnectionStage(CONNECTION_RECOVERY_STAGE.chat, chatApprovalStart);
             ready = true;
@@ -1055,7 +1070,13 @@ export class Client {
       socket.onerror = () => rejectChatConnection(new LocalizedError('network.chatVerificationExpired'));
     });
   }
+  private publishChatMessages() {
+    this.onChat([...this.latestChatMessages, ...this.confirmedChatMessages.values()]);
+  }
+
   private disconnectChat() {
+    this.latestChatMessages = [];
+    this.confirmedChatMessages.clear();
     this.chatConnectionRevision += 1;
     this.cancelChatApproval?.();
     this.cancelChatApproval = null;

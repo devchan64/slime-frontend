@@ -51,14 +51,14 @@ refiningRecipeMismatch: The material, grade or quantity differs from your reques
 refiningQuote: Get quote
 refiningNamedSummary: 'Requires {name} × {input} ({owned} available) · {cost} P · {duration}'
 refiningSummary: 'Requires {input} collectibles ({owned} available) · {cost} P · {duration}'
-refiningRemaining: 'Available after processing: {count}.'
+refiningRemaining: 'Materials available after processing: {count}.'
 deliveryUnknown: 'Could not verify delivery quantities. Check your journal before processing.'
 deliveryRisk: 'Active deliveries require {required} in total. Processing this amount would leave too few.'
 deliveryEnough: 'Enough will remain for active deliveries ({required} required).'
 deliveryReserve: 'Set aside {required} for active deliveries as well.'
 useAvailable: 'Set output to {count} based on available materials'
 keepDelivery: 'Set output to {count} to keep enough for deliveries'
-refiningShortfall: 'You need {count} more available collectibles.'
+refiningShortfall: 'You need {count} more available materials.'
 refiningSubmit: Pay and request processing
 refiningCreated: Processing requested. Refresh the contract list and collect when ready.
 

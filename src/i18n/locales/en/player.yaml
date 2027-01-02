@@ -40,11 +40,11 @@ rules: "Attribute upgrades share a CP cost sequence. Each skill has its own SP s
 summary: "Player settings · CP {cp} · SP {sp}"
 portrait: "An adventurer wearing light leather armor"
 bodyName: "Body"
-bodyDescription: "Affects maximum HP and carrying capacity."
+bodyDescription: "Affects maximum HP, carrying capacity and base maximum AP."
 intellectName: "Intellect"
 intellectDescription: "The foundation for understanding and judgment"
 spiritName: "Spirit"
-spiritDescription: "Contributes to healing power and maximum AP."
+spiritDescription: "Contributes to healing power and base maximum AP."
 
 battleSlots: "Battle actions"
 battleSlotsHelp: "Choose actions in order, then save your loadout."

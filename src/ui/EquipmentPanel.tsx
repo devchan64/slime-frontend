@@ -70,7 +70,8 @@ function AttackBudget({summary}: {summary: EquipmentActionPointSummary}) {
   </div>;
 }
 
-export function EquipmentPanel({previewWorkshop, gameSessionClient, actionsAreDisabled, playerStateVersion, initialBagSelection, returnToBagSelection}: {
+export function EquipmentPanel({takeGrowthSnapshot, previewWorkshop, gameSessionClient, actionsAreDisabled, playerStateVersion, initialBagSelection, returnToBagSelection}: {
+  takeGrowthSnapshot?: () => Promise<unknown> | undefined;
   previewWorkshop?: (entrance: Position) => void;
   gameSessionClient: Client; actionsAreDisabled: boolean; playerStateVersion: number; initialBagSelection?: BagEquipmentSelection; returnToBagSelection?: () => void;
 }) {
@@ -102,7 +103,10 @@ export function EquipmentPanel({previewWorkshop, gameSessionClient, actionsAreDi
       if (!snapshotWasApplied || !equipmentSessionMatches()) return;
       pendingSnapshotVersion.current = null;
     }
-    const receivedInventoryPage = parseEquipmentInventory(await gameSessionClient.request(equipmentInventoryPath(afterInstanceIdentifier)));
+    const growthPage = takeGrowthSnapshot && !afterInstanceIdentifier && !preserveInventoryVersion
+      ? await takeGrowthSnapshot() : undefined;
+    if (!equipmentSessionMatches()) return;
+    const receivedInventoryPage = parseEquipmentInventory(growthPage ?? await gameSessionClient.request(equipmentInventoryPath(afterInstanceIdentifier)));
     if (!equipmentSessionMatches()) return;
     try {
       if (receivedInventoryPage.playerVersion < (gameSessionClient.state?.me.version ?? playerStateVersion)

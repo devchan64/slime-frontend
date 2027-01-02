@@ -18,12 +18,13 @@ import {PlayerCitizenships} from "./PlayerCitizenships";
 import { useTranslation } from "../i18n";
 import { localizedSkill, ownedSkillDefinition } from "../client/skillText";
 import { balanceAfterGrowth, growthShortfall, readPlayerGrowthCost } from "./growthCost";
-import { useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import type { Position, State } from "../client/types";
 import { PlayerIdlePortrait } from "./PlayerIdlePortrait";
 import { EquipmentPanel } from './EquipmentPanel';
 import type { Client } from '../client/api';
-import {PLAYER_GAME_MODE} from '../client/gameContract';
+import {equipmentInventoryPath} from '../client/equipment-paths.mjs';
+import {PHYSICAL_ACTIVITY_SKILL, PLAYER_GAME_MODE} from '../client/gameContract';
 const PLAYER_HUNTS_TAB = 'hunts';
 const PLAYER_HUNT_TAB = {
   history: 'history',
@@ -55,6 +56,25 @@ export function PlayerSettings({ previewWorkshop, me, disabled, command, expande
   ]);
   const [selectedHuntCategory,setSelectedHuntCategory]=useState<"history"|"substitute">(PLAYER_HUNT_TAB.history);
   const [category, setCategory] = useState<"attributes" | "skills" | "equipment" | "hunts">(initialPlayerCategory);
+  // 성장 직후 시작한 조회는 같은 세션·버전의 장비 탭에서 한 번만 이어받는다.
+  const growthInputs = [me.attributes.body, me.attributes.spirit, me.skills[PHYSICAL_ACTIVITY_SKILL]].join('/');
+  const growthSnapshot = useMemo<{inputs:string; version?:number; page?:Promise<unknown>}>(() => ({inputs:growthInputs}),
+    [gameSessionClient, me.id, gameSessionClient?.tokens?.user_id, gameSessionClient?.state?.generation, gameSessionClient?.state?.epoch]);
+  useEffect(() => {
+    if (growthSnapshot.inputs === growthInputs) return;
+    growthSnapshot.inputs = growthInputs;
+    growthSnapshot.page = undefined;
+    if (!gameSessionClient || category === PLAYER_EQUIPMENT_TAB || me.battleId) return;
+    growthSnapshot.version = me.version;
+    growthSnapshot.page = gameSessionClient.request(equipmentInventoryPath(''))
+      .then(page => page?.playerVersion === me.version ? page : undefined)
+      .catch(() => undefined);
+  }, [growthSnapshot, growthInputs]);
+  function takeGrowthSnapshot() {
+    const page = growthSnapshot.page;
+    growthSnapshot.page = undefined;
+    return growthSnapshot.version === me.version ? page : undefined;
+  }
   const entries = category === ATTRIBUTE_GROWTH_CATEGORY ? ATTRIBUTES.map(entry => ({ ...entry, name: t(`player.${entry.id}Name`), description: t(`player.${entry.id}Description`) })) : Object.keys(me.skills).map(id => {
     const definition = ownedSkillDefinition(id, me.skillDefinitions);
     if (!definition) throw new Error(`보유 스킬 정의가 없습니다: ${id}`);
@@ -130,7 +150,7 @@ export function PlayerSettings({ previewWorkshop, me, disabled, command, expande
       <div hidden={!showSubstituteHunts}><SubstituteHuntPanel gameSessionClient={gameSessionClient} actionsAreDisabled={disabled} isHuntPanelActive={showSubstituteHunts} /></div>
       <div hidden={!showHuntHistory}><HuntLedgerPanel bookmark={huntBookmark} gameSessionClient={gameSessionClient} isLedgerPanelActive={showHuntHistory} /></div>
       </div> : category === PLAYER_EQUIPMENT_TAB && gameSessionClient ? <EquipmentPanel previewWorkshop={previewWorkshop} key={`${me.id}:${gameSessionClient.tokens?.user_id}:${gameSessionClient.state?.generation}:${gameSessionClient.state?.epoch}`} gameSessionClient={gameSessionClient}
-        actionsAreDisabled={disabled || !!me.battleId || !['LOBBY','FIELD','AWAY'].includes(me.mode)} playerStateVersion={me.version} /> : <>
+        actionsAreDisabled={disabled || !!me.battleId || !['LOBBY','FIELD','AWAY'].includes(me.mode)} playerStateVersion={me.version} takeGrowthSnapshot={takeGrowthSnapshot} /> : <>
       {category === SKILL_GROWTH_CATEGORY && <p class="growth-help">{t(me.learnedActionIds ? "player.knowledgeHelp" : "player.skillList")}</p>}
       {category === SKILL_GROWTH_CATEGORY && <KnowledgeStudy attributes={ATTRIBUTES} me={me} command={command} disabled={disabled || locked} />}
       {category === SKILL_GROWTH_CATEGORY && <ActionPractice me={me} command={command} disabled={disabled || locked} />}

@@ -1,3 +1,4 @@
+import {PlayerSettings} from '../../src/ui/PlayerSettings';
 import {render} from 'preact';
 import {EquipmentPanel} from '../../src/ui/EquipmentPanel';
 import {setLocale,t} from '../../src/i18n';
@@ -18,6 +19,28 @@ function assertEquipmentBrowser(currentCondition:unknown,currentMessage:string){
   return structuredClone(currentInventoryPage);
  }};
  const renderEquipmentPanel=()=>render(<EquipmentPanel gameSessionClient={currentGameClient} actionsAreDisabled={false} playerStateVersion={currentInventoryPage.playerVersion}/>,currentRootElement);
+ // 성장 직후 장비 탭을 처음 열 때 재접속이나 수동 새로고침을 요구하지 않는다.
+ const growthClient:any={tokens:{user_id:'hero'},state:{generation:1,epoch:1},request:async(path:string)=>{
+   if(path!=='/v1/game/equipment') throw new Error(path);
+   growthReads++;
+   return {serverTime:100,playerVersion:2,items:[],slots:{},knownEquipmentWeightG:0,nextCursor:null,
+     actionPoints:{...currentBaseSummary,baseMaxAp:10,effectiveMaxAp:10},equipActionPoints:{},unequipActionPoints:{}};
+ }};
+ let growthReads=0;
+ const showGrowth=async(body:number)=>{
+   const me={id:'hero',name:'Test',mode:'FIELD',version:body-2,coins:0,cp:9,sp:0,
+     attributes:{body,intellect:1,spirit:3},skills:{physical_activity:2},citizenshipSummary:{records:[]}};
+   growthClient.state.me=me;
+   render(<PlayerSettings me={growthClient.state.me} gameSessionClient={growthClient} command={()=>{}} expanded disabled={false}/>,currentRootElement);
+   await new Promise(resolve=>setTimeout(resolve,200));
+ };
+ await showGrowth(3);
+ await showGrowth(4);
+ assertEquipmentBrowser(growthReads===1,'성장 직후 장비 정보 갱신');
+ [...document.querySelectorAll<HTMLButtonElement>('.growth-categories button')].find(button=>button.textContent===t('equipment.title'))!.click();
+ await new Promise(resolve=>setTimeout(resolve,200));
+ assertEquipmentBrowser(growthReads===1&&document.body.textContent!.includes(t('equipment.actionPoints',{base:10,weight:0,penalty:0,maximum:10})),'갱신된 AP 표시와 중복 조회 방지');
+ render(null,currentRootElement);
  renderEquipmentPanel();await new Promise(currentResolveCallback=>setTimeout(currentResolveCallback,250));
  const displayedSlotLabels=Array.from(document.querySelectorAll('.equipment-slots button strong'),currentSlotLabel=>currentSlotLabel.textContent);
  const expectedSlotLabels=[t('equipment.mainHand'),t('equipment.body'),...[1,2,3,4].map(number=>t('equipment.accessory',{number}))];

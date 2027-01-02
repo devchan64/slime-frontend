@@ -29,11 +29,11 @@ test('롱소드 액션을 저장한 상태에만 장착 관리를 열고 편집 
   choices.props.children[1].props.onClick();
   assert.ok(!link(render()));
   const summary = () => render().props.children.find(child=>child?.props?.class==='action-draft')?.props.children;
-  const toggle = index => render().props.children.find(child=>child?.props?.class==='action-choices').props.children[index].props.onClick();
+  const toggle = actionId => render().props.children.find(child=>child?.props?.class==='action-choices').props.children.find(button=>button.key===actionId).props.onClick();
   assert.equal(summary(),'cut → thrust');
-  toggle(0);
+  toggle('cut');
   assert.equal(summary(),'thrust');
-  toggle(1);
+  toggle('thrust');
   assert.equal(summary(),'player.pendingEmptyLoadout');
   render().props.children.find(child=>child?.type==='footer').props.children[0].props.onClick();
   assert.equal(summary(),undefined);

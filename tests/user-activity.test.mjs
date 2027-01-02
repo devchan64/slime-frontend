@@ -471,12 +471,33 @@ test('겹친 채팅 연결 요청과 승인 후 재요청은 소켓 하나를 �
   await firstConnectionRequest;
   await activeGameClient.connectChat();
   assert.equal(createdSocketEntries.length,1);assert.equal(issuedTicketCount,1);assert.equal(createdSocketEntries[0].closed,false);
+  const published=[];
+  activeGameClient.onChat=messages=>published.push(messages);
+  const state={...activeGameClient.state,protocolVersion:2,cursor:1,serverTime:101,me:{id:'review-player',name:'가람',version:1}};
+  activeGameClient.accept(state);
+  const frame=messages=>createdSocketEntries[0].onmessage({data:JSON.stringify({type:'chat',generation:1,epoch:2,room:'map:meadow',messages})});
+  const send=()=>activeGameClient.command('/v1/game/messages',{text:'안녕'});
+  const message={id:'one',name:'가람',text:'안녕',at:100};
+  activeGameClient.request=async()=>({ok:true,messageId:'one',state});
+  await send();
+  assert.deepEqual(published.at(-1),[{...message,at:101}]);
+  frame([]);
+  assert.equal(published.at(-1).length,1);
+  frame([message]);
+  assert.deepEqual(published.at(-1),[message]);
+  activeGameClient.request=async()=>{
+    frame([message,{...message,id:'two'}]);
+    return {ok:true,messageId:'two',state};
+  };
+  await send();
+  assert.deepEqual(published.at(-1).map(entry=>entry.id),['one','two']);
   const receivedSessionNotices=[];
   activeGameClient.onStatus=(connectionIsReady,currentStatusMessage,requiresSessionLogin)=>receivedSessionNotices.push(
     [connectionIsReady,currentStatusMessage.code,requiresSessionLogin]);
   createdSocketEntries[0].onmessage({data:JSON.stringify({type:'error',code:'SESSION_EXPIRED',message:'세션 종료'})});
   assert.deepEqual(receivedSessionNotices,[[false,'SESSION_EXPIRED',true]]);
   assert.equal(createdSocketEntries[0].closed,true);
+  assert.deepEqual(published.at(-1),[]);
   assert.equal(activeGameClient.stopped,true);
  } finally {activeGameClient.disconnect();globalThis.WebSocket=originalSocketClass;globalThis.location=originalLocationValue;}
 });
