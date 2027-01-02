@@ -1,3 +1,4 @@
+import {PLAYER_RECORD_PATHS} from '../../src/client/player-record-paths.mjs';
 import {render} from 'preact';
 import {GuardCenterDialog} from '../../src/ui/GuardCenterDialog';
 import {t,setLocale} from '../../src/i18n';
@@ -27,6 +28,7 @@ let admitted=false;
 let travels=0;
 const currentClientStub:any={tokens:{user_id:'account'},state:{generation:1,epoch:1,location:{id:'field-channel'},map:{id:'field'},me:{id:'hero',coins:2,version:1,mode:'FIELD',battleId:null,position:{column:1,row:1},bag:{items:[{id:'protein-jelly',kind:'material',quantity:4,unitValueP:1,nameTranslations:{ko:'단백질젤리',en:'Protein Jelly'}}]}}},
  request:async(currentRequestPath:string,currentRequestBody:any)=>{
+  if(currentRequestPath===PLAYER_RECORD_PATHS.journal)return {serverTime:100,playerVersion:currentClientStub.state.me.version,entries:[]};
   if(currentRequestPath.endsWith('barter-quote')){
    assertBarterBrowser(currentRequestBody.cashP===2&&currentRequestBody.materials['protein-jelly']===4,'선택한 현금과 재료 전송');
    currentPaymentRecord={...currentRequestBody};

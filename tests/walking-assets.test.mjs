@@ -298,17 +298,28 @@ test('드렌 전투판 대기와 걷기는 승인된 6fps 야외 루프와 발 �
   }
 });
 
-for (const actor of ['musketeer','heavy-escort']) test(`${actor}의 야외 대기와 걷기는 같은 접지점에서 왼쪽을 보며 액션 카드를 대체하지 않는다`,()=>{
-  const idle = BOARD_IDLE_ASSETS[actor];
-  const walk = actorWalkingProfiles[actor].sheet;
+// 여백이 다른 시트이므로 중앙 대신 등록된 각 동작의 발 기준점을 확인한다.
+const outdoorAnimationExpectations = {
+  musketeer: {idle:[12,2000,44], walk:[8,1333,71]},
+  'heavy-escort': {idle:[10,1667,60], walk:[12,2000,79]},
+};
+for (const [actor,actions] of Object.entries(outdoorAnimationExpectations)) test(`${actor}의 야외 대기와 걷기는 등록된 왼쪽 루프와 발 기준점을 유지하며 액션 카드를 대체하지 않는다`,()=>{
   assert.equal(boardActorMirror(actor,undefined,0),false);
-  for (const [action,sheet] of [['idle',idle],['walk',walk]]) {
+  for (const [action,sheet] of [['idle',BOARD_IDLE_ASSETS[actor]],['walk',actorWalkingProfiles[actor].sheet]]) {
+    const [count,duration,anchorX] = actions[action];
     const {clips,frames,animationId} = sheet.animation.data;
     assert.equal(animationId,`monster.${actor}.${action}`);
-    assert.equal(clips[0].direction,'down_left');
-    assert.equal(frames.length,1);
-    assert.equal(frames[0].anchor.y,254);
-    assert.equal(frames[0].anchor.x,frames[0].rect.width/2);
+    const [clip] = clips;
+    assert.equal(clip.action,action);
+    assert.equal(clip.direction,'down_left');
+    assert.equal(clip.loop,true);
+    assert.equal(frames.length,count);
+    assert.deepEqual(clip.frames.map(step=>step.frameId),frames.map(frame=>frame.frameId));
+    assert.equal(clip.frames.reduce((sum,step)=>sum+step.durationMs,0),duration);
+    for (const frame of frames) {
+      assert.equal(frame.anchor.y,254);
+      assert.equal(frame.anchor.x,anchorX);
+    }
     assert.notEqual(sheet.key,MONSTER_READY_ASSETS[actor].key);
   }
 });

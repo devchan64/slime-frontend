@@ -12,8 +12,14 @@ const {resolvePlayerPortraitSheet} = await import('data:text/javascript;base64,'
 test('새녘과 트레이스 초상화는 각 주인공의 대기 시트를 사용한다',()=>{
   const saenyeokIdleSheet = resolvePlayerPortraitSheet('saenyeok');
   assert.match(saenyeokIdleSheet.url,/\/saenyeok\/animations\/idle\/idle-main.png$/);
-  assert.equal(saenyeokIdleSheet.clip.frames.length,1);
-  assert.match(resolvePlayerPortraitSheet('trace').url,/\/trace\//);
+  const traceIdleSheet = resolvePlayerPortraitSheet('trace');
+  assert.match(traceIdleSheet.url,/\/trace\//);
+  for (const {clip} of [saenyeokIdleSheet,traceIdleSheet]) {
+    assert.equal(clip.action,'idle');
+    assert.equal(clip.loop,true);
+    assert.equal(clip.frames.length,12);
+    assert.equal(clip.frames.reduce((sum,step)=>sum+step.durationMs,0),2000);
+  }
 });
 
 test('기본 플레이어와 동행자 ID에는 가람의 기존 대기 애니메이션을 유지한다',()=>{

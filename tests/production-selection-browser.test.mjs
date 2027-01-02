@@ -15,7 +15,7 @@ test('Chrome에서 혼합 등급 수량·견적·재시도 보존을 확인한�
  try {
   const currentLocaleSources={};
   for(const currentLocaleName of ['ko','en'])for(const currentFileName of await readdir(`src/i18n/locales/${currentLocaleName}`))currentLocaleSources[`./locales/${currentLocaleName}/${currentFileName}`]=await readFile(`src/i18n/locales/${currentLocaleName}/${currentFileName}`,'utf8');
-  await build({entryPoints:['tests/fixtures/production-selection-browser.tsx'],bundle:true,platform:'browser',format:'iife',jsx:'automatic',jsxImportSource:'preact',outfile:`${CURRENT_OUTPUT_ROOT}/test.js`,plugins:[{
+  await build({entryPoints:['tests/fixtures/production-selection-browser.tsx'],bundle:true,platform:'browser',format:'iife',define:{'import.meta.url':JSON.stringify(new URL('../src/ui/BagItemIcon.tsx',import.meta.url).href)},jsx:'automatic',jsxImportSource:'preact',outfile:`${CURRENT_OUTPUT_ROOT}/test.js`,plugins:[{
    name:'real-parcel-locales',setup(currentBuildContext){currentBuildContext.onLoad({filter:/\/i18n\/index\.ts$/},async({path:currentModulePath})=>({contents:(await readFile(currentModulePath,'utf8')).replace("import.meta.glob('./locales/*/*.yaml', { query: '?raw', import: 'default', eager: true })",JSON.stringify(currentLocaleSources)),loader:'ts'}));}
   }]});
   // 토큰만 먼저 펼치면 뒤의 공용 @import가 무시되므로 상대 경로의 스타일을 함께 묶는다.
