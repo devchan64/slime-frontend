@@ -52,7 +52,7 @@ const cityPriceMessages = {
 };
 export const BOOKSHOP_ACCESS_REQUIRED = "BOOKSHOP_ACCESS_REQUIRED";
 const bookshopAccessMessages = {
-  ko: "스킬카드 목록을 보려면 이 도시의 시민권이 필요합니다. 현지 모험가 길드에서 발급받으세요.",
+  ko: "지식 카드 목록을 보려면 이 도시의 시민권이 필요합니다. 현지 모험가 길드에서 발급받으세요.",
   en: "You need local citizenship to view skill cards. Visit this city's adventurers' guild to obtain it.",
 };
 const CITY_ENTRY_PERMIT_REQUIRED = "CITY_ENTRY_PERMIT_REQUIRED";

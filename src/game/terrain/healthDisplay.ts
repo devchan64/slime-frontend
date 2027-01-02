@@ -13,7 +13,7 @@ export function healthDisplay(health: Health, monsterLoreLevel: number): HealthD
     throw new Error('체력 표시 값이 올바르지 않습니다.');
   }
   if (!Number.isInteger(monsterLoreLevel) || monsterLoreLevel < 0) {
-    throw new Error('몬스터학 레벨은 0 이상의 정수여야 합니다.');
+    throw new Error('몬스터 생태 레벨은 0 이상의 정수여야 합니다.');
   }
   if (side === BATTLE_UNIT_SIDE.ally) return { ratio: hp / maxHp, labelKey: 'battle.healthAlly', values: {hp,maxHp} };
   if (healthVisibility !== undefined && healthVisibility !== HEALTH_VISIBILITY_MODE.hidden && healthVisibility !== HEALTH_VISIBILITY_MODE.banded) {

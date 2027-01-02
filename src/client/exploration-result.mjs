@@ -2,11 +2,11 @@ export const MINERAL_RESOURCE_KIND = 'mineral';
 const MONEY_REWARD_KIND = 'money';
 const MATERIAL_REWARD_KIND = 'material';
 
-/** 거리 0은 현재 칸이다. 사용 여부가 누락된 이전 응답만 거리로 스킬 습득을 판정한다. */
+/** 거리 0은 현재 칸이다. 사용 여부가 누락된 이전 응답만 거리로 지식 습득을 판정한다. */
 export function hasExplorationSkill(currentOptionRecord) {
   if (currentOptionRecord.skillAvailable === undefined) return currentOptionRecord.range > 0;
   if (typeof currentOptionRecord.skillAvailable !== 'boolean') {
-    throw new Error('탐색 스킬 사용 조건이 올바르지 않습니다.');
+    throw new Error('탐색 액션 사용 조건이 올바르지 않습니다.');
   }
   return currentOptionRecord.skillAvailable;
 }
@@ -35,7 +35,7 @@ export function describeExplorationReward(currentResultRecord,currentBagItems,cu
  return `${currentMaterialName} × ${currentRewardRecord.quantity}`;
 }
 
-/** 보유한 0레벨 스킬이나 식별 정보가 없는 이전 응답에는 구매 경로를 안내하지 않는다. */
+/** 보유한 0레벨 지식이나 식별 정보가 없는 이전 응답에는 구매 경로를 안내하지 않는다. */
 export function needsExplorationCardHint(currentExplorationOptions, currentPlayerSkills) {
   return Object.values(currentExplorationOptions).some(currentSkillOption =>
     currentSkillOption.skillAvailable === false && !!currentSkillOption.skillId &&

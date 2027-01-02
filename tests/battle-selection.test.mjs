@@ -53,7 +53,7 @@ test('AP 전투는 사용 이력보다 서버 잔고 미리보기를 따르고 �
 });
 
 
-test('신체활동 스킬은 서버가 허용한 자기 턴의 공격 선택에만 연결한다',()=>{
+test('신체활동 지식은 서버가 허용한 자기 턴의 공격 선택에만 연결한다',()=>{
  const b={...makeBattle(),rulesVersion:'1.4.0'};
  assert.equal(availableSkillAction(b,'hero','physical_activity',1),'ATTACK');
  assert.deepEqual(singleAttackTarget(b),{column:2,row:1});
@@ -62,7 +62,7 @@ test('신체활동 스킬은 서버가 허용한 자기 턴의 공격 선택에�
  assert.equal(availableSkillAction(b,'other','physical_activity',1),null);
  assert.equal(availableSkillAction({...b,status:'PREPARING'},'hero','physical_activity',1),null);
  assert.equal(availableSkillAction({...b,tactics:{...b.tactics,canAct:false}},'hero','physical_activity',1),null);
- // AP 부족/사거리 밖은 서버가 공격 후보를 주지 않으므로 스킬 창도 동일하게 잠긴다.
+ // AP 부족/사거리 밖은 서버가 공격 후보를 주지 않으므로 지식 창도 동일하게 잠긴다.
  assert.equal(availableSkillAction({...b,tactics:{...b.tactics,attacks:[]}},'hero','physical_activity',1),null);
  assert.equal(availableSkillAction({...b,acted:true},'hero','physical_activity',1),'ATTACK');
  assert.equal(availableSkillAction({...b,rulesVersion:'1.3.0',acted:true},'hero','physical_activity',1),null);

@@ -88,7 +88,7 @@ reported: "Reported · {date}"
 reportFailed: Check your location and guild activity status.
 observedActions: "Observed actions · {actions}"
 seenAttack: Basic attack
-seenSkill: Skill use
+seenSkill: Action use
 seenMove: Movement
 eligibleQuantity: "Eligible for designated guild deliveries this season · {count}"
 questDeliveryHelp: "Check the quest journal for quantities you can deliver to NPCs."
@@ -123,7 +123,7 @@ hideTitle: Hide Guild Veteran on character sheet
 processing: "Sample processing · {name}"
 refiningUse: "{count} raw → 1 × {output} · City workshops ({cities})"
 noRefining: No city workshop currently refines this material.
-counterHarden: The first direct hit that deals damage consumes hardening. Land a light hit before using a strong skill.
+counterHarden: The first direct hit that deals damage consumes hardening. Land a light hit before using a strong action.
 counterElastic: Knockback is reduced by one tile. A one-tile push only deals damage, so leave extra space.
 counterAbsorb: Only the first basic attack each turn can heal this creature. Dodge it or reduce its damage to limit healing.
 checkDelivery: 'Could not check main quest needs. Check your quest journal before selling.'

@@ -12,7 +12,7 @@ const player = {
   availableBattleActionIds:['cut','guard','thrust'],
   battleSkillLoadout:['sword']
 };
-test('스킬 단위 저장본은 습득한 액션만 펼치며 전체 해제 후 복원하지 않는다',()=>{
+test('지식 단위 저장본은 습득한 액션만 펼치며 전체 해제 후 복원하지 않는다',()=>{
   assert.deepEqual(battleLoadout(player).selected,['cut','guard']);
   assert.deepEqual(battleLoadout({...player,battleActionLoadout:[]}).equipped,[]);
 });

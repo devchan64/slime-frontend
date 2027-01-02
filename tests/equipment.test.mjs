@@ -181,7 +181,7 @@ test('장비 목록이 요청 커서를 그대로 돌려주면 원본을 보존�
   assert.equal(previousInventoryPage.items.length, 1);
 });
 
-test('망토, 장화, 스킬 도구는 네 액세서리 칸 어디에나 장착할 수 있다',()=>{
+test('망토, 장화, 지식 도구는 네 액세서리 칸 어디에나 장착할 수 있다',()=>{
   assert.deepEqual(LOADOUT_SLOT_NAMES,['main_hand','body','accessory_1','accessory_2','accessory_3','accessory_4']);
   for(const slot of ACCESSORY_SLOTS) {
     assert.equal(fitsEquipmentSlot('body',slot),false);

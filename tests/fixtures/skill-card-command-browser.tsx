@@ -26,7 +26,7 @@ async function clickBookPanelButton(currentButtonText:string){
 }catch(currentTestError){document.body.dataset.result=JSON.stringify({status:'FAIL',error:String(currentTestError),assertions:currentAssertionsList});}})();
 
 async function verifySkillCardFlow(){
- const currentCardDefinition={cardId:'monster-dissection-card',definitionVersion:1,priceP:100,literacyRequired:1,grantsSkill:'monster_dissection',nameTranslations:{ko:'몬스터 해부 스킬카드',en:'Monster Dissection Skill Card'},learned:false};
+ const currentCardDefinition={cardId:'monster-dissection-card',definitionVersion:1,priceP:100,literacyRequired:1,grantsSkill:'monster_dissection',nameTranslations:{ko:'몬스터 해부 지식 카드',en:'Monster Dissection Skill Card'},learned:false};
  let currentStoredCard:any=null;
  let currentPurchaseReceipt:any=null;
  let currentUseReceipt:any=null;
@@ -83,7 +83,7 @@ async function verifySkillCardFlow(){
  await clickBookPanelButton(t('cards.confirmUse'));
  await clickBookPanelButton(t('cards.retry'));
  assertBookCommandResult(JSON.stringify(currentCardRequests[2])===JSON.stringify(currentCardRequests[3]),'사용 응답 유실 후 동일 요청 복구');
- assertBookCommandResult(currentCardClient.state.me.skills.monster_dissection===0&&document.body.textContent!.includes(t('cards.empty')),'카드 소비 후 스킬 레벨 0 및 빈 보관함 표시');
+ assertBookCommandResult(currentCardClient.state.me.skills.monster_dissection===0&&document.body.textContent!.includes(t('cards.empty')),'카드 소비 후 지식 레벨 0 및 빈 보관함 표시');
 }
 
 async function verifyTrace(){

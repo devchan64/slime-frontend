@@ -36,8 +36,8 @@ window.fetch=async(currentRequestInput,currentRequestOptions)=>{
  currentGameClient.onState=renderSkillCardPanel;
  currentGameClient.accept(await currentGameClient.request('/v1/game/state'));
  const currentOriginalVersion=currentGameClient.state!.me.version;
- await waitBrowserCondition(()=>[...document.querySelectorAll('li')].some(currentCardRow=>currentCardRow.textContent?.includes('몬스터 해부 스킬카드')),'몬스터 해부 카드 목록');
- const currentDissectionRow=[...document.querySelectorAll('li')].find(currentCardRow=>currentCardRow.textContent?.includes('몬스터 해부 스킬카드'))!;
+ await waitBrowserCondition(()=>[...document.querySelectorAll('li')].some(currentCardRow=>currentCardRow.textContent?.includes('몬스터 해부 지식 카드')),'몬스터 해부 카드 목록');
+ const currentDissectionRow=[...document.querySelectorAll('li')].find(currentCardRow=>currentCardRow.textContent?.includes('몬스터 해부 지식 카드'))!;
  (currentDissectionRow.querySelector('button') as HTMLButtonElement).click();
  await waitBrowserCondition(()=>currentPurchaseRequests.length===1&&document.body.textContent!.includes('실제 카드 완료 응답 유실'),'구매 응답 유실 표시');
  await clickSkillCardButton(t('cards.retry'));

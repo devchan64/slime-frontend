@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 
-test('스킬카드 보관과 영수증의 소유자·결제·소비 계약을 검증한다',async()=>{
+test('지식 카드 보관과 영수증의 소유자·결제·소비 계약을 검증한다',async()=>{
  const {parseSkillCardInventory,validateSkillCardCommandResponse}=await import('../src/client/skill-card-validation.mjs');
- const currentCardEntry={cardId:'monster-dissection-card',definitionVersion:1,literacyRequired:1,grantsSkill:'monster_dissection',nameTranslations:{ko:'몬스터 해부 스킬카드',en:'Monster Dissection Skill Card'},learned:false,
+ const currentCardEntry={cardId:'monster-dissection-card',definitionVersion:1,literacyRequired:1,grantsSkill:'monster_dissection',nameTranslations:{ko:'몬스터 해부 지식 카드',en:'Monster Dissection Skill Card'},learned:false,
   storage:'ACCOUNT',expiresAt:null,source:'purchase',acquiredAt:100,currentLiteracy:1};
  const currentCardResponse={playerVersion:2,cards:[currentCardEntry],catalog:[{...currentCardEntry,priceP:100,owned:true}]};
  assert.equal(parseSkillCardInventory(currentCardResponse),currentCardResponse);

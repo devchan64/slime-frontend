@@ -692,7 +692,7 @@ test('같은 이름의 두 슬라임을 선택하면 참가자 버튼과 상세 
   }
 });
 
-test('스킬 대상과 확인창에서 동명 적의 행동 순번을 유지한다', context => {
+test('액션 대상과 확인창에서 동명 적의 행동 순번을 유지한다', context => {
   const state=[];
   let cursor=0;
   globalThis.battleMoveRenderFixture={translation:{locale:'ko',t:(key,values)=>key==='battle.interceptedBy'?values.name:key},

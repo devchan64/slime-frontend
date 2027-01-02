@@ -77,7 +77,7 @@ export function PlayerSettings({ previewWorkshop, me, disabled, command, expande
   }
   const entries = category === ATTRIBUTE_GROWTH_CATEGORY ? ATTRIBUTES.map(entry => ({ ...entry, name: t(`player.${entry.id}Name`), description: t(`player.${entry.id}Description`) })) : Object.keys(me.skills).map(id => {
     const definition = ownedSkillDefinition(id, me.skillDefinitions);
-    if (!definition) throw new Error(`보유 스킬 정의가 없습니다: ${id}`);
+    if (!definition) throw new Error(`보유 지식 정의가 없습니다: ${id}`);
     return localizedSkill(definition, locale);
   });
   const levels: Record<string, number> = category === ATTRIBUTE_GROWTH_CATEGORY ? me.attributes : me.skills;

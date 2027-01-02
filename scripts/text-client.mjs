@@ -57,9 +57,9 @@ channels               현재 맵의 채널 목록·접속 인원 조회
 channel address 주소   주소로 같은 맵 채널 이동 (예: AA22)
 channel id 채널ID      ID로 같은 맵 채널 이동
 create 닉네임            플레이어 생성
-skill 스킬ID           스킬 성장 (SP 소비)
-skills                 보유 스킬·전투 슬롯 조회
-loadout 스킬ID ...     전투 슬롯 전체 교체 (clear: 모두 해제)
+skill 지식ID           지식 성장 (SP 소비)
+skills                 보유 지식·전투 슬롯 조회
+loadout 지식ID ...     전투 슬롯 전체 교체 (clear: 모두 해제)
 attribute 능력치ID     능력치 성장 (CP 소비)
 enter / away / resume  월드 입장 / 자리비움 / 복귀
 move 열 행             필드 또는 전투 이동 (0부터 시작)
@@ -68,7 +68,7 @@ encounter 몬스터ID     조우 예약
 scout 몬스터ID         개인 정찰 (서버 FP 비용 적용)
 ready / cancel         예약 수락 / 예약 취소 · 전투 준비 화면에서는 ready로 연결 후 최소 1.5초 대기
 attack 유닛ID          일반 공격
-use-skill 액션ID [대상ID [둘째ID] 또는 열 행] 전투 스킬 실행 · 방어는 대상 생략
+use-skill 액션ID [대상ID [둘째ID] 또는 열 행] 전투 액션 실행 · 방어는 대상 생략
 auto on / auto off     전투 시작 후 본인 자동전투 켜기 / 끄기
 pattern show / clear   등록 패턴 조회 / 삭제
 pattern set JSON       version·rules 패턴 저장 (마지막 규칙 ALWAYS/END_TURN)
@@ -81,7 +81,7 @@ use-item 소모품ID      회복·개인 표식 소모품 사용
 cards list             계정 보관함 카드·문해·소모 조건 조회
 cards shop 서점ID      카드 최종 가격·보관·습득 여부 확인
 cards buy 카드ID       확인한 가격으로 구매 (계정 보관함 지급)
-cards use 카드ID       확인한 카드를 소모하고 스킬 습득
+cards use 카드ID       확인한 카드를 소모하고 지식 습득
 costumes               오픈월드 전용 코스튬 카탈로그·설명 조회
 costumes owned         오픈월드 보유 코스튬·획득 출처 조회 (교체는 게임 메뉴)
 npc list               현재 맵 NPC ID·입구 조회

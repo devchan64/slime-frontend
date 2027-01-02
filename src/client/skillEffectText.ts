@@ -9,7 +9,7 @@ export function formatSkillEffectPreview(currentTargetPreview: {magicBarrier?:nu
   const {magicBarrier, magicWeakness, damage, healing, effectiveHealingHundredths, drainHealing, escortEffect} = currentTargetPreview;
   for (const currentEffectValue of [magicBarrier, magicWeakness, damage, healing, effectiveHealingHundredths, drainHealing]) {
     if (currentEffectValue !== undefined && (!Number.isSafeInteger(currentEffectValue) || currentEffectValue < 0))
-      throw new Error('스킬 예상 효과는 0 이상의 정수여야 합니다.');
+      throw new Error('지식 예상 효과는 0 이상의 정수여야 합니다.');
   }
   if (magicBarrier !== undefined) return translateEffectMessage('battle.barrierEffect', {amount:magicBarrier});
   if (magicWeakness !== undefined) return translateEffectMessage('battle.weaknessEffect', {amount:magicWeakness});
@@ -21,7 +21,7 @@ export function formatSkillEffectPreview(currentTargetPreview: {magicBarrier?:nu
     const previousHealingAmount = damage === undefined ? healing / HUNDREDTHS_PER_HEALTH_POINT : healing;
     return translateEffectMessage(EXPECTED_HEALING_MESSAGE, {healing: previousHealingAmount});
   }
-  if (damage === undefined) throw new Error('공격 스킬의 예상 피해가 없습니다.');
+  if (damage === undefined) throw new Error('공격 지식의 예상 피해가 없습니다.');
   const currentDamageText=translateEffectMessage('battle.expectedDamage',{damage:formatDamageRange({damage, minimumDamage:currentTargetPreview.minimumDamage})});
   return currentTargetPreview.drainHealing===undefined?currentDamageText:
     `${currentDamageText} · ${translateEffectMessage('battle.expectedDrain',{healing:currentTargetPreview.minimumDamage && currentTargetPreview.drainHealing ? `0–${currentTargetPreview.drainHealing}` : currentTargetPreview.drainHealing})}`;

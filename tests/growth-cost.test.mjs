@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['src/ui/growthCost.ts'],bundle:true,write:false,format:'esm',platform:'node'});
 const {balanceAfterGrowth, growthCost, readPlayerGrowthCost, growthShortfall}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
-test('능력치와 스킬 비용은 각 분류의 상승 횟수만 반영한다',()=>{
+test('능력치와 지식 비용은 각 분류의 상승 횟수만 반영한다',()=>{
  const attributes={body:3,intellect:2};
  const skills={literacy:1,speaking:0};
  const baselines={literacy:0,speaking:0};
@@ -21,7 +21,7 @@ test('신규 레벨 0과 기존 레벨 1 지급 기준을 보존한다',()=>{
  assert.equal(growthCost('attributes',{body:1025},{}).label,'262656');
 });
 
-test('스킬마다 성장 비용을 독립 계산한다',()=>{
+test('지식마다 성장 비용을 독립 계산한다',()=>{
  const skills={literacy:8,speaking:1};
  assert.equal(growthCost('skills',{body:1},skills,{},'literacy').cost,16);
  assert.equal(growthCost('skills',{body:1},skills,{},'speaking').cost,1);

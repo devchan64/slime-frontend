@@ -241,8 +241,8 @@ depotInterviewRoom: "Warehouse · Interrogation room doorway"
 depotCellFront: "Warehouse · Outside the holding cell"
 depotCourtyardExit: "Warehouse · Courtyard exit"
 escortPractice: "Continue in the field"
-lessonReward: 'Reward: {amount} P and one Monster Dissection skill card. If you already have the card or know the skill, you receive only the money.'
-lessonPaid: 'Paid: {amount} P. Only players who had neither the Monster Dissection card nor the skill at completion received the card.'
+lessonReward: 'Reward: {amount} P and one Monster Dissection knowledge card. If you already have the card or know the subject, you receive only the money.'
+lessonPaid: 'Paid: {amount} P. Only players who had neither the Monster Dissection card nor the subject at completion received the card.'
 storyRestCountdown: "Next HP recovery in {seconds}s"
 stopRestForStory: Stop resting to continue the story.
 
@@ -250,7 +250,7 @@ garamCompletionReward: "First completion reward"
 garamRecovery: "Restore {percent}% of max HP"
 garamTravelSupport: "Travel support replenishes FP up to the 1,000 FP limit."
 
-traceCards: "Open skill cards"
+traceCards: "Open knowledge cards"
 
 traceAdvance: "Finish scene"
 
@@ -279,7 +279,7 @@ garamHighRock: "From the high rock, examine the path behind the machinery."
 garamSplitRock: "From the split rock, survey the other side of the machinery."
 traceReplayTravel: "Return to Waterknot to restart Trace’s story from your journal."
 traceReplayStart: "Restart Trace’s story from the beginning"
-traceReplayConfirm: "Replay choices and field events from 01.01. You keep your ending record, gear, inventory, skills, HP and FP. One-time rewards and skill cards already granted will not be issued again. Start a new run?"
+traceReplayConfirm: "Replay choices and field events from 01.01. You keep your ending record, gear, inventory, knowledge, HP and FP. One-time rewards and knowledge cards already granted will not be issued again. Start a new run?"
 travelRestCountdown: "Next HP recovery in {seconds}s. Turn off rest to depart."
 travelRestGain: "+{amount} HP in {seconds}s. Turn off rest to depart."
 travelRestPending: "Checking HP recovery. Turn off rest to depart."

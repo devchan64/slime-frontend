@@ -24,7 +24,7 @@ export function battleAttackMotion(kind:string,result:{action:string;actionId?:s
   if (actionId === ATTACK_SKILL_ID.longswordParry || actionId === ATTACK_SKILL_ID.longswordReturnWind) return motion.parry;
   if (actionId === ATTACK_SKILL_ID.longswordDouble || actionId === ATTACK_SKILL_ID.longswordWindPath) return motion.slash;
   if (actionId === ATTACK_SKILL_ID.longswordDisengage) return motion.risingSlash;
-  // 구형 기록에 스킬 ID와 연출 정보가 함께 있으면 기존 시트 선택 순서를 유지한다.
+  // 구형 기록에 지식 ID와 연출 정보가 함께 있으면 기존 시트 선택 순서를 유지한다.
   if (actionId === ATTACK_SKILL_ID.longswordCut || presentationMotion === motion.slash) return motion.slash;
   if (actionId === ATTACK_SKILL_ID.longswordHarassingCut) return motion.risingSlash;
   if (actionId === ATTACK_SKILL_ID.longswordGapThrust || actionId === ATTACK_SKILL_ID.spearThrust

@@ -76,7 +76,7 @@ async function mountCardShopPanel(t, storedCards, {facility='iseulon-bookshop', 
     useEffect(callback) { mount ??= callback; },
   };
   const card = {cardId:'monster-lore-card', grantsSkill:'monster_lore', definitionVersion:2,
-    nameTranslations:{ko:'몬스터학', en:'Monster Lore'}, literacyRequired:3, priceP:100, learned:false, owned:false, ...override};
+    nameTranslations:{ko:'몬스터 생태', en:'Monster Ecology'}, literacyRequired:3, priceP:100, learned:false, owned:false, ...override};
   const client = {
     tokens:{user_id:'account'},
     state:{generation:1, epoch:1, location:{id:'channel'}, map:{id:'iseulon'},
@@ -113,7 +113,7 @@ test('서점에서만 보관함을 열고 구매나 새로고침을 요청하지
   assert.equal(findPanelButton(storage.render(undefined, open), 'rewards.title'), null);
 });
 
-test('보관함의 스킬 바로가기는 배운 스킬이 있을 때만 표시하고 접속이 바뀌면 열지 않는다', async t=>{
+test('보관함의 지식 바로가기는 배운 지식이 있을 때만 표시하고 접속이 바뀌면 열지 않는다', async t=>{
   const {client,render,requests}=await mountCardShopPanel(t,[]);
   let opened=0;
   const shortcut=()=>findPanelButton(render(undefined,undefined,undefined,()=>opened++),'cards.viewSkills');
@@ -129,7 +129,7 @@ test('보관함의 스킬 바로가기는 배운 스킬이 있을 때만 표시�
   assert.deepEqual(requests,[]);
 });
 
-test('스킬 화면 복귀 시 같은 캐릭터의 습득 목록만 한 번 펼쳐 초점을 복원한다',async t=>{
+test('지식 화면 복귀 시 같은 캐릭터의 습득 목록만 한 번 펼쳐 초점을 복원한다',async t=>{
   const {client,render}=await mountCardShopPanel(t,[]);
   client.state.me.skills={literacy:0};
   const pending={current:'other'};
@@ -150,7 +150,7 @@ test('스킬 화면 복귀 시 같은 캐릭터의 습득 목록만 한 번 펼�
   assert.equal(focused,1);
 });
 
-test('빈 보관함에서 현재 캐릭터의 0레벨 스킬도 확인하고 서점에는 표시하지 않는다', async t => {
+test('빈 보관함에서 현재 캐릭터의 0레벨 지식도 확인하고 서점에는 표시하지 않는다', async t => {
   for (const stored of [[], undefined]) {
     const {client, render, requests} = await mountCardShopPanel(t, stored);
     client.state.me.skills = {literacy: 0};
@@ -318,7 +318,7 @@ test('보유하거나 이미 배운 카드에는 수입 안내가 없다', async
 
 for (const purchase of [true,false]) test(`카드 ${purchase?'구매':'사용'} 재처리 후에는 상태와 목록만 다시 읽는다`,async t=>{
   const stored={cardId:'monster-lore-card',grantsSkill:'monster_lore',definitionVersion:2,
-    nameTranslations:{ko:'몬스터학',en:'Monster Lore'},literacyRequired:3,currentLiteracy:3,
+    nameTranslations:{ko:'몬스터 생태',en:'Monster Ecology'},literacyRequired:3,currentLiteracy:3,
     learned:false,source:'purchase',acquiredAt:10,storage:'ACCOUNT',expiresAt:null};
   const {client,render,requests}=await mountCardShopPanel(t,purchase?undefined:[stored]);
   const flush=()=>new Promise(resolve=>setImmediate(resolve));
@@ -497,7 +497,7 @@ test('이야기 서점 최저가는 미보유 미습득 카드만 비교하고 �
  assert.deepEqual(requests,[]);
 });
 
-test('빈 스킬카드 보관함은 현지 서점 한 곳만 선택하고 카드 명령을 보내지 않는다', async t => {
+test('빈 지식 카드 보관함은 현지 서점 한 곳만 선택하고 카드 명령을 보내지 않는다', async t => {
   const {client,render,requests}=await mountCardShopPanel(t,[]);
   const entrance={column:17,row:12};
   const shop={facilityKind:'bookshop',facilityId:'books',entrance};

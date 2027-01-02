@@ -5,19 +5,19 @@ import {build} from 'esbuild';
 const {outputFiles}=await build({entryPoints:['src/game/terrain/healthDisplay.ts'],bundle:true,write:false,format:'esm',platform:'node'});
 const {healthDisplay}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
 const enemy=(hp,maxHp=100,healthVisibility)=>({hp,maxHp,side:'enemy',healthVisibility});
-test('무스킬은 모든 생존 HP에서 같은 미확인 정보만 공개한다',()=>{
+test('무지식은 모든 생존 HP에서 같은 미확인 정보만 공개한다',()=>{
  const values=[1,49,50,51,99,100].map(hp=>healthDisplay(enemy(hp),0));
  for(const value of values) assert.deepEqual(value,{ratio:null,labelKey:'battle.healthHidden'});
  assert.deepEqual(healthDisplay(enemy(0),0),{ratio:null,labelKey:'battle.healthFallen'});
 });
-test('몬스터학 1레벨은 50% 경계의 두 단계만 표시한다',()=>{
+test('몬스터 생태 1레벨은 50% 경계의 두 단계만 표시한다',()=>{
  for(const hp of [1,49,50]) assert.equal(healthDisplay(enemy(hp),1).ratio,.5);
  for(const hp of [51,99,100]) assert.equal(healthDisplay(enemy(hp),1).ratio,1);
  assert.equal(healthDisplay(enemy(1,2,'BANDED'),1).ratio,.5);
  assert.equal(healthDisplay(enemy(2,2,'BANDED'),1).ratio,1);
  assert.equal(healthDisplay(enemy(1),5).ratio,.5);
 });
-test('서버 비공개는 스킬 보유 주장으로 복원하지 않으며 아군은 정확하게 표시한다',()=>{
+test('서버 비공개는 지식 보유 주장으로 복원하지 않으며 아군은 정확하게 표시한다',()=>{
  assert.equal(healthDisplay(enemy(1,1,'HIDDEN'),1).ratio,null);
  assert.equal(healthDisplay({...enemy(51),side:'ally'},0).ratio,.51);
  assert.throws(()=>healthDisplay(enemy(1,0),0));
@@ -52,7 +52,7 @@ test('공개 전장 미리보기의 적은 내부 능력치를 포함하지 않�
  }
 });
 
-test('사람형 적은 이전 등급 캐시에서도 몬스터학과 무관하게 생존 여부만 표시한다',()=>{
+test('사람형 적은 이전 등급 캐시에서도 몬스터 생태와 무관하게 생존 여부만 표시한다',()=>{
  for(const role of [{appearance:'human'},{storyOpponent:true}])for(const level of [0,10]){
   assert.deepEqual(healthDisplay({...enemy(1,2,'BANDED'),...role},level),{ratio:null,labelKey:'battle.healthHumanAlive'});
   assert.equal(healthDisplay({...enemy(0,1,'HIDDEN'),...role},level).labelKey,'battle.healthFallen');

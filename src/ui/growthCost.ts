@@ -26,7 +26,7 @@ export function readPlayerGrowthCost(currentPlayerState: PlayerGrowthState, sele
 
 /** 지급 당시 기준 레벨을 제외한 실제 성장 횟수를 합산한다. */
 export function growthCost(category: "attributes" | "skills", attributes: Record<string, number>, skills: Record<string, number>, baselines: Record<string, number> = {}, skillId?: string, attributeGrowthBaselines?: Record<string, number>) {
-  if (category === SKILL_GROWTH_CATEGORY && (skillId === undefined || !Object.hasOwn(skills, skillId))) throw new Error('비용을 확인할 보유 스킬이 필요합니다.');
+  if (category === SKILL_GROWTH_CATEGORY && (skillId === undefined || !Object.hasOwn(skills, skillId))) throw new Error('비용을 확인할 보유 지식이 필요합니다.');
   const levels = Object.values(attributes);
   if (levels.some(level => !Number.isSafeInteger(level) || level < 1)) throw new Error('성장 레벨이 올바르지 않습니다.');
   let count = category === ATTRIBUTE_GROWTH_CATEGORY ? Object.entries(attributes).reduce((totalGrowthCount, [currentAttributeName, currentAttributeLevel]) => {
@@ -38,7 +38,7 @@ export function growthCost(category: "attributes" | "skills", attributes: Record
   }, 0) : 0;
   for (const [key, level] of Object.entries(skills)) {
     const baseline = baselines[key] ?? 1; // 이전 API의 지급 기준
-    if (!Number.isSafeInteger(baseline) || baseline < 0 || !Number.isSafeInteger(level) || level < baseline) throw new Error('스킬 성장 레벨이 올바르지 않습니다.');
+    if (!Number.isSafeInteger(baseline) || baseline < 0 || !Number.isSafeInteger(level) || level < baseline) throw new Error('지식 성장 레벨이 올바르지 않습니다.');
     if (category === SKILL_GROWTH_CATEGORY && key === skillId) count = level - baseline;
   }
   if (!Number.isSafeInteger(count)) throw new Error('성장 횟수가 표시 범위를 벗어났습니다.');

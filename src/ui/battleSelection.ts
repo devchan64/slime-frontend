@@ -50,7 +50,7 @@ export function singleAttackTarget(battle: Battle, selectedAttackId: string | nu
   return target ? target.position : null;
 }
 
-/** 현재 실행 효과가 정의된 스킬만 서버 전술 후보를 통해 행동으로 연결한다. */
+/** 현재 실행 효과가 정의된 지식만 서버 전술 후보를 통해 행동으로 연결한다. */
 export function availableSkillAction(battle: Battle, actor: string, skill: string | null, level: number): 'ATTACK' | null {
   if (battle.units.some(currentUnitRecord => currentUnitRecord.id === actor && currentUnitRecord.automaticPlay === true) || skill !== PHYSICAL_ACTIVITY_SKILL || !Number.isInteger(level) || level < 1
       || battle.status !== ACTIVE_BATTLE_STATUS || !battle.tactics.canAct || battle.order[battle.index] !== actor

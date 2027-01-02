@@ -40,13 +40,13 @@ test('CP만 많이 사용했어도 남은 SP의 첫 성장을 안내한다', () 
   assert.equal(unallocatedPoints({cp:10,sp:0,attributes:{body:1},skills:{literacy:10},skillGrowthBaselines:{literacy:0}}),'10 CP');
 });
 
-test('비싼 스킬이 있어도 저렴한 다른 스킬에 배분 가능한 SP는 안내한다', () => {
+test('비싼 지식이 있어도 저렴한 다른 지식에 배분 가능한 SP는 안내한다', () => {
   const me={cp:0,sp:1,attributes:{body:1},skills:{literacy:10,speaking:1},skillGrowthBaselines:{literacy:1,speaking:1}};
   assert.equal(unallocatedPoints(me),'1 SP');
   assert.equal(unallocatedPoints({...me,skills:{literacy:10,speaking:2}}),'');
 });
 
-test('스토리별 시작 능력치와 스킬 지급분은 첫 성장 비용에 포함하지 않는다', () => {
+test('스토리별 시작 능력치와 지식 지급분은 첫 성장 비용에 포함하지 않는다', () => {
   const player = {
     cp: 1, sp: 1, attributes: {body: 4, intellect: 2, spirit: 1}, skills: {literacy: 3},
     attributeGrowthBaselines: {body: 4, intellect: 2, spirit: 1}, skillGrowthBaselines: {literacy: 3},
@@ -55,14 +55,14 @@ test('스토리별 시작 능력치와 스킬 지급분은 첫 성장 비용에 
   assert.equal(unallocatedPoints({...player, skills: {literacy: 4}}), '1 CP');
 });
 
-test('출발 전 안내는 현재 서버의 능력치와 스킬 비용으로 잔액을 비교한다', () => {
+test('출발 전 안내는 현재 서버의 능력치와 지식 비용으로 잔액을 비교한다', () => {
   const currentPlayerState = state({
     cp: 2, sp: 1, growthQuotes: { attributes: { count: 1, cost: '3' }, skills: { physical_activity: { count: 1, cost: '1' } } },
   });
   assert.equal(unallocatedPoints(currentPlayerState), '1 SP');
 });
 
-test('성장 조건이 부족한 스킬만 있으면 SP 배분을 안내하지 않는다', () => {
+test('성장 조건이 부족한 지식만 있으면 SP 배분을 안내하지 않는다', () => {
   const me = state({cp: 0, sp: 10, skillGrowthShortfalls: {physical_activity: [{id: 'body', current: 1, required: 2}]}});
   assert.equal(unallocatedPoints(me), '');
   me.skillGrowthShortfalls.physical_activity = [];

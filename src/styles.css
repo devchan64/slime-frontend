@@ -1184,6 +1184,9 @@ button.secondary.battle-end-option:disabled { opacity:1; background:#203536; col
 .battle-control-card :is(.battle-skill-column, .battle-end-column) > button { width: 100%; min-width: var(--battle-button-height); min-height: var(--battle-button-height); margin: 0; padding: 6px 4px; font-size: var(--ui-font-label); overflow-wrap: anywhere; }
 .skill-loadout { margin: 12px 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--ui-radius-panel); }
 .skill-loadout h4 { margin: 0; }
+.study-location { border-top: 1px solid var(--border); margin-top: 8px; }
+.study-location summary { cursor: pointer; padding: 12px 0; font-weight: 600; }
+.study-location > div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .skill-loadout p, .battle-skill-selection p { font-size: var(--ui-font-label); }
 .skill-loadout p { word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
 .skill-loadout-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 8px; }

@@ -50,7 +50,7 @@ test('일반 공격 비용이 부족해도 서버가 허용한 검술만 선택�
   assert.equal(battleAttackOptions(currentBattleState)[0].apCost, 5);
 });
 
-test('스킬 대기와 AP·장비·대상 부족 안내를 구별하고 구 응답을 지원한다',()=>{
+test('지식 대기와 AP·장비·대상 부족 안내를 구별하고 구 응답을 지원한다',()=>{
   assert.equal(skillBlockerMessage('recovery'),'battle.skillResting');
   assert.equal(skillBlockerMessage('ap'),'battle.skillLowAp');
   assert.equal(skillBlockerMessage('requirements'),'battle.skillRequirements');

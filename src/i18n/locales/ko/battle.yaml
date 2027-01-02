@@ -1,9 +1,9 @@
 healthAlly: 'HP {hp} / {maxHp}'
 healthFallen: 쓰러짐
 healthHumanAlive: 생존
-healthHidden: 체력 미확인 · 몬스터학 필요
-healthLight: 손상 적음 · 몬스터학 · 2구간 판별
-healthHeavy: 손상 큼 · 몬스터학 · 2구간 판별
+healthHidden: 체력 미확인 · 몬스터 생태 필요
+healthLight: 손상 적음 · 몬스터 생태 · 2구간 판별
+healthHeavy: 손상 큼 · 몬스터 생태 · 2구간 판별
 selectedUnit: 선택한 유닛
 activeUnit: 현재 행동 유닛
 unitAp: 유닛 AP
@@ -74,7 +74,7 @@ endAfterAction: "행동을 이미 사용했습니다. 추가 방어 없이 턴�
 autoGuardHelp: "남은 이동을 포기하고 자동 방어합니다. 다음 자기 턴까지 받는 기본 공격 피해가 절반으로 줄어듭니다."
 arrivalHeading: "도착 후 공격 안내"
 moveEndsTurn: "행동을 이미 사용했습니다. 이동하면 턴이 종료됩니다."
-noArrivalTargets: "기본 공격 대상 없음 · 스킬 대상은 도착 후 확인하세요."
+noArrivalTargets: "기본 공격 대상 없음 · 액션 대상은 도착 후 확인하세요."
 moveOnly: "이동만 확정합니다. 공격은 도착 후 따로 선택하세요."
 turnUnits: "턴·유닛"
 turnOrder: "이번 라운드 행동 순서"
@@ -135,8 +135,8 @@ nextTurnAp: "지금 턴 종료 시 다음 턴 예상 AP {count}"
 apRecovery: '자기 턴 시작 +{count} AP'
 apPreview: '소모 {cost} AP · 실행 후 {remaining} AP'
 
-skills: "스킬"
-skillSelection: "스킬 선택"
+skills: "액션"
+skillSelection: "액션 선택"
 noSlottedSkills: "플레이어 설정에서 전투 액션을 장착하세요."
 skillPreviewOnly: "실행 가능한 액션이 없습니다. 해금 레벨·전투 슬롯·장비 조건을 확인하세요."
 
@@ -161,7 +161,7 @@ surrenderConfirmation: "도주에 동의하시겠습니까? 도주하면 이번 
 
 moveSummary: "이동 {count}칸 · 전체 경로는 맵과 확인창에서 확인하세요."
 selectedAttackHint: "{target} 선택됨 · ‘{action}’ 버튼으로 예상 피해를 확인하세요."
-attackHelpDetail: "확정해야 공격합니다. 적 체력 정보는 몬스터학 수준에 따라 표시됩니다."
+attackHelpDetail: "확정해야 공격합니다. 적 체력 정보는 몬스터 생태 수준에 따라 표시됩니다."
 
 plainEndTurn: "방어 없이 종료"
 guardEndTurn: "방어 후 종료"
@@ -184,7 +184,7 @@ distributionMailbox: "지원자 몫은 해당 플레이어 소유 계정의 보�
 recoveryPending: 전투불능 회복 대기 중에는 이동할 수 없습니다. 제자리에서 가능한 행동이나 턴 종료를 선택하세요.
 
 skillUnavailable: AP가 부족하거나 사거리 안에 공격 가능한 대상이 없습니다.
-useSkillAction: 스킬 사용
+useSkillAction: 액션 사용
 
 supportExcluded: 이번 전투에서 제외된 파티원
 supportExpired: 대여 기간 만료
@@ -228,17 +228,17 @@ patternConditionAllyHp: "아군 HP 이하"
 patternHpPercent: "HP 비율 (%)"
 patternAction: "행동"
 patternActionAttack: "일반 공격"
-patternActionSkill: "스킬 액션"
+patternActionSkill: "액션"
 patternActionApproach: "최근접 적에게 한 칸 접근"
 patternActionEndTurn: "턴 종료"
-patternSkillAction: "사용할 스킬 액션"
-patternMissingSkill: "사용할 수 없는 스킬 · 슬롯과 레벨 확인"
+patternSkillAction: "사용할 액션"
+patternMissingSkill: "사용할 수 없는 액션 · 슬롯과 레벨 확인"
 patternMoveUp: "위로"
 patternMoveDown: "아래로"
 patternRemoveRule: "규칙 삭제"
 patternAddRule: "규칙 추가"
 patternRuleLimit: "규칙은 마지막 턴 종료를 포함해 최대 10개입니다. 기존 규칙을 삭제하면 추가할 수 있습니다."
-patternInvalidRules: "HP 비율은 1~100의 정수로 입력하고 사용할 수 있는 스킬 액션을 선택하세요."
+patternInvalidRules: "HP 비율은 1~100의 정수로 입력하고 사용할 수 있는 액션을 선택하세요."
 patternSave: "패턴 저장"
 patternReload: "저장된 규칙 다시 읽기"
 patternDelete: "등록 패턴 삭제"
@@ -248,10 +248,10 @@ patternNotRegistered: "기본 자동전투 · 패턴 미등록"
 patternDefaultHelp: "기본 전술로 적에게 접근하고 공격합니다. 아래 규칙은 저장한 뒤부터 적용됩니다."
 patternRegistered: "사용자 패턴 등록됨"
 patternEarlyEnd: "규칙 {number}에서 항상 턴이 끝나 아래 규칙은 실행되지 않습니다. 턴 종료를 아래로 옮기거나 조건을 바꾸세요."
-patternGuardOnly: "공격 규칙이 없습니다. 방어하면 턴이 끝납니다. 공격을 우선하려면 방어 앞에 일반 공격이나 공격 스킬을 추가하세요."
+patternGuardOnly: "공격 규칙이 없습니다. 방어하면 턴이 끝납니다. 공격을 우선하려면 방어 앞에 일반 공격이나 공격 액션을 추가하세요."
 patternStationary: "접근 규칙이 없어 적에게 다가가지 않습니다. 사거리 밖에서도 이동하려면 턴 종료 앞에 접근 규칙을 추가하세요."
-patternSkillFallback: "스킬을 쓸 수 없을 때도 공격하려면 스킬 아래에 ‘항상 → 일반 공격’을 추가하세요."
-patternMoveOnly: "접근만으로는 공격하지 않습니다. 공격하려면 턴 종료 앞에 일반 공격이나 공격 스킬을 추가하세요."
+patternSkillFallback: "액션을 쓸 수 없을 때도 공격하려면 액션 아래에 ‘항상 → 일반 공격’을 추가하세요."
+patternMoveOnly: "접근만으로는 공격하지 않습니다. 공격하려면 턴 종료 앞에 일반 공격이나 공격 액션을 추가하세요."
 patternEndOnly: "지금 저장하면 매 턴 행동 없이 종료합니다. 공격하려면 먼저 규칙을 추가하세요."
 patternResetDraft: "초안 초기화"
 
@@ -301,10 +301,10 @@ attackLowAp: "공격에 필요한 AP가 부족합니다. 다음 턴에 다시 �
 saenyeokBrokenSword: "롱소드 내구도가 0이라 기본 공격과 검술을 쓸 수 없습니다. 전투 중에는 장비를 바꿀 수 없습니다. 사용 가능한 행동을 선택하거나 턴을 종료하세요."
 longswordBroken: "롱소드 내구도가 다해 공격할 수 없습니다. 전투를 마친 뒤 검을 해제하면 맨손으로 싸울 수 있습니다. 검을 계속 쓰려면 수리하거나 교체하세요."
 attackBroken: "무기 내구도가 소진되었습니다. 전투 후 수리하거나 교체하세요."
-attackUnlearned: "공격 스킬이 필요합니다. 전투 후 스킬을 1레벨 이상 올리세요."
+attackUnlearned: "공격 액션이 필요합니다. 전투 후 지식을 1레벨 이상 올리세요."
 attackSlotMissing: "전투 후 길바람을 전투 슬롯에 등록하세요."
-attackMismatch: "무기와 공격 스킬이 맞지 않습니다. 전투 후 장비를 확인하세요."
-attackDataMismatch: "전투 스킬 정보가 일치하지 않습니다. 다시 접속한 뒤에도 같으면 관리자에게 알려주세요."
+attackMismatch: "무기와 공격 액션이 맞지 않습니다. 전투 후 장비를 확인하세요."
+attackDataMismatch: "전투 액션 정보가 일치하지 않습니다. 다시 접속한 뒤에도 같으면 관리자에게 알려주세요."
 
 protect: 보호
 rallyGuard: 방어 지휘
@@ -335,7 +335,7 @@ sporePoison: '{name} 중독 · 행동을 마칠 때마다 체력 2 감소 · {co
 guardSkillPower: "{cost} AP · 피해 {percent}% 감소"
 bodyGuard: "신체활동 방어"
 swordGuard: "롱소드 방어"
-noGuardSkill: "사용 가능한 방어 스킬이 없습니다."
+noGuardSkill: "사용 가능한 방어 액션이 없습니다."
 pointCell: "검끝 겨누기 ({column}, {row})"
 pointHint: "턴 종료 · 지정 칸에 먼저 들어오는 적을 찌르고 이동을 멈춥니다."
 windPathHint: "직선 두 칸을 벱니다. 적 하나에는 온전한 위력을, 둘에는 각각 기본 위력의 5/6을 가합니다. 아군과 장애물 앞에서 멈춥니다."
@@ -385,7 +385,7 @@ absorb: "💧 흡수 · 매 턴 첫 기본 공격으로 회복"
 saenyeokRangeAndAp: "적이 기본 공격 범위 밖이며 공격에 필요한 {cost} AP도 부족합니다."
 saenyeokLowAp: "적은 사거리 안에 있지만 기본 공격에 필요한 {cost} AP가 부족합니다."
 saenyeokOutOfRange: "기본 공격 범위 안에 적이 없습니다."
-saenyeokArrival: "도착 시 · {reason} 스킬 대상은 도착 후 확인하세요."
+saenyeokArrival: "도착 시 · {reason} 액션 대상은 도착 후 확인하세요."
 saenyeokCarry: "지형별 이동 비용 · 기본 공격 {cost} AP · 턴 종료 후 남은 AP에 회복량이 더해지며 최대 AP를 넘지 않습니다."
 logMoving: "이동 중 {path}"
 crouchEffect: "다음 턴 전까지 첫 근접 물리 피해가 절반으로 줄어듭니다. 전투당 1회, 턴 종료."

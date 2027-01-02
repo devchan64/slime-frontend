@@ -61,7 +61,7 @@ weaponSkillLevel: "{name} · current level {level}"
 manageLoadout: Manage loadout
 returnToBag: Return to bag
 accessory: "Accessory {number}"
-accessoryHelp: Equip cloaks, boots and skill tools in any of the four slots.
+accessoryHelp: Equip cloaks, boots and action tools in any of the four slots.
 availableItems: "Alternatives · {count}"
 wornWeight: Equipped weight
 maxAp: Max AP

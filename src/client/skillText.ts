@@ -61,7 +61,7 @@ export function skillDefenseModifier(currentSkillAction: SkillDefenseInput) {
     ? (actionId === LEGACY_GAP_THRUST ? LEGACY_THRUST_DEFENSE_RATE : FULL_DEFENSE_BASIS_POINTS)
     : defenseBasisPoints;
   if (!Number.isSafeInteger(appliedDefenseRate) || appliedDefenseRate < 0)
-    throw new Error(`스킬 방어력 반영률이 올바르지 않습니다. ${actionId}`);
+    throw new Error(`지식 방어력 반영률이 올바르지 않습니다. ${actionId}`);
   if (appliedDefenseRate === FULL_DEFENSE_BASIS_POINTS) return null;
   if (appliedDefenseRate > FULL_DEFENSE_BASIS_POINTS)
     return {message: DEFENSE_MODIFIER_MESSAGES.applied, percent: appliedDefenseRate / BASIS_POINTS_PER_PERCENT};
@@ -87,7 +87,7 @@ function hasValidSkillRange({effect, minimumRange, maximumRange}: SkillActionPro
 /** 번역 없는 이전 v1 정의는 원문을 보존하고 불완전한 새 계약은 거절한다. */
 export function localizedSkill(definition: SkillDefinition, locale: "ko" | "en"): SkillDefinition {
   if (definition.actions !== undefined) {
-    if (!Array.isArray(definition.actions)) throw new Error(`스킬 액션 목록이 올바르지 않습니다: ${definition.id}`);
+    if (!Array.isArray(definition.actions)) throw new Error(`액션 목록이 올바르지 않습니다: ${definition.id}`);
     const currentActionIdentifiers = new Set<string>();
     for (const currentActionDefinition of definition.actions) {
       if (!currentActionDefinition || typeof currentActionDefinition.actionId !== 'string' || !currentActionDefinition.actionId.trim()
@@ -98,12 +98,12 @@ export function localizedSkill(definition: SkillDefinition, locale: "ko" | "en")
           || (currentActionDefinition.minimumAttackBonus !== undefined &&
             (!Number.isSafeInteger(currentActionDefinition.minimumAttackBonus) || currentActionDefinition.minimumAttackBonus < 1))
           || currentActionIdentifiers.has(currentActionDefinition.actionId))
-        throw new Error(`스킬 액션 정의가 올바르지 않습니다: ${definition.id}`);
+        throw new Error(`액션 정의가 올바르지 않습니다: ${definition.id}`);
       const {requiredToolId, requiredToolNames} = currentActionDefinition;
       if (requiredToolId !== undefined || requiredToolNames !== undefined) {
         if (typeof requiredToolId !== 'string' || !requiredToolId.trim()
             || ![requiredToolNames?.ko, requiredToolNames?.en].every(name => typeof name === 'string' && name.trim()))
-          throw new Error(`스킬 도구 정보가 올바르지 않습니다: ${definition.id}`);
+          throw new Error(`지식 도구 정보가 올바르지 않습니다: ${definition.id}`);
       }
       skillDefenseModifier(currentActionDefinition);
       if (currentActionDefinition.effect !== undefined) {
@@ -111,7 +111,7 @@ export function localizedSkill(definition: SkillDefinition, locale: "ko" | "en")
             || !hasValidSkillRange(currentActionDefinition)
             || !Number.isSafeInteger(currentActionDefinition.drainBasisPoints) || currentActionDefinition.drainBasisPoints! < 0 || currentActionDefinition.drainBasisPoints! > 10000
             || typeof currentActionDefinition.requiresFeedingAnatomy !== 'boolean')
-          throw new Error(`스킬 효과 정의가 올바르지 않습니다: ${definition.id}`);
+          throw new Error(`지식 효과 정의가 올바르지 않습니다: ${definition.id}`);
       }
       currentActionIdentifiers.add(currentActionDefinition.actionId);
     }
@@ -119,23 +119,23 @@ export function localizedSkill(definition: SkillDefinition, locale: "ko" | "en")
   if (definition.translations === undefined) return definition;
   const pair = definition.translations;
   if (!pair || typeof pair !== "object" || Object.keys(pair).sort().join() !== "en,ko")
-    throw new Error(`스킬 번역 언어가 올바르지 않습니다: ${definition.id}`);
+    throw new Error(`지식 번역 언어가 올바르지 않습니다: ${definition.id}`);
   for (const text of Object.values(pair)) {
     if (!text || typeof text !== "object" || Object.keys(text).sort().join() !== "description,name"
         || typeof text.name !== "string" || !text.name.trim()
         || typeof text.description !== "string" || !text.description.trim())
-      throw new Error(`스킬 번역이 누락되었습니다: ${definition.id}`);
+      throw new Error(`지식 번역이 누락되었습니다: ${definition.id}`);
   }
   return { ...definition, ...pair[locale] };
 }
 
 const SKILL_DEFINITIONS = [
-  { id: "physical_activity", name: "신체활동", icon: "◇", description: "걷기·달리기·뛰기·주먹질·발차기 · 레벨 1부터 일반 공격 스킬 포함" },
+  { id: "physical_activity", name: "신체활동", icon: "◇", description: "걷기·달리기·뛰기·주먹질·발차기 · 레벨 1부터 일반 공격 액션 포함" },
   { id: "literacy", name: "문해", icon: "▱", description: "읽고 쓰는 능숙함" },
   { id: "speaking", name: "말하기", icon: "✧", description: "말로 표현하고 전달하는 능숙함" },
 ] as const;
 
-/** 이전 v1 서버가 생성 시 지급한 스킬의 정의를 생략할 때만 기본 정의를 사용한다. */
+/** 이전 v1 서버가 생성 시 지급한 지식의 정의를 생략할 때만 기본 정의를 사용한다. */
 export function ownedSkillDefinition(id: string, definitions?: Record<string, SkillDefinition>): SkillDefinition | undefined {
   return definitions?.[id] ?? SKILL_DEFINITIONS.find(skill => skill.id === id);
 }

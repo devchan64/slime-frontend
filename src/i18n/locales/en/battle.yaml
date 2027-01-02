@@ -1,9 +1,9 @@
 healthAlly: 'HP {hp} / {maxHp}'
 healthFallen: Fallen
 healthHumanAlive: Alive
-healthHidden: Health unknown · Monster Lore required
-healthLight: Light damage · Monster Lore · Two health bands
-healthHeavy: Heavy damage · Monster Lore · Two health bands
+healthHidden: Health unknown · Monster Ecology required
+healthLight: Light damage · Monster Ecology · Two health bands
+healthHeavy: Heavy damage · Monster Ecology · Two health bands
 selectedUnit: Selected unit
 activeUnit: Active unit
 unitAp: Unit AP
@@ -74,7 +74,7 @@ endAfterAction: "You have used your action. End the turn without additional guar
 autoGuardHelp: "Give up remaining movement and guard automatically. Basic attack damage received is halved until your next turn."
 arrivalHeading: "Attacks after arrival"
 moveEndsTurn: "You have used your action. Moving will end your turn."
-noArrivalTargets: "No basic attack targets. Check skill targets after moving."
+noArrivalTargets: "No basic attack targets. Check action targets after moving."
 moveOnly: "Only movement is confirmed. Choose an attack separately after arrival."
 turnUnits: "Turns and units"
 turnOrder: "Turn order this round"
@@ -135,8 +135,8 @@ nextTurnAp: "Next turn if you end now · {count} AP"
 apRecovery: '+{count} AP at the start of your turn'
 apPreview: 'Cost {cost} AP · {remaining} AP after action'
 
-skills: "Skills"
-skillSelection: "Select a skill"
+skills: "Actions"
+skillSelection: "Select an action"
 noSlottedSkills: "Equip combat actions in player settings."
 skillPreviewOnly: "No executable actions. Check unlock levels, battle slots, and equipment requirements."
 
@@ -161,7 +161,7 @@ surrenderConfirmation: "Agree to flee? Each item acquired in this battle has a 5
 
 moveSummary: "Move {count} tiles · View the full path on the map and in the confirmation dialog."
 selectedAttackHint: "{target} selected · Press “{action}” to preview damage."
-attackHelpDetail: "Attacks require confirmation. Enemy health details depend on Monster Lore."
+attackHelpDetail: "Attacks require confirmation. Enemy health details depend on Monster Ecology."
 
 plainEndTurn: "End without guard"
 guardEndTurn: "Guard and end"
@@ -184,7 +184,7 @@ distributionMailbox: "Supporter rewards are held in the player owner's account m
 recoveryPending: Movement is unavailable while recovering from incapacitation. Choose an available action from your position or end the turn.
 
 skillUnavailable: Not enough AP or no valid target within range.
-useSkillAction: Use skill
+useSkillAction: Use action
 
 supportExcluded: Party members excluded from this battle
 supportExpired: Loan expired
@@ -199,7 +199,7 @@ supportRefresh: Refresh participants
 
 distributionGuild: "Guild allocation"
 distributionGuildStorage: "Materials allocated to guild companions are stored in the guild ledger, not in a personal reward inbox."
-dissectionApplied: "Dissection applied · operator skill level {level}"
+dissectionApplied: "Dissection applied · operator knowledge level {level}"
 dissectionRecoveryHint: "Difficulty varies by monster. Low dissection proficiency may prevent intact material recovery."
 
 expectedHealing: "Expected HP healing {healing}"
@@ -228,17 +228,17 @@ patternConditionAllyHp: "Ally HP at or below"
 patternHpPercent: "HP threshold (%)"
 patternAction: "Action"
 patternActionAttack: "Basic attack"
-patternActionSkill: "Skill action"
+patternActionSkill: "Action"
 patternActionApproach: "Approach nearest enemy by one tile"
 patternActionEndTurn: "End turn"
-patternSkillAction: "Skill action to use"
-patternMissingSkill: "Unavailable skill — check slots and level"
+patternSkillAction: "Action to use"
+patternMissingSkill: "Unavailable action — check slots and level"
 patternMoveUp: "Move up"
 patternMoveDown: "Move down"
 patternRemoveRule: "Remove rule"
 patternAddRule: "Add rule"
 patternRuleLimit: "A pattern allows up to 10 rules including the final end turn. Remove a rule to add another."
-patternInvalidRules: "Enter an integer HP threshold from 1 to 100 and select an available skill action."
+patternInvalidRules: "Enter an integer HP threshold from 1 to 100 and select an available action."
 patternSave: "Save pattern"
 patternReload: "Reload saved rules"
 patternDelete: "Delete saved pattern"
@@ -248,10 +248,10 @@ patternNotRegistered: "Default auto-battle · No saved pattern"
 patternDefaultHelp: "Default tactics approach and attack enemies. The rules below apply only after you save them."
 patternRegistered: "Custom pattern saved"
 patternEarlyEnd: "Rule {number} always ends the turn. Later rules never run. Move it down or change its condition."
-patternGuardOnly: "No attack rule. Guard ends the turn. To attack first, add a basic attack or an attack skill above Guard."
+patternGuardOnly: "No attack rule. Guard ends the turn. To attack first, add a basic attack or an attack action above Guard."
 patternStationary: "Without an approach rule, you will not move toward enemies. To close the distance, add an approach rule before ending the turn."
-patternSkillFallback: "To attack when skills are unavailable, add “Always → Basic attack” below your skills."
-patternMoveOnly: "Approach only moves you. Add a basic attack or offensive skill before End turn to attack."
+patternSkillFallback: "To attack when actions are unavailable, add “Always → Basic attack” below your actions."
+patternMoveOnly: "Approach only moves you. Add a basic attack or offensive action before End turn to attack."
 patternEndOnly: "Saving these rules will end every turn without acting. Add an attack rule first to fight."
 patternResetDraft: "Reset draft"
 
@@ -301,10 +301,10 @@ attackLowAp: "You need more AP to attack. Try again next turn."
 saenyeokBrokenSword: "Your broken longsword blocks Basic Attack and sword techniques. You can’t change equipment in battle. Choose an available action or end your turn."
 longswordBroken: "Your longsword is broken, so you can’t attack. After battle, unequip it to fight unarmed, or repair or replace it to keep fighting with a sword."
 attackBroken: "Your weapon is broken. Repair or replace it after battle."
-attackUnlearned: "Raise the required attack skill to level 1 or higher after battle."
+attackUnlearned: "Raise the required attack knowledge to level 1 or higher after battle."
 attackSlotMissing: "Assign Gilbaram to a battle slot after battle."
-attackMismatch: "Your weapon does not match your attack skill. Check your equipment after battle."
-attackDataMismatch: "Battle skill data is inconsistent. Reconnect and contact an administrator if the issue persists."
+attackMismatch: "Your weapon does not match your attack action. Check your equipment after battle."
+attackDataMismatch: "Battle action data is inconsistent. Reconnect and contact an administrator if the issue persists."
 
 protect: Protect
 rallyGuard: Defensive Order
@@ -335,7 +335,7 @@ sporePoison: '{name} is poisoned. Lose 2 HP after each action. Actions remaining
 guardSkillPower: "{cost} AP · Reduce damage by {percent}%"
 bodyGuard: "Body guard"
 swordGuard: "Longsword guard"
-noGuardSkill: "No guard skill available."
+noGuardSkill: "No guard action available."
 pointCell: "Hold at point ({column}, {row})"
 pointHint: "End turn. Thrust at the first enemy entering this cell and stop its movement."
 windPathHint: "Cut through two cells in a straight line. Strike one foe at full power or two at 5/6 power each. Allies and obstacles block the path."
@@ -385,7 +385,7 @@ absorb: "💧 Absorption · heals on first basic attack each turn"
 saenyeokRangeAndAp: "Enemies are out of range and you lack the {cost} AP needed for a basic attack."
 saenyeokLowAp: "An enemy is in range, but you lack the {cost} AP needed for a basic attack."
 saenyeokOutOfRange: "No enemy is within basic attack range."
-saenyeokArrival: "On arrival · {reason} Check skill targets after moving."
+saenyeokArrival: "On arrival · {reason} Check action targets after moving."
 saenyeokCarry: "Terrain affects movement costs. Basic attack costs {cost} AP. Remaining AP carries over and recovery is capped at maximum AP."
 logMoving: "Moving {path}"
 crouchEffect: "Halve the first melee physical hit before your next turn. Once per battle. Ends turn."

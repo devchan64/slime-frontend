@@ -1,56 +1,56 @@
-shop: Bookshop skill cards
-storage: Stored skill cards
-policy: "You can buy cards without Literacy. Find them under Skill cards in account storage. Using a card consumes it and teaches its skill."
+shop: Bookshop knowledge cards
+storage: Stored knowledge cards
+policy: "You can buy cards without Literacy. Find them under Knowledge cards in account storage. Using a card consumes it and teaches the subject."
 literacyStart: "You haven’t learned Literacy yet. Take the free first lesson at the Iseulon bookshop to learn it at level 0."
-literacyGrowth: "For cards that require Literacy, spend SP in Player growth → Skills → Literacy to reach the required level before use."
-hideLearned: "Hide learned skills ({count})"
+literacyGrowth: "For cards that require Literacy, spend SP in Player growth → Knowledge → Literacy to reach the required level before use."
+hideLearned: "Hide learned subjects ({count})"
 refresh: Refresh cards
 refreshFailed: The card action succeeded, but the latest list is unavailable. Refresh the card list.
-pending: Checking skill cards.
+pending: Checking knowledge cards.
 literacy: 'Required literacy to use: {level}'
 requirement: 'Required literacy {required} · Current {current}'
 buy: 'Buy for {price} P'
 owned: In account storage
-learned: Skill already learned
+learned: Already learned
 indefinite: No expiration
 use: Use card
-confirmTitle: Confirm skill card use
-confirm: 'Consume one {name} and learn its skill at level 0.'
+confirmTitle: Confirm knowledge card use
+confirm: 'Consume one {name} and learn the subject at level 0.'
 confirmUse: Consume and learn
 cancel: Cancel
-empty: No skill cards in storage.
-purchased: The skill card was delivered to account storage.
-used: Card consumed and skill learned.
+empty: No knowledge cards in storage.
+purchased: The knowledge card was delivered to account storage.
+used: Card consumed and knowledge learned.
 uncertain: The result could not be confirmed. Retry the same request.
 retry: Retry same request
 
-fieldRequired: Enter the game and finish any battle or encounter before buying or using skill cards.
+fieldRequired: Enter the game and finish any battle or encounter before buying or using knowledge cards.
 waitForConnection: Try again once the connection is restored and pending requests have finished.
 insufficientFunds: You do not have enough P for this purchase.
 
-traceConfirm: "Use one {name} to learn the skill at level 1. No literacy required."
-tab: "Skill cards"
+traceConfirm: "Use one {name} to learn the subject at level 1. No literacy required."
+tab: "Knowledge cards"
 count: "Cards in storage · {count}"
 find: "Use cards bought at a bookshop or earned from quests here."
-learnedSummary: "{name} · Learned skills ({count})"
-usedHint: "Used cards leave storage. View learned skills under My Player → Skills."
+learnedSummary: "{name} · Learned subjects ({count})"
+usedHint: "Used cards leave storage. View learned subjects under My Player → Knowledge."
 literacyMet: Literacy requirement met
 ready: Ready to learn
 missing: "Need {count} more Literacy"
 preview: "{player} · Learn at Lv. {level} · Costs 1 card"
 recipient: Current character
 recovery: "In the Open World, Dissection proficiency affects material quality. It can also affect drop chances for some targets."
-dissectionFirst: "Reach Literacy level 1, then use the card to learn Dissection at level 0. Check each skill’s SP cost in Player growth → Skills."
-dissectionNext: "Use the card to learn Dissection at level 0. Check the SP cost for level 1 in Player growth → Skills."
+dissectionFirst: "Reach Literacy level 1, then use the card to learn Dissection at level 0. Check each subject’s SP cost in Player growth → Knowledge."
+dissectionNext: "Use the card to learn Dissection at level 0. Check the SP cost for level 1 in Player growth → Knowledge."
 dissectionSp: "Short on SP? Check your daily login reward status in Achievements → Open World."
 storeOnly: "Need {count} more Literacy. Store the card and raise Literacy before use."
 balance: "Balance {coins} P → {balance} P after purchase"
 shortfall: "Balance {coins} P · Short by {count} P"
 firstLesson: First literacy lesson
-lessonKnown: "You know Literacy at level {level}. Spend SP in skill growth to raise it."
+lessonKnown: "You know Literacy at level {level}. Spend SP in knowledge growth to raise it."
 lessonDescription: Learn Literacy at level 0 without citizenship or a card. This costs no coins or FP.
 learnFree: Learn for free
 lessonFailed: Could not confirm the lesson. Check again at the bookshop entrance.
 
 savingGuide: "The cheapest unlearned card you don’t own costs {price} P. You need {shortfall} P more."
-viewSkills: 'View skill growth and action slots'
+viewSkills: 'View knowledge growth and action slots'

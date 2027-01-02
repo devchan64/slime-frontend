@@ -4,7 +4,7 @@ import type {State} from './types';
 
 type PlayerLoadout = Pick<State['me'], 'skills' | 'skillDefinitions' | 'battleSkillLoadout' | 'battleActionLoadout' | 'availableBattleActionIds' | 'learnedActionIds' | 'inheritedBattleActionIds'>;
 
-// 이전 저장본은 습득한 스킬 순서로 펼치고, 명시적으로 해제한 빈 목록은 그대로 둔다.
+// 이전 저장본은 습득한 지식 순서로 펼치고, 명시적으로 해제한 빈 목록은 그대로 둔다.
 export function battleLoadout(player: PlayerLoadout) {
   const eligible = player.availableBattleActionIds && new Set(player.availableBattleActionIds);
   const learned = player.learnedActionIds && new Set(player.learnedActionIds);

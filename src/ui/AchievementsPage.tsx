@@ -90,7 +90,7 @@ export function AchievementsPage({client,disabled,onReturn}:{client:Client;disab
           return <article class="achievement-item" key={id}><h3>{showWorld&&id===loginId?t('achievements.dailyLogin'):d.name} <small>{t(progress?.completedAt!=null?'achievements.complete':'achievements.inProgress')}</small></h3>
             {(d.cp>0||(d.sp??0)>0||(d.skills?.length??0)>0)&&<p>{t('achievements.reward')} · {[d.cp>0?`${number(d.cp)} CP`:null,d.sp?`${number(d.sp)} SP`:null].filter(Boolean).join(' · ')}{(d.skills??[]).map(id=>{
               const skill=data.skills[id];
-              if(!skill)throw new Error(`업적 보상 스킬 정의가 없습니다: ${id}`);
+              if(!skill)throw new Error(`업적 보상 지식 정의가 없습니다: ${id}`);
               return <span key={id}> · {t('achievements.skill',{name:localizedSkill(skill,locale).name})}</span>;
             })}</p>}
             <ul>{Object.entries(d.checklist).map(([key,c])=>{

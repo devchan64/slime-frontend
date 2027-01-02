@@ -123,7 +123,7 @@ async function verifyBattleLayout(){
  currentThresholdInput.value='50';currentThresholdInput.dispatchEvent(new Event('input',{bubbles:true}));await wait_render_cycle();
  const currentActionSelect = document.querySelectorAll('select')[1];
  currentActionSelect.value='SKILL';currentActionSelect.dispatchEvent(new Event('change',{bubbles:true}));await wait_render_cycle();
- verify_current_condition(document.querySelectorAll('select')[2].value==='healing_mend','습득·슬롯 스킬 액션 선택');
+ verify_current_condition(document.querySelectorAll('select')[2].value==='healing_mend','습득·슬롯 액션 선택');
  await click_matching_button(t('battle.patternAddRule'));
  const ruleConditions = () => document.querySelectorAll('[data-rule-condition]');
  verify_current_condition(document.activeElement===ruleConditions()[1],'두 번째 규칙 추가 후 초점 이동');
@@ -132,7 +132,7 @@ async function verifyBattleLayout(){
  await click_matching_button(t('battle.patternSave'));
  verify_current_condition(currentPatternCommands[0].path==='/v2/players/me/automatic-pattern','패턴 저장 API');
  verify_current_condition(currentPatternCommands[0].body.pattern.rules[1].condition==='SELF_HP'&&currentPatternCommands[0].body.pattern.rules[1].hpPercent===50,'HP 조건과 순서 저장');
- verify_current_condition(currentPatternCommands[0].body.pattern.rules[1].action==='SKILL'&&currentPatternCommands[0].body.pattern.rules[1].actionId==='healing_mend','선택한 스킬 액션 저장');
+ verify_current_condition(currentPatternCommands[0].body.pattern.rules[1].action==='SKILL'&&currentPatternCommands[0].body.pattern.rules[1].actionId==='healing_mend','선택한 액션 저장');
  verify_current_condition(currentPatternCommands[0].body.pattern.rules.at(-1).action==='END_TURN','마지막 종료 규칙 유지');
  await click_matching_button(t('battle.patternDelete'));
  verify_current_condition(currentPatternCommands[1].body.pattern===null,'패턴 삭제 계약');

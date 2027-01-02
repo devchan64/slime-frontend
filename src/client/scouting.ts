@@ -53,7 +53,7 @@ export function needsScoutingCardHint(policy: FieldScoutingPolicy | undefined, c
 export function scoutingBlockReason(policy: FieldScoutingPolicy, player: {
   skill: number | undefined; literacy: number; safe: boolean; distance: number; fp: number;
 }): {key: string; values: Record<string, number>} | null {
-  // 이미 보유한 Lv. 0 스킬은 카드를 다시 사용할 수 없다.
+  // 이미 보유한 Lv. 0 지식은 카드를 다시 사용할 수 없다.
   if (needsScoutingCardHint(policy, player.skill)) {
     return {key:'field.scoutLearnCard', values:{level:policy.minimumUseLevel}};
   }

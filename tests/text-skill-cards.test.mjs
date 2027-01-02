@@ -13,8 +13,8 @@ function createSkillCardClient(currentResponseFactory){
  currentTextClient.state={protocolVersion:2,generation:1,epoch:1,cursor:1,me:{id:'hero',version:2,mode:'FIELD',position:{column:1,row:1}},location:{id:'city'},map:{id:'iseulon'},battle:null,reservation:null};
  return {currentTextClient,currentRequestRecords};
 }
-test('스킬카드는 조회한 조건으로 구매·소비하며 유실된 사용 응답을 같은 ID로 복구한다',async()=>{
- const currentCardDefinition={cardId:'monster-dissection-card',definitionVersion:1,priceP:100,literacyRequired:1,grantsSkill:'monster_dissection',nameTranslations:{ko:'몬스터 해부 스킬카드',en:'Monster Dissection Skill Card'},learned:false};
+test('지식 카드는 조회한 조건으로 구매·소비하며 유실된 사용 응답을 같은 ID로 복구한다',async()=>{
+ const currentCardDefinition={cardId:'monster-dissection-card',definitionVersion:1,priceP:100,literacyRequired:1,grantsSkill:'monster_dissection',nameTranslations:{ko:'몬스터 해부 지식 카드',en:'Monster Dissection Skill Card'},learned:false};
  let currentStoredCard=null;
  let currentUseAttempts=0;
  let savedState;

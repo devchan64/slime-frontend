@@ -554,7 +554,7 @@ export function BattlePanel({ movingRows, brokenLongsword, me, battle, actor, se
     {skillsOpen && <section id="battle-skill-selection" class="battle-skill-selection" aria-label={t("battle.skillSelection")}>
       {!actionSlots && <div class="skill-loadout-options">{menuSkillIdentifiers.map((id, index) => {
         const definition = me.skillDefinitions?.[id];
-        if (!definition) throw new Error(`등록된 스킬 정의가 없습니다: ${id}`);
+        if (!definition) throw new Error(`등록된 지식 정의가 없습니다: ${id}`);
         const skill = localizedSkill(definition, locale);
         return <button class="secondary" aria-pressed={selectedSkill === id} key={id} disabled={disabled || !own}
           onClick={() => setSelectedSkill(id)}>{index + 1}. {skill.name} · Lv. {me.skills[id]}</button>;
@@ -785,7 +785,7 @@ function BattleSkillActionPanel({targetName, actionSlots, selectedActionIdentifi
       </div>
       <div class="attack-candidates">{selectedActionEntry.targets.map(currentTargetEntry => {
         const currentTargetUnit = currentBattleState.units.find(currentUnitEntry => currentUnitEntry.id === currentTargetEntry.targetId);
-        if (!currentTargetUnit) throw new Error('스킬 대상 유닛을 찾을 수 없습니다.');
+        if (!currentTargetUnit) throw new Error('액션 대상 유닛을 찾을 수 없습니다.');
         return <button class="secondary compact" key={currentTargetEntry.targetId} disabled={currentActionsDisabled}
           aria-pressed={selectedTargetUnit?.id === currentTargetEntry.targetId}
           onClick={() => {selectTargetPosition(currentTargetUnit.position); setSkillConfirmationVisible(false);}}>

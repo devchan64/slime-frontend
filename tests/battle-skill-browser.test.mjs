@@ -10,7 +10,7 @@ const CURRENT_BROWSER_PATH=process.env.CHROME_BIN || '/usr/bin/google-chrome';
 const CURRENT_RUN_TIMESTAMP=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date()).replace(' ','_').replaceAll(':','-');
 const CURRENT_OUTPUT_ROOT=resolve('.tmp/test/skill-ui-browser',CURRENT_RUN_TIMESTAMP);
 
-test('실제 Chrome에서 한국어·영어 스킬 선택·효과·확정·갱신을 검증한다',async()=>{
+test('실제 Chrome에서 한국어·영어 지식 선택·효과·확정·갱신을 검증한다',async()=>{
  await mkdir(CURRENT_OUTPUT_ROOT,{recursive:true});
  const current_locale_sources={};
  for(const current_locale_name of ['ko','en'])for(const current_file_name of await readdir(`src/i18n/locales/${current_locale_name}`)){

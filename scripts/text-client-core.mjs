@@ -579,12 +579,12 @@ export class TextClient {
       return formatPlayerSkills(this.state.me);
     }
     if (name === TEXT_CLIENT_COMMAND.loadout) {
-      if (!args.length) throw new Error('loadout 스킬ID ... 또는 loadout clear를 입력하세요.');
+      if (!args.length) throw new Error('loadout 지식ID ... 또는 loadout clear를 입력하세요.');
       if (this.state?.battle || !['LOBBY', 'FIELD'].includes(this.state?.me.mode))
-        throw new Error('전투·조우 중에는 스킬 슬롯을 변경할 수 없습니다.');
+        throw new Error('전투·조우 중에는 전투 슬롯을 변경할 수 없습니다.');
       const requestedSkillIdentifiers = args.length === 1 && args[0] === CLEAR_LOADOUT_OPTION ? [] : args;
       if (requestedSkillIdentifiers.includes(CLEAR_LOADOUT_OPTION) || new Set(requestedSkillIdentifiers).size !== requestedSkillIdentifiers.length)
-        throw new Error('스킬 ID는 중복 없이 지정하고 clear는 단독으로 사용하세요.');
+        throw new Error('지식 ID는 중복 없이 지정하고 clear는 단독으로 사용하세요.');
       return this.command('/v2/players/me/skill-loadout', { skills: requestedSkillIdentifiers });
     }
     if (name === TEXT_CLIENT_COMMAND.bag) {
@@ -873,7 +873,7 @@ const skillBlockerLabels = new Map([
 
 function formatBattleSkillActions(receivedSkillActions) {
   if (receivedSkillActions === undefined) return [];
-  const invalidSkillMessage = '전투 스킬 응답 형식이 올바르지 않습니다.';
+  const invalidSkillMessage = '전투 액션 응답 형식이 올바르지 않습니다.';
   const isSkillText = receivedSkillText => typeof receivedSkillText === 'string' && receivedSkillText.trim().length > 0;
   if (!Array.isArray(receivedSkillActions)) throw new Error(invalidSkillMessage);
   const seenActionIdentifiers = new Set();
@@ -903,7 +903,7 @@ function formatBattleSkillActions(receivedSkillActions) {
       return renderSkillText(receivedSkillTarget.targetId) + ' (' + currentEffectDescription + ')'
         + (receivedSkillTarget.secondTargetIds ? ' → ' + receivedSkillTarget.secondTargetIds.map(renderSkillText).join('/') : '');
     });
-    return '전투 스킬 ' + renderSkillText(receivedSkillAction.name) + ' [' + renderSkillText(receivedSkillAction.actionId)
+    return '전투 액션 ' + renderSkillText(receivedSkillAction.name) + ' [' + renderSkillText(receivedSkillAction.actionId)
       + '] | ' + receivedSkillAction.apCost + ' AP | 대상: ' + (renderedSkillTargets.join(', ') || '없음')
       + (renderedSkillTargets.length ? ' | 사용: use-skill ' + renderSkillText(receivedSkillAction.actionId) + (receivedSkillAction.targets[0]?.secondTargetIds ? ' 대상ID 둘째ID' : ' 대상ID') : ' (' + (skillBlockerLabels.get(receivedSkillAction.unavailableReason) ?? '현재 사용 불가') + ')')
       + (receivedSkillAction.restTurns ? ' · 예약 후 다음 자기 턴에는 재사용 불가' : '');
@@ -1007,16 +1007,16 @@ export function formatPlayerSkills(receivedPlayerState) {
   const receivedSkillDefinitions = receivedPlayerState.skillDefinitions;
   const receivedSkillLoadout = receivedPlayerState.battleSkillLoadout;
   const receivedSlotLimit = receivedPlayerState.battleSkillSlotLimit;
-  const invalidSkillsMessage = '스킬 응답 형식이 올바르지 않습니다.';
+  const invalidSkillsMessage = '지식 응답 형식이 올바르지 않습니다.';
   if (receivedSkillLevels === undefined && receivedSkillDefinitions === undefined)
-    return '현재 서버 응답에 스킬 정보가 없습니다.';
+    return '현재 서버 응답에 지식 정보가 없습니다.';
   if (!receivedSkillLevels || typeof receivedSkillLevels !== 'object' || Array.isArray(receivedSkillLevels)
       || !receivedSkillDefinitions || typeof receivedSkillDefinitions !== 'object' || Array.isArray(receivedSkillDefinitions)
       || !Array.isArray(receivedSkillLoadout) || new Set(receivedSkillLoadout).size !== receivedSkillLoadout.length
       || !Number.isSafeInteger(receivedSlotLimit) || receivedSlotLimit < 1 || receivedSkillLoadout.length > receivedSlotLimit
       || receivedSkillLoadout.some(receivedSkillIdentifier => typeof receivedSkillIdentifier !== 'string'
         || !Object.hasOwn(receivedSkillLevels, receivedSkillIdentifier))) throw new Error(invalidSkillsMessage);
-  const renderedSkillLines = ['전투 스킬 슬롯 ' + receivedSkillLoadout.length + '/' + receivedSlotLimit
+  const renderedSkillLines = ['전투 액션 슬롯 ' + receivedSkillLoadout.length + '/' + receivedSlotLimit
     + ': ' + (receivedSkillLoadout.map(renderSkillText).join(', ') || '비어 있음')];
   for (const [receivedSkillIdentifier, receivedSkillLevel] of Object.entries(receivedSkillLevels)) {
     const receivedSkillDefinition = receivedSkillDefinitions[receivedSkillIdentifier];
@@ -1049,7 +1049,7 @@ export function formatPlayerSkills(receivedPlayerState) {
     }
   }
   renderedSkillLines.push('실제 실행 가능 여부는 전투의 AP·장비·턴·대상 조건으로 결정됩니다.');
-  renderedSkillLines.push('슬롯 변경: loadout 스킬ID ... | 모두 해제: loadout clear');
+  renderedSkillLines.push('슬롯 변경: loadout 지식ID ... | 모두 해제: loadout clear');
   return renderedSkillLines.join('\n');
 }
 

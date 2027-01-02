@@ -5,13 +5,13 @@ import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 const { outputFiles } = await build({entryPoints:['src/client/skillText.ts'],bundle:true,write:false,format:'esm',platform:'node'});
 const { displayPowerMultiplier, formatSkillRangeText, localizedSkill, skillDefenseModifier, trainedActionPower } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`);
-const base = {id:'new_skill',name:'새 스킬',description:'설명',icon:'◇'};
-test('새 스킬도 서버 번역을 선택하며 이전 정의는 원문을 보존한다', () => {
- const definition = {...base,translations:{ko:{name:'새 스킬',description:'설명'},en:{name:'New skill',description:'Description'}}};
+const base = {id:'new_skill',name:'새 지식',description:'설명',icon:'◇'};
+test('새 지식도 서버 번역을 선택하며 이전 정의는 원문을 보존한다', () => {
+ const definition = {...base,translations:{ko:{name:'새 지식',description:'설명'},en:{name:'New skill',description:'Description'}}};
  assert.equal(localizedSkill(definition,'en').name,'New skill');
- assert.equal(localizedSkill(definition,'ko').name,'새 스킬');
+ assert.equal(localizedSkill(definition,'ko').name,'새 지식');
  assert.equal(localizedSkill(base,'en'),base);
- assert.equal(definition.name,'새 스킬');
+ assert.equal(definition.name,'새 지식');
 });
 test('불완전한 번역은 원문으로 숨기지 않고 거절한다', () => {
  for (const translations of [null,{}, {en:{name:'X',description:'Y'}}, {ko:{name:'X',description:'Y'},en:{name:' ',description:'Y'}}])
@@ -55,7 +55,7 @@ test('방어력 반영률은 현재 응답을 우선하고 누락된 이전 틈�
     assert.throws(() => skillDefenseModifier({...oldThrustAction, defenseBasisPoints: invalidDefenseRate}));
 });
 
-test('신체활동과 롱소드의 자기 방어 및 반격을 포함해 스킬 목록을 읽는다', () => {
+test('신체활동과 롱소드의 자기 방어 및 반격을 포함해 지식 목록을 읽는다', () => {
   const guard = {actionId:'physical_guard', name:'신체활동 방어', requiredLevel:1, apCost:1,
     powerBasisPoints:3000, requiredEquipment:null, effect:'skill_guard', minimumRange:0, maximumRange:0,
     drainBasisPoints:0, requiresFeedingAnatomy:false, growthBasisPoints:50, powerCapBasisPoints:4500};
@@ -69,7 +69,7 @@ test('신체활동과 롱소드의 자기 방어 및 반격을 포함해 스킬 
   }
   for (const action of [{...guard, maximumRange:1}, {...guard, minimumRange:undefined},
       {...parry, minimumRange:0, maximumRange:0}, {...guard, effect:'physical_damage'}]) {
-    assert.throws(() => localizedSkill({...base, actions:[action]}, 'ko'), /스킬 효과 정의/);
+    assert.throws(() => localizedSkill({...base, actions:[action]}, 'ko'), /지식 효과 정의/);
   }
 });
 

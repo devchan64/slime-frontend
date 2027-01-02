@@ -225,7 +225,7 @@ test('의뢰 조회 실패는 재시도하거나 플레이어 상태를 덮어�
   assert.equal(currentRequestCalls.length,1);
 });
 
-test('전투 스킬은 서버 명령 계약을 사용하며 전송 불명 재시도 본문을 유지한다', async () => {
+test('전투 액션은 서버 명령 계약을 사용하며 전송 불명 재시도 본문을 유지한다', async () => {
   const currentBattleState = { id: 'battle-skill', version: 7, turnId: 3 };
   const { client: currentTextClient, calls: recordedClientCalls } = setup([
     new TypeError('network'), { state: state({ cursor: 2, battle: { ...currentBattleState, version: 8 } }) },
@@ -244,7 +244,7 @@ test('전투 스킬은 서버 명령 계약을 사용하며 전송 불명 재시
   assert.equal(currentTextClient.state.battle.version, 8);
 });
 
-test('전투 스킬의 인수와 전투 상태 오류는 명령 전송 전에 거절한다', async () => {
+test('전투 액션의 인수와 전투 상태 오류는 명령 전송 전에 거절한다', async () => {
   const { client: currentTextClient, calls: recordedClientCalls } = setup([]);
   currentTextClient.accept(state());
   for (const invalidSkillCommand of ['use-skill', 'use-skill action', 'use-skill action enemy extra', 'use-skill action enemy']) {
@@ -259,29 +259,29 @@ function createSkillPreviewState(receivedSkillActions) {
     tactics: { skillActions: receivedSkillActions } } });
 }
 
-test('스킬 미리보기는 서버 비용과 복수 대상만 표시하고 적 체력을 공개하지 않는다', () => {
+test('지식 미리보기는 서버 비용과 복수 대상만 표시하고 적 체력을 공개하지 않는다', () => {
   const renderedStateText = formatState(createSkillPreviewState([
-    { actionId: 'custom_action', name: '시험 스킬', apCost: 7, targets: [{ targetId: 'enemy-1', damage: 31 }, { targetId: 'enemy-2', damage: 12 }] },
-    { actionId: 'unavailable_action', name: '대기 스킬', apCost: 15, targets: [] },
+    { actionId: 'custom_action', name: '시험 지식', apCost: 7, targets: [{ targetId: 'enemy-1', damage: 31 }, { targetId: 'enemy-2', damage: 12 }] },
+    { actionId: 'unavailable_action', name: '대기 지식', apCost: 15, targets: [] },
   ]));
-  assert.match(renderedStateText, /시험 스킬 \[custom_action\] \| 7 AP/);
+  assert.match(renderedStateText, /시험 지식 \[custom_action\] \| 7 AP/);
   assert.match(renderedStateText, /enemy-1 \(예상 피해 31\), enemy-2 \(예상 피해 12\)/);
   assert.match(renderedStateText, /use-skill custom_action 대상ID/);
-  assert.match(renderedStateText, /대기 스킬.*대상: 없음 \(현재 사용 불가\)/);
+  assert.match(renderedStateText, /대기 지식.*대상: 없음 \(현재 사용 불가\)/);
   assert.doesNotMatch(renderedStateText, /9876|9999|use-skill unavailable_action/);
-  assert.doesNotMatch(formatState(createSkillPreviewState(undefined)), /전투 스킬/);
+  assert.doesNotMatch(formatState(createSkillPreviewState(undefined)), /전투 액션/);
 });
 
-test('잘못된 스킬 미리보기는 명확하게 거절한다', () => {
-  const validSkillPreview = { actionId: 'action', name: '스킬', apCost: 3, targets: [{ targetId: 'enemy', damage: 2 }] };
+test('잘못된 지식 미리보기는 명확하게 거절한다', () => {
+  const validSkillPreview = { actionId: 'action', name: '지식', apCost: 3, targets: [{ targetId: 'enemy', damage: 2 }] };
   for (const invalidSkillPreview of [null, {}, [{ ...validSkillPreview, apCost: -1 }],
     [{ ...validSkillPreview, targets: [{ targetId: 'enemy', damage: '2' }] }],
     [validSkillPreview, validSkillPreview], [{ ...validSkillPreview, targets: [validSkillPreview.targets[0], validSkillPreview.targets[0]] }]]) {
-    assert.throws(() => formatState(createSkillPreviewState(invalidSkillPreview)), /전투 스킬 응답 형식/);
+    assert.throws(() => formatState(createSkillPreviewState(invalidSkillPreview)), /전투 액션 응답 형식/);
   }
 });
 
-test('전투 스킬 버전 충돌은 조회 후 중단하며 새 턴에 자동 실행하지 않는다', async () => {
+test('전투 액션 버전 충돌은 조회 후 중단하며 새 턴에 자동 실행하지 않는다', async () => {
   const currentBattleState = { id: 'b', version: 7, turnId: 3 };
   const { client: currentTextClient, calls: recordedClientCalls } = setup([
     { status: 409, body: { code: 'VERSION_CONFLICT', messages: { ko: '버전 충돌', en: 'Conflict' } } },
@@ -474,7 +474,7 @@ test('표식 사용은 현재 타일 명령으로 실행하고 같은 재전송�
   assert.equal(recordedClientCalls[0].body.itemId, 'chalk');
 });
 
-test('스킬 목록은 최신 응답의 보유 스킬과 슬롯만 표시한다', async () => {
+test('지식 목록은 최신 응답의 보유 지식과 슬롯만 표시한다', async () => {
   const receivedSkillState = state();
   Object.assign(receivedSkillState.me, { skills: { physical_activity: 1, scouting: 0 },
     skillDefinitions: { physical_activity: { name: '신체활동' }, scouting: { name: '정찰' }, hidden: { name: '미보유' } },
@@ -517,7 +517,7 @@ test('슬롯 중복·잘못된 인수·전투 상태는 전송 전에 거절한�
 
 test('슬롯의 서버 거절은 재시도하지 않고 기존 상태를 보존한다', async () => {
   const { client: currentTextClient, calls: recordedClientCalls } = setup([
-    { status: 409, body: { code: 'INVALID_SKILL_LOADOUT', messages: { ko: '보유한 스킬만 지정할 수 있습니다.' } } },
+    { status: 409, body: { code: 'INVALID_SKILL_LOADOUT', messages: { ko: '보유한 지식만 지정할 수 있습니다.' } } },
   ]);
   currentTextClient.accept(state());
   await assert.rejects(currentTextClient.execute('loadout unknown_skill'), { code: 'INVALID_SKILL_LOADOUT' });
@@ -537,7 +537,7 @@ function createSkillActionPlayer() {
     } };
 }
 
-test('스킬 액션의 레벨 조건과 전투 실행 조건을 구분한다', () => {
+test('액션의 레벨 조건과 전투 실행 조건을 구분한다', () => {
   const renderedSkillText = formatPlayerSkills(createSkillActionPlayer());
   assert.match(renderedSkillText, /베기 \[longsword_cut\] · 레벨 조건 충족 · 3 AP · 위력 배율 1\.1 · 필요 장비: 롱소드/);
   assert.match(renderedSkillText, /큰 궤적 베기 \[longsword_sweep\] · Lv\.3 필요 · 6 AP · 위력 배율 2 · 필요 장비: 롱소드/);
@@ -547,12 +547,12 @@ test('스킬 액션의 레벨 조건과 전투 실행 조건을 구분한다', (
 });
 
 
-test('잘못된 스킬 액션 정보는 사용 가능으로 표시하지 않는다', () => {
+test('잘못된 액션 정보는 사용 가능으로 표시하지 않는다', () => {
   for (const invalidActionPatch of [{ apCost: -1 }, { requiredLevel: 0 }, { powerBasisPoints: 1.5 },
     { requiredEquipment: 'unknown' }, { actionId: '' }]) {
     const currentPlayerState = createSkillActionPlayer();
     Object.assign(currentPlayerState.skillDefinitions.longsword_technique.actions[0], invalidActionPatch);
-    assert.throws(() => formatPlayerSkills(currentPlayerState), /스킬 응답 형식/);
+    assert.throws(() => formatPlayerSkills(currentPlayerState), /지식 응답 형식/);
   }
 });
 
@@ -1250,7 +1250,7 @@ test('텍스트 대여 목록은 요약 응답을 허용하되 중복 계약과 
   await assert.rejects(currentTextClient.execute('loans'),/세션/);
 });
 
-test('스킬 방어, 돌려베기와 검끝 겨누기에 필요한 대상만 전송한다', async () => {
+test('지식 방어, 돌려베기와 검끝 겨누기에 필요한 대상만 전송한다', async () => {
   const selectedBattleCell = {column: 2, row: 1};
   const currentBattleState = {
     id: 'battle-skill', version: 7, turnId: 3,

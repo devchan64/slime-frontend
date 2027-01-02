@@ -31,7 +31,7 @@ export function prepareSkillCardUse(selectedStoredCard) {
 // 카드 정의·보관 상태·영수증을 검증한 다음에만 클라이언트 상태에 적용한다.
 export const SKILL_CARD_ID_PATTERN=/^[a-z][a-z0-9-]{0,99}$/;
 const SKILL_CARD_UUID_PATTERN=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
-function requireCardResponseCondition(currentConditionValue){if(!currentConditionValue)throw new Error('스킬카드 응답 형식이 올바르지 않습니다.');}
+function requireCardResponseCondition(currentConditionValue){if(!currentConditionValue)throw new Error('지식 카드 응답 형식이 올바르지 않습니다.');}
 export function parseSkillCardInventory(currentResponseValue, {requireShopCatalog = false} = {}){
  if(requireShopCatalog && !Array.isArray(currentResponseValue?.catalog)) throw new Error('서점 카드 목록이 누락되었습니다.');
  requireCardResponseCondition(currentResponseValue&&Number.isSafeInteger(currentResponseValue.playerVersion)&&currentResponseValue.playerVersion>=0

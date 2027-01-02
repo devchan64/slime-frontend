@@ -82,7 +82,7 @@ test('접근 경고는 규칙을 자동으로 추가하거나 저장을 차단�
   }]);
 });
 
-test('접근만 하는 패턴과 스킬 실패 시 일반 공격이 없는 패턴을 구분한다', () => {
+test('접근만 하는 패턴과 지식 실패 시 일반 공격이 없는 패턴을 구분한다', () => {
   const approach = {condition:'ALWAYS', action:'APPROACH'};
   const attack = {condition:'ALWAYS', action:'ATTACK'};
   const slash = {condition:'ALWAYS', action:'SKILL', actionId:'cut'};

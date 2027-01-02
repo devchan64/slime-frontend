@@ -24,7 +24,7 @@ export function BattleActionLoadout({me, disabled, limit, command, openEquipment
   const full = selected.length >= limit;
   const overLimit = selected.length > limit;
 
-  // 기존 스킬 한 개에서 여러 액션이 열려 한도를 넘는 경우, 사용자가 고를 때까지 원본을 보존한다.
+  // 기존 지식 한 개에서 여러 액션이 열려 한도를 넘는 경우, 사용자가 고를 때까지 원본을 보존한다.
   function save() {
     if (!draft || !changed || disabled || overLimit || unavailable.length) return;
     const skills = [...new Set(draft.map(id => byId.get(id)!.skillId))];

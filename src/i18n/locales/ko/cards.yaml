@@ -1,47 +1,47 @@
-shop: 서점 스킬카드
-storage: 보관 중인 스킬카드
-policy: "문해가 없어도 구매할 수 있습니다. 카드는 계정 보관함의 스킬카드 탭에 저장되며, 사용하면 한 장을 소비해 스킬을 배웁니다."
+shop: 서점 지식 카드
+storage: 보관 중인 지식 카드
+policy: "문해가 없어도 구매할 수 있습니다. 카드는 계정 보관함의 지식 카드 탭에 저장되며, 사용하면 한 장을 소비해 지식을 배웁니다."
 literacyStart: "아직 문해를 배우지 않았습니다. 이슬온 서점에서 무료 첫 수업을 받으면 문해 0레벨로 시작합니다."
-literacyGrowth: "문해가 필요한 카드는 플레이어 성장 → 스킬 → 문해에서 SP로 요구 레벨까지 올린 뒤 사용하세요."
-hideLearned: "이미 배운 스킬 {count}개 숨기기"
+literacyGrowth: "문해가 필요한 카드는 플레이어 성장 → 지식 → 문해에서 SP로 요구 레벨까지 올린 뒤 사용하세요."
+hideLearned: "이미 배운 지식 {count}개 숨기기"
 refresh: 카드 목록 새로고침
 refreshFailed: 카드 처리는 완료됐지만 최신 목록을 확인하지 못했습니다. 카드 목록을 새로고침하세요.
-pending: 스킬카드를 확인하고 있습니다.
+pending: 지식 카드를 확인하고 있습니다.
 literacy: '사용 요구 문해: {level}'
 requirement: '문해 요구 {required} · 현재 {current}'
 buy: '{price} P에 구매'
 owned: 계정 보관함에 보관 중
-learned: 이미 습득한 스킬
+learned: 이미 습득한 지식
 indefinite: 무기한 보관
 use: 카드 사용
-confirmTitle: 스킬카드 사용 확인
-confirm: '{name} 1개를 소모하고 해당 스킬을 레벨 0으로 습득합니다.'
+confirmTitle: 지식 카드 사용 확인
+confirm: '{name} 1개를 소모하고 해당 지식을 레벨 0으로 습득합니다.'
 confirmUse: 소모하고 습득
 cancel: 취소
-empty: 보관 중인 스킬카드가 없습니다.
-purchased: 계정 보관함에 스킬카드를 지급했습니다.
-used: 카드를 소모하고 스킬을 습득했습니다.
+empty: 보관 중인 지식 카드가 없습니다.
+purchased: 계정 보관함에 지식 카드를 지급했습니다.
+used: 카드를 소모하고 지식을 습득했습니다.
 uncertain: 처리 결과를 확인하지 못했습니다. 같은 요청으로 다시 확인하세요.
 retry: 같은 요청 다시 확인
 
-fieldRequired: 게임에 입장한 뒤 전투·조우가 없는 상태에서 스킬카드를 구매하거나 사용할 수 있습니다.
+fieldRequired: 게임에 입장한 뒤 전투·조우가 없는 상태에서 지식 카드를 구매하거나 사용할 수 있습니다.
 waitForConnection: 연결이 복구되고 진행 중인 요청이 끝나면 다시 시도하세요.
 insufficientFunds: 구매에 필요한 P가 부족합니다.
 
 traceConfirm: "{name} 1개를 사용해 문해 조건 없이 해당 기술을 1레벨로 배웁니다."
-tab: "스킬카드"
+tab: "지식 카드"
 count: "보유 카드 {count}장"
 find: "서점에서 구매하거나 의뢰 보상으로 받은 카드를 여기서 사용할 수 있어요."
-learnedSummary: "{name} · 습득한 스킬 {count}개"
-usedHint: "사용한 카드는 보관함에서 사라집니다. 배운 스킬은 내 플레이어 → 스킬에서 확인할 수 있어요."
+learnedSummary: "{name} · 습득한 지식 {count}개"
+usedHint: "사용한 카드는 보관함에서 사라집니다. 배운 지식은 내 플레이어 → 지식에서 확인할 수 있어요."
 literacyMet: 문해 조건 충족
 ready: 지금 습득 가능
 missing: "문해 {count}레벨 부족"
 preview: "{player} · 습득 Lv. {level} · 카드 1장 소모"
 recipient: 현재 캐릭터
 recovery: "오픈월드에서 해부 숙련도는 사냥 재료의 품질 판정에 쓰입니다. 사냥 대상에 따라 획득 확률도 달라질 수 있습니다."
-dissectionFirst: "문해 1레벨을 달성한 뒤 카드를 쓰면 해부 0레벨을 배웁니다. 문해와 해부의 성장 비용은 각각 플레이어 성장 → 스킬에서 확인하세요."
-dissectionNext: "카드를 쓰면 해부 0레벨을 배웁니다. 플레이어 성장 → 스킬에서 해부 1레벨에 필요한 SP를 확인하세요."
+dissectionFirst: "문해 1레벨을 달성한 뒤 카드를 쓰면 해부 0레벨을 배웁니다. 문해와 해부의 성장 비용은 각각 플레이어 성장 → 지식에서 확인하세요."
+dissectionNext: "카드를 쓰면 해부 0레벨을 배웁니다. 플레이어 성장 → 지식에서 해부 1레벨에 필요한 SP를 확인하세요."
 dissectionSp: "SP가 부족하면 업적 → 오픈월드에서 일일 로그인 보상 수령 여부를 확인하세요."
 storeOnly: "문해 {count}레벨 부족 · 보관 후 문해를 올려 사용하세요."
 balance: "보유 {coins} P → 구매 후 {balance} P"
@@ -53,4 +53,4 @@ learnFree: 무료로 배우기
 lessonFailed: 수업 결과를 확인하지 못했습니다. 서점 입구에서 다시 확인하세요.
 
 savingGuide: "새로 살 수 있는 카드의 최저가는 {price} P입니다. {shortfall} P가 더 필요합니다."
-viewSkills: '스킬 성장·액션 장착 보기'
+viewSkills: '지식 성장·액션 장착 보기'

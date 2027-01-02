@@ -7,7 +7,7 @@ function createLoanResponse() {
   return {serverTime:100, nextCursor:null, entries:[{id:'loan-one',name:'모험가',startedAt:10,expiresAt:200,
     expired:false,inBattle:false,hp:0,maxHp:25,attributes:{body:1},skills:{physical:1,learned:0}}]};
 }
-test('HP 0과 새 스킬 0레벨, 만료된 진행 전투를 표시할 수 있다',()=>{
+test('HP 0과 새 지식 0레벨, 만료된 진행 전투를 표시할 수 있다',()=>{
   const receivedLoanPage=createLoanResponse();
   assert.deepEqual(parseBorrowedLoanPage(receivedLoanPage),receivedLoanPage);
   receivedLoanPage.entries[0].expired=true;
