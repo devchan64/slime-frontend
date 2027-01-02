@@ -114,6 +114,12 @@ test('신규 동료와 몬스터의 시트를 등록하면 개체별 코드 없�
   const trace=actorRuntimeModule.companionBattleSheets('trace');
   assert.equal(trace.ready.clip.frames.length,12);
   assert.equal(trace.ready.clip.loop,true);
+  assert.equal(trace.hurt.clip.frames.length,6);
+  assert.equal(trace.hurt.clip.loop,false);
+  assert.deepEqual(trace.hurt.animation.data.markers,[{clipId:'hurt.down_right',frameIndex:1,type:'hurtStart'}]);
+  const saenyeokRest=actorRuntimeModule.mazeActorAction('saenyeok','rest');
+  assert.equal(saenyeokRest.clip.frames.length,24);
+  assert.equal(saenyeokRest.clip.loop,false);
   assert.equal(actorRuntimeModule.mazeActorAction('trace','rest').clip.frames.length,24);
   assert.equal(actorRuntimeModule.mazeActorAction('trace','rest').clip.loop,false);
   assert.equal(actorRuntimeModule.mazeActorAction('saenyeok','walk').clip.frames.length,10);
