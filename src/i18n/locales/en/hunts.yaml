@@ -1,5 +1,5 @@
 title: Hunt history
-help: Your shared kills recorded by the server at settlement. Records before the ledger was introduced may be absent. Older server responses may show IDs instead of names.
+help: Shared kills count toward your hunting record. Some earlier hunts may be missing.
 refresh: Refresh from the beginning
 loading: Loading hunt history.
 totals: Totals by monster type
@@ -11,12 +11,12 @@ result: Result
 battle: Battle
 next: Next page
 substituteTitle: FP substitute hunt
-substituteHelp: "After your first kill of a species, check the list to see if you can hunt it. Each encounter costs at least 1 FP. Older 0 FP quotes cannot be selected. Hunts cost the listed FP even if nothing drops. Save FP for the trip back."
+substituteHelp: "After your first kill of a species, check the list to see if you can hunt it. Each encounter costs at least 1 FP. Hunts cost the listed FP even if nothing drops. Save FP for the trip back."
 refreshTargets: Refresh targets
 processing: Processing.
 invalidState: Finish combat or reservations and return to the field or away mode.
 firstRequired: Complete this species’ first hunt achievement first.
-costPending: This older 0 FP quote cannot be used for substitute hunting.
+costPending: Targets marked 0 FP cannot be selected.
 fpRequired: Not enough FP. Refresh after recovery.
 fpBalance: 'Available FP: {amount}'
 fpCost: 'FP cost: {amount}'
@@ -31,3 +31,4 @@ previous: Previous page
 pageNumber: 'Page {page}'
 targetPagination: FP substitute hunt target pages
 targetPageNumber: 'Page {page} of {total}'
+confirmSpend: "Hunting {target} costs {cost} FP and leaves {remaining} FP. You pay even if nothing drops and may not have enough FP to get back. Continue?"

@@ -318,3 +318,4 @@ findResidents: "Select a resident to mark the entrance. Visitors can sell materi
 incenseTimer: "Monster Incense ({column}, {row}) · {seconds}s left"
 incenseInside: " · Active within {radius} tiles"
 incenseOutside: " · Outside the {radius}-tile radius"
+lightTimer: "Lamp marker ({column}, {row}) · {seconds}s left"

@@ -78,7 +78,7 @@ const consumableEffects = new Map<string, {ko:string;en:string}>([
   ['herb-poultice',{ko:'기본 HP 회복량 5',en:'Base recovery: 5 HP'}],
   ['trail-chalk',{ko:'개인 경로 표식 · 기본 120초',en:'Personal route marker · 120s base duration'}],
   ['scent-sachet',{ko:'개인 경로 표식 · 기본 180초',en:'Personal route marker · 180s base duration'}],
-  ['moth-lamp',{ko:'개인 빛 표식 · 기본 60초',en:'Personal light marker · 60s base duration'}],
+  ['moth-lamp',{ko:'마을과 야외에서 내 위치를 빛으로 표시 · 기본 60초',en:'Mark your spot with light in town or outdoors · 60s base duration'}],
 ]);
 
 export function workshopProductEffect(productIdentifier: string, interfaceLocale: 'ko' | 'en') {

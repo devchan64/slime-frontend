@@ -92,3 +92,19 @@ test('현지 공방이 하나이고 수리할 장비가 있을 때만 지도 선
   shortcut().props.onClick();
   assert.deepEqual(selected,[entrance]);
 });
+
+test('성장 전 장비 페이지는 숨기고 새 버전의 최대 AP를 표시한다',()=>{
+  function overview(version,maximum){
+    begin({items:[],slots:{},playerVersion:version,actionPoints:{effectiveMaxAp:maximum}});
+    const nodes=[];
+    function visit(node){
+      if(!node?.props)return;
+      if(node.type==='strong') nodes.push(node.props.children);
+      for(const child of [node.props.children].flat(Infinity))visit(child);
+    }
+    visit(EquipmentPanel({gameSessionClient:{},playerStateVersion:3}));
+    return nodes;
+  }
+  assert.ok(!overview(2,8).includes(8));
+  assert.ok(overview(3,9).includes(9));
+});

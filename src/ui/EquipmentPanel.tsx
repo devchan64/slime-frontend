@@ -76,7 +76,9 @@ export function EquipmentPanel({previewWorkshop, gameSessionClient, actionsAreDi
 }) {
   const {t: translateEquipmentText, locale: currentLocaleCode} = useTranslation();
   const [historyInstanceIdentifier,setHistoryInstanceIdentifier] = useState<string | null>(null);
-  const [currentInventoryPage, setCurrentInventoryPage] = useState<EquipmentInventoryPage | null>(null);
+  const [receivedEquipmentPage, setCurrentInventoryPage] = useState<EquipmentInventoryPage | null>(null);
+  const currentInventoryPage = receivedEquipmentPage && receivedEquipmentPage.playerVersion < playerStateVersion ? null : receivedEquipmentPage;
+  const requestedPlayerVersion = useRef<number | null>(null);
   const [equipmentPageCursorHistory,setEquipmentPageCursorHistory]=useState<string[]>(initialBagSelection?.pageCursors ?? ['']);
   const [selectedEquipmentSlot, setSelectedEquipmentSlot] = useState<EquipmentSlotName>(initialBagSelection?.slot ?? WEAPON_SLOT);
   const [currentEquipmentNotice, setCurrentEquipmentNotice] = useState<Notice>('');
@@ -123,8 +125,11 @@ export function EquipmentPanel({previewWorkshop, gameSessionClient, actionsAreDi
   }
   useEffect(() => {equipmentPanelActive.current = true; return () => {equipmentPanelActive.current = false;};}, []);
   useEffect(() => {
-    if (!currentInventoryPage || playerStateVersion > currentInventoryPage.playerVersion) void loadEquipmentInventory(currentInventoryPage ? undefined : initialBagSelection?.pageCursors);
-  }, [playerStateVersion]);
+    // 조회 중 성장한 경우 입력 잠금이 풀린 뒤 최신 버전을 한 번만 요청한다.
+    if (equipmentRequestPending || equipmentRequestActive.current || requestedPlayerVersion.current === playerStateVersion) return;
+    requestedPlayerVersion.current = playerStateVersion;
+    if (!currentInventoryPage) void loadEquipmentInventory(receivedEquipmentPage ? undefined : initialBagSelection?.pageCursors);
+  }, [playerStateVersion, equipmentRequestPending]);
   async function submitEquipmentCommand(currentLoadoutCommand: EquipmentLoadoutCommand) {
     const originalPlayerState = gameSessionClient.state;
     if (!originalPlayerState || equipmentRequestActive.current || actionsAreDisabled || !equipmentSessionMatches()) return;

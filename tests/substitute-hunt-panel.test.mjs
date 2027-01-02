@@ -6,6 +6,7 @@ const currentModuleBuild = await build({entryPoints:['src/ui/SubstituteHuntPanel
     currentBuildContext.onResolve({filter:/^preact\/hooks$|^\.\.\/i18n$/},currentImportPath=>({path:currentImportPath.path,namespace:'hunt-session-test'}));
     currentBuildContext.onLoad({filter:/.*/,namespace:'hunt-session-test'},currentImportPath=>({loader:'js',contents:currentImportPath.path==='preact/hooks' ? `
       export const useState=(value)=>globalThis.huntSessionHarness.useState(value);
+      export const useId=()=>"test-dialog";
       export const useRef=(value)=>globalThis.huntSessionHarness.useRef(value);
       export const useEffect=(callback)=>globalThis.huntSessionHarness.useEffect(callback);
     ` : `export const useTranslation=()=>({t:key=>key,locale:'ko'});`}));
@@ -247,4 +248,64 @@ test('사냥 정산 후 목록 응답이 늦어도 같은 행이 잠긴 채 남�
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(renderedHuntRows()[1].disabled,false);
  assert.equal(currentHuntClient.state.me.fp,98);
+});
+
+for(const [cost, balance] of [[10,100],[1,1],[9,100]])test('실행 전 비용 확인 '+cost+'/'+balance,async t=>{
+ const hooks=installHuntHooks(t);
+ const client=createHuntSession();
+ const request=client.request.bind(client);
+ client.state.me.fp=balance;
+ client.limit=2;
+ client.request=async(path,body)=>{
+  const result=await request(path,body);
+  if(path===catalogPath){
+   result.fp=balance;
+   Object.assign(result.encounters[1],{csp:cost,fpCost:cost});
+  }
+  return result;
+ };
+ function render(){
+  hooks.begin();
+  return SubstituteHuntPanel({gameSessionClient:client,actionsAreDisabled:false});
+ }
+ render();
+ hooks.effects.at(-1)();
+ await new Promise(resolve=>setImmediate(resolve));
+ const tree=render();
+ const needsDialog=cost===10||balance===cost;
+ assert.equal(JSON.stringify(tree).includes('hunts.confirmSpend'),needsDialog);
+ assert.equal(huntButtons(tree).some(button=>button[encounterAttribute]==='target-1'),!needsDialog);
+ assert.equal(client.posts.length,0);
+});
+
+test('고비용 확인창을 닫으면 요청 없이 돌아가고 확정 연속 입력은 한 번만 처리한다',async t=>{
+ const hooks=installHuntHooks(t);
+ const client=createHuntSession();
+ Object.assign(client.entries[1],{csp:10,fpCost:10});
+ function render(){
+  hooks.begin();
+  return SubstituteHuntPanel({gameSessionClient:client,actionsAreDisabled:false});
+ }
+ render();
+ hooks.effects.at(-1)();
+ await new Promise(resolve=>setImmediate(resolve));
+ function findConfirmation(node){
+  if(!node?.props)return;
+  if(node.props.description==='hunts.confirmSpend')return node;
+  return [node.props.children].flat(Infinity).map(findConfirmation).find(Boolean);
+ }
+ const confirmation=findConfirmation(render());
+ const [trigger,dialog]=confirmation.type(confirmation.props).props.children;
+ trigger.ref.current={matches:()=>false};
+ dialog.ref.current={open:false,showModal(){this.open=true;},close(){this.open=false;}};
+ const [cancel,confirm]=dialog.props.children.at(-1).props.children;
+ trigger.props.onClick();
+ cancel.props.onClick();
+ assert.equal(client.posts.length,0);
+ trigger.props.onClick();
+ confirm.props.onClick();
+ confirm.props.onClick();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(client.posts.length,1);
+ assert.equal(client.state.me.fp,90);
 });

@@ -287,8 +287,10 @@ for (const [locale,shortfall,terms] of [
     .replace(/\{(\w+)\}/g, (_, name) => String(values[name]));
   const hunts = parse(readFileSync(`src/i18n/locales/${locale}/hunts.yaml`, 'utf8'));
   const conditions = locale === 'ko'
-    ? ['첫 처치', '최소 1 FP', '구버전 0 FP', '나오지 않아도', '귀환']
-    : ['first kill', 'at least 1 FP', 'Older 0 FP', 'nothing drops', 'trip back'];
+    ? ['첫 처치', '최소 1 FP', '나오지 않아도', '귀환']
+    : ['first kill', 'at least 1 FP', 'nothing drops', 'trip back'];
+  assert.doesNotMatch(hunts.substituteHelp + hunts.help, /구버전|원장|이전 서버|Older|ledger/);
+  assert.match(hunts.costPending, /0 FP/);
   for (const guide of [hunts.substituteHelp]) {
     for (const condition of conditions) assert.ok(guide.includes(condition), condition);
   }

@@ -237,8 +237,12 @@ test('이야기 맵 도착으로 이동 안내가 해제될 때만 대화를 다
 
 test('개인 유인향은 현재 채널에서만 생성 직후부터 만료 직전까지 보인다',async()=>{
  const bundle=await build({entryPoints:['src/game/terrain/personalMarkers.ts'],bundle:true,write:false,format:'esm'});
- const {activeMarkers,isIncense}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+ const {activeMarkers,isIncense,LIGHT_MARKER_KIND}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
  const marker={kind:'ROUTE',definitionId:'monster-incense',mapId:'channel',createdAt:1,expiresAt:181};
+ const lamp={...marker,kind:LIGHT_MARKER_KIND,definitionId:undefined,expiresAt:61};
+ assert.equal(isIncense(lamp),false);
+ assert.deepEqual(activeMarkers([lamp],"channel",60),[lamp]);
+ assert.deepEqual(activeMarkers([lamp],"channel",61),[]);
  assert.deepEqual(activeMarkers([marker],'channel',1).filter(isIncense),[marker]);
  assert.deepEqual(activeMarkers([marker],'channel',181),[]);
  assert.deepEqual(activeMarkers([marker],'other',2),[]);

@@ -42,7 +42,7 @@ export function CostumeDescription({gameSessionClient}:{gameSessionClient:Client
   <summary><span class="costume-label">{currentCostumeEntry?.nameTranslations[currentCostumeLocale]??translateCostumeText('player.costume')}</span><span>{translateCostumeText('player.costumeDetails')}</span></summary>
   {costumeRequestPending&&<p role="status">{translateCostumeText('player.costumeLoading')}</p>}
   {currentCostumeNotice&&<div role="alert"><p>{noticeText(currentCostumeNotice,currentCostumeLocale,translateCostumeText)}</p><button class="secondary" disabled={costumeRequestPending} onClick={()=>void loadCostumeDescription()}>{translateCostumeText('journal.refresh')}</button></div>}
-  {currentCostumeEntry&&<p>{currentCostumeEntry.descriptionTranslations[currentCostumeLocale]}</p>}
+  {currentCostumeEntry&&<p>{gameSessionClient.state?.me.openWorldOnly ? translateCostumeText('player.costumeDescription') : currentCostumeEntry.descriptionTranslations[currentCostumeLocale]}</p>}
   {panel.content}
   <p class="costume-effect-note">{translateCostumeText('player.costumeAppearanceOnly')}</p>
  </details>;

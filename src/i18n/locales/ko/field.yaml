@@ -318,3 +318,4 @@ findResidents: "주민을 선택하면 시설 입구를 표시합니다. 방문�
 incenseTimer: "몬스터 유인향 ({column}, {row}) · {seconds}초 남음"
 incenseInside: " · 효과 적용 중 (반경 {radius}칸)"
 incenseOutside: " · 효과 범위 밖 (반경 {radius}칸)"
+lightTimer: "등불 표식 ({column}, {row}) · {seconds}초 남음"

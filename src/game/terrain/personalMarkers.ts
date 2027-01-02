@@ -9,7 +9,7 @@ export function isIncense(marker: PersonalFieldMarker) {
 export function activeMarkers(markers: PersonalFieldMarker[] | undefined, channel: string, now: number) {
   return (markers ?? []).filter(marker => marker.mapId === channel && marker.createdAt <= now && now < marker.expiresAt);
 }
-const LIGHT_MARKER_KIND = 'LIGHT';
+export const LIGHT_MARKER_KIND = 'LIGHT';
 
 
 const PERSONAL_MARKER_STYLE = {routeColor:0x8ee4cf,lightColor:0xffd77b,lineWidth:3,radius:9,glowRadius:20,glowAlpha:0.16};

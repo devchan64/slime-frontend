@@ -33,7 +33,7 @@ import { localizedFieldMap } from '../client/mapText';
 import type { CityBuilding, Position, State } from "../client/types";
 import {BATTLE_STEP} from './depotLocation';
 import {garamTravelLabel, garamObjective, outsideStoryRegion, garamStep} from '../client/garamStep';
-import {activeMarkers,isIncense} from '../game/terrain/personalMarkers';
+import {activeMarkers,isIncense,LIGHT_MARKER_KIND} from '../game/terrain/personalMarkers';
 import { storyFieldDestination, encounterRoute, fieldDistance, fieldRoute, sameCell, storyDestinationRegion, storyDestinationRoute } from "./fieldNavigation";
 import {RESIDENTIAL_FACILITY_KIND, WARD_TOWER_KIND} from '../game/terrain/terrainContract';
 
@@ -736,9 +736,9 @@ export function FieldPanel({ gameSessionClient, state, selected, disabled, now, 
   }
   return <section class="card field-panel">
     {state.me.openWorldOnly && activeMarkers(state.me.personalMarkers,state.channel?.id ?? state.map.id,now)
-      .filter(isIncense).map(marker => <p key={marker.id}>
-        {t('field.incenseTimer',{...marker.position,seconds:Math.ceil(marker.expiresAt-now)})}
-        {marker.radius != null && t(fieldDistance(state.me.position,marker.position)<=marker.radius
+      .filter(marker => isIncense(marker) || marker.kind === LIGHT_MARKER_KIND).map(marker => <p key={marker.id}>
+        {t(isIncense(marker) ? 'field.incenseTimer' : 'field.lightTimer',{...marker.position,seconds:Math.ceil(marker.expiresAt-now)})}
+        {isIncense(marker) && marker.radius != null && t(fieldDistance(state.me.position,marker.position)<=marker.radius
           ? 'field.incenseInside' : 'field.incenseOutside',{radius:marker.radius})}
       </p>)}
     {state.me.openWorldOnly && !reservation && state.me.worldGuild && researchNotebook({guild:state.me.worldGuild,locale,t})}

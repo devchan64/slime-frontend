@@ -1,3 +1,4 @@
+import {ConfirmationButton} from './ConfirmationButton';
 import {useEffect,useRef,useState} from 'preact/hooks';
 import type {Client} from '../client/api';
 import {HUNT_COST_PENDING,SUBSTITUTE_HUNT_CATALOG_PATH,parseSubstituteHuntCatalog,type SubstituteHuntCatalog,type SubstituteHuntReceipt} from '../client/substituteHunt';
@@ -6,6 +7,7 @@ import {noticeText,type Notice} from '../client/notice';
 import {useTranslation} from '../i18n';
 const SUBSTITUTE_HUNT_PAGE_SIZE=10;
 const HUNT_PROGRESS_DELAY_MS = 300;
+const HUNT_CONFIRMATION_FP = 10;
 const HUNT_UNAVAILABLE_LABELS:Record<string,string>={[HUNT_COST_PENDING]:'hunts.costPending',INVALID_STATE:'hunts.invalidState',FIRST_HUNT_REQUIRED:'hunts.firstRequired',INSUFFICIENT_FP:'hunts.fpRequired'};
 export function SubstituteHuntPanel({gameSessionClient,actionsAreDisabled,isHuntPanelActive=true}:{gameSessionClient:Client;actionsAreDisabled:boolean;isHuntPanelActive?:boolean}){
  const {t:translateHuntText,locale:currentHuntLocale}=useTranslation();
@@ -91,7 +93,14 @@ export function SubstituteHuntPanel({gameSessionClient,actionsAreDisabled,isHunt
   </nav>}<ul class="bag-items">{currentHuntCatalog.encounters.slice(displayedTargetPageIndex*SUBSTITUTE_HUNT_PAGE_SIZE,(displayedTargetPageIndex+1)*SUBSTITUTE_HUNT_PAGE_SIZE).map(currentEncounterEntry=><li key={currentEncounterEntry.encounterId}>
    <strong>{currentEncounterEntry.nameTranslations[currentHuntLocale]} × {currentEncounterEntry.enemyCount}</strong><p>{translateHuntText('hunts.fpCost',{amount:currentEncounterEntry.fpCost})}</p>
    {currentEncounterEntry.unavailableReason&&<p>{translateHuntText(HUNT_UNAVAILABLE_LABELS[currentEncounterEntry.unavailableReason])}</p>}
-   <button data-hunt-encounter={currentEncounterEntry.encounterId} disabled={actionsAreDisabled||currentRequestPending||!!currentHuntController.pendingHuntRequest||!currentEncounterEntry.available} onClick={()=>void executeHuntSelection(currentEncounterEntry.encounterId)}>{translateHuntText('hunts.execute')}</button>
+   {currentEncounterEntry.available && (currentEncounterEntry.fpCost >= HUNT_CONFIRMATION_FP || currentEncounterEntry.fpCost >= currentHuntCatalog.fp)
+    ? <ConfirmationButton key={currentHuntCatalog.playerVersion}
+        label={translateHuntText('hunts.execute')}
+        description={translateHuntText('hunts.confirmSpend',{target:currentEncounterEntry.nameTranslations[currentHuntLocale],
+          cost:currentEncounterEntry.fpCost,remaining:currentHuntCatalog.fp-currentEncounterEntry.fpCost})}
+        disabled={actionsAreDisabled||!isHuntPanelActive||currentRequestPending||!!currentHuntController.pendingHuntRequest}
+        onConfirm={()=>void executeHuntSelection(currentEncounterEntry.encounterId)}/>
+    : <button data-hunt-encounter={currentEncounterEntry.encounterId} disabled={actionsAreDisabled||currentRequestPending||!!currentHuntController.pendingHuntRequest||!currentEncounterEntry.available} onClick={()=>void executeHuntSelection(currentEncounterEntry.encounterId)}>{translateHuntText('hunts.execute')}</button>}
   </li>)}</ul></>}
   {currentHuntReceipt&&<div role="status"><p>{translateHuntText('hunts.completed',{amount:currentHuntReceipt.substituteHunt.fpConsumed})}</p>{currentHuntReceipt.substituteHunt.materials.length?<ul>{currentHuntReceipt.substituteHunt.materials.map(currentMaterialEntry=><li key={currentMaterialEntry.materialId}>{gameSessionClient.state?.me.bag?.items.find(currentBagEntry=>currentBagEntry.id===currentMaterialEntry.materialId)?.nameTranslations[currentHuntLocale]??currentMaterialEntry.materialId} × {currentMaterialEntry.quantity}</li>)}</ul>:<p>{translateHuntText('hunts.emptyDrop')}</p>}</div>}
  </section>;
